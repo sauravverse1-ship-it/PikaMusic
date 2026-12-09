@@ -29,17 +29,24 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.graphics.vector.toPath
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nexamusic.music.R
 import kotlin.math.pow
 
-private val Mint = Color(0xFFC9E4C8)
+internal val IntroBackgroundColor = Color(0xFFC9E4C8)
 private val LogoInk = Color(0xFF222222)
 private val NexaInk = Color(0xFF12382A)
 private val MusicInk = Color(0xFF1A1A1A)
 private val TaglineInk = Color(0xFF3D5A48)
+
+private data class IntroLetterGlyph(
+    val text: String,
+    val width: Float,
+    val argb: Int,
+)
 
 @Composable
 fun NexaMusicIntro(onFinished: () -> Unit) {
@@ -86,11 +93,36 @@ fun NexaMusicIntro(onFinished: () -> Unit) {
     val logoViewportWidth = logoVector.viewportWidth
     val logoViewportHeight = logoVector.viewportHeight
 
-    val wordPaint = remember {
+    val density = LocalDensity.current
+    val wordSizePx = with(density) { 46.sp.toPx() }
+    val letterGapPx = with(density) { (-2).dp.toPx() }
+
+    val wordPaint = remember(wordSizePx) {
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             textAlign = Paint.Align.LEFT
             typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
+            textSize = wordSizePx
         }
+    }
+    val letterGlyphs = remember(wordPaint, wordSizePx) {
+        val text = "Pika Music"
+        val primaryArgb = NexaInk.toArgb()
+        val secondaryArgb = MusicInk.toArgb()
+        Array(text.length) { idx ->
+            val glyph = text[idx].toString()
+            IntroLetterGlyph(
+                text = glyph,
+                width = wordPaint.measureText(glyph),
+                argb = if (idx < 4) primaryArgb else secondaryArgb,
+            )
+        }
+    }
+    val fullWordWidth = remember(letterGlyphs, letterGapPx) {
+        var total = 0f
+        for (i in letterGlyphs.indices) {
+            total += letterGlyphs[i].width
+        }
+        total + letterGapPx * (letterGlyphs.size - 1)
     }
     val taglinePaint = remember {
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -104,12 +136,12 @@ fun NexaMusicIntro(onFinished: () -> Unit) {
             alpha = 1f - easeIn(phase(clock.floatValue, MIN_HOLD_MS, TOTAL_MS))
         },
     ) {
-        drawRect(Mint)
+        drawRect(IntroBackgroundColor)
 
         val t = if (reducedMotion) TOTAL_MS - EXIT_MS else clock.floatValue
         val logoWidth = minOf(size.width * 0.48f, 200.dp.toPx())
         val logoHeight = logoWidth * (logoViewportHeight / logoViewportWidth)
-        val wordSize = 46.sp.toPx()
+        val wordSize = wordSizePx
         val taglineSize = 16.sp.toPx()
         val logoGap = 40.dp.toPx()
         val taglineGap = 6.dp.toPx()
@@ -129,7 +161,7 @@ fun NexaMusicIntro(onFinished: () -> Unit) {
         withTransform({
             scale(exitScale, exitScale, Offset(centerX, size.height / 2f))
         }) {
-            // Logo reveal: a clean bottom-to-top wipe with a gentle scale settle.
+            // Logo reveal: immediate bottom-to-top wipe with a gentle scale settle.
             val wipe = phase(t, LOGO_START_MS, LOGO_START_MS + LOGO_WIPE_MS)
             val logoScale = 0.94f + 0.06f * easeOut(phase(t, LOGO_START_MS, LOGO_SCALE_END_MS))
             val visibleTop = logoBottom - logoHeight * wipe
@@ -161,44 +193,52 @@ fun NexaMusicIntro(onFinished: () -> Unit) {
             }
 
             // Two fine outline rings radiate from the logo's centre.
-            listOf(RING_ONE_START_MS, RING_TWO_START_MS).forEach { start ->
-                val p = phase(t, start, start + RING_DURATION_MS)
-                if (p in 0f..1f && t >= start) {
+            if (t >= RING_ONE_START_MS) {
+                val p1 = phase(t, RING_ONE_START_MS, RING_ONE_START_MS + RING_DURATION_MS)
+                if (p1 in 0f..1f) {
                     drawCircle(
-                        color = LogoInk.copy(alpha = 0.55f * (1f - p) * exitAlpha),
-                        radius = logoWidth * (0.7f + 1.6f * easeOut(p)),
+                        color = LogoInk.copy(alpha = 0.55f * (1f - p1) * exitAlpha),
+                        radius = logoWidth * (0.7f + 1.6f * easeOut(p1)),
+                        center = Offset(centerX, logoTop + logoHeight / 2f),
+                        style = Stroke(width = 1.5.dp.toPx()),
+                    )
+                }
+            }
+            if (t >= RING_TWO_START_MS) {
+                val p2 = phase(t, RING_TWO_START_MS, RING_TWO_START_MS + RING_DURATION_MS)
+                if (p2 in 0f..1f) {
+                    drawCircle(
+                        color = LogoInk.copy(alpha = 0.55f * (1f - p2) * exitAlpha),
+                        radius = logoWidth * (0.7f + 1.6f * easeOut(p2)),
                         center = Offset(centerX, logoTop + logoHeight / 2f),
                         style = Stroke(width = 1.5.dp.toPx()),
                     )
                 }
             }
 
-            // Wordmark letters rise into their own clipped reveal windows.
-            val letters = "Pika Music"
-            val letterGap = (-2).dp.toPx()
-            wordPaint.textSize = wordSize
-            val widths = letters.map { wordPaint.measureText(it.toString()) }
-            val fullWidth = widths.sum() + letterGap * (letters.length - 1)
-            var x = centerX - fullWidth / 2f
-            letters.forEachIndexed { index, char ->
+            // Wordmark letters rise into their own clipped reveal windows without per-frame allocations.
+            var x = centerX - fullWordWidth / 2f
+            val nativeCanvas = drawContext.canvas.nativeCanvas
+            val clipTop = wordBaseline - wordSize * 1.05f
+            val clipBottom = wordBaseline + wordSize * 0.22f
+            for (index in letterGlyphs.indices) {
+                val glyph = letterGlyphs[index]
                 val start = WORD_START_MS + index * LETTER_STAGGER_MS
                 val p = phase(t, start, start + LETTER_DURATION_MS)
-                val charWidth = widths[index]
                 if (p > 0f) {
                     val rise = (1f - easeOut(p)) * wordSize * 1.15f
-                    wordPaint.color = (if (index < 4) NexaInk else MusicInk).toArgb()
-                    val canvas = drawContext.canvas.nativeCanvas
-                    val save = canvas.save()
-                    canvas.clipRect(
+                    wordPaint.color = glyph.argb
+                    val save = nativeCanvas.save()
+                    nativeCanvas.clipRect(
                         x - 1f,
-                        wordBaseline - wordSize * 1.05f,
-                        x + charWidth + 1f,
-                        wordBaseline + wordSize * 0.22f,
+                        clipTop,
+                        x + glyph.width + 1f,
+                        clipBottom,
                     )
-                    canvas.drawText(char.toString(), x, wordBaseline + rise, wordPaint)
-                    canvas.restoreToCount(save)
+                    nativeCanvas.drawText(glyph.text, x, wordBaseline + rise, wordPaint)
+                    nativeCanvas.restoreToCount(save)
                 }
-                x += charWidth + letterGap
+                x += glyph.width + letterGapPx
             }
 
             // Tagline fades in and settles upward after the wordmark.
@@ -207,7 +247,7 @@ fun NexaMusicIntro(onFinished: () -> Unit) {
                 taglinePaint.textSize = taglineSize
                 taglinePaint.color = TaglineInk.toArgb()
                 taglinePaint.alpha = (255f * easeOut(taglineP) * exitAlpha).toInt().coerceIn(0, 255)
-                drawContext.canvas.nativeCanvas.drawText(
+                nativeCanvas.drawText(
                     "Music that moves with you.",
                     centerX,
                     taglineBaseline + 8.dp.toPx() * (1f - easeOut(taglineP)),
@@ -226,19 +266,19 @@ private fun phase(time: Float, start: Float, end: Float): Float =
 private fun easeOut(x: Float): Float = 1f - (1f - x).pow(3)
 private fun easeIn(x: Float): Float = x * x * x
 
-private const val LOGO_START_MS = 300f
-private const val LOGO_WIPE_MS = 1_150f
-private const val LOGO_SCALE_END_MS = 1_900f
-private const val RING_ONE_START_MS = 1_250f
-private const val RING_TWO_START_MS = 1_550f
-private const val RING_DURATION_MS = 1_800f
-private const val WORD_START_MS = 1_350f
-private const val LETTER_DURATION_MS = 800f
-private const val LETTER_STAGGER_MS = 55f
-private const val TAGLINE_START_MS = 2_200f
-private const val TAGLINE_DURATION_MS = 800f
-private const val MIN_HOLD_MS = 3_200f
-private const val EXIT_MS = 500f
+private const val LOGO_START_MS = 0f
+private const val LOGO_WIPE_MS = 480f
+private const val LOGO_SCALE_END_MS = 650f
+private const val RING_ONE_START_MS = 260f
+private const val RING_TWO_START_MS = 400f
+private const val RING_DURATION_MS = 750f
+private const val WORD_START_MS = 280f
+private const val LETTER_DURATION_MS = 380f
+private const val LETTER_STAGGER_MS = 22f
+private const val TAGLINE_START_MS = 560f
+private const val TAGLINE_DURATION_MS = 360f
+private const val MIN_HOLD_MS = 1_050f
+private const val EXIT_MS = 280f
 private const val TOTAL_MS = MIN_HOLD_MS + EXIT_MS
-private const val REDUCED_HOLD_MS = 1_000f
-private const val MAX_FRAME_STEP_MS = 34f
+private const val REDUCED_HOLD_MS = 450f
+private const val MAX_FRAME_STEP_MS = 64f

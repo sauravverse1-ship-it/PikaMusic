@@ -19,9 +19,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -37,6 +40,7 @@ import com.nexamusic.music.playback.DownloadUtil
 import com.nexamusic.music.playback.MusicService
 import com.nexamusic.music.playback.PlaybackServiceConnector
 import com.nexamusic.music.playback.PlayerConnection
+import com.nexamusic.music.utils.StartupFastCache
 import com.nexamusic.music.utils.SyncUtils
 import com.nexamusic.music.utils.dataStore
 import com.nexamusic.music.utils.setAppLocale
@@ -207,17 +211,17 @@ class MainActivity : ComponentActivity() {
         }
 
         val isFreshCreate = savedInstanceState == null
-        if (app.isStartupPreferencesReady()) {
-            completeLaunchFlow(app, isFreshCreate, splashScreen)
+        val cachedFirstRun = StartupFastCache.getCachedIsFirstRun()
+        if (app.isStartupPreferencesReady() || cachedFirstRun != null) {
+            val resolvedFirstRun = if (app.isStartupPreferencesReady()) app.isFirstRun else cachedFirstRun ?: true
+            completeLaunchFlow(app, isFreshCreate, splashScreen, resolvedFirstRun)
         } else {
             var keepSplashOnScreen = true
             splashScreen.setKeepOnScreenCondition { keepSplashOnScreen }
-            if (!isFreshCreate || !isIntroEligibleLaunch(intent) || MusicService.isRunning) {
-                splashScreen.setOnExitAnimationListener { it.remove() }
-            }
+            splashScreen.setOnExitAnimationListener { it.remove() }
             lifecycleScope.launch {
                 app.awaitStartupPreferences()
-                completeLaunchFlow(app, isFreshCreate, splashScreen)
+                completeLaunchFlow(app, isFreshCreate, splashScreen, app.isFirstRun)
                 keepSplashOnScreen = false
             }
         }
@@ -227,10 +231,11 @@ class MainActivity : ComponentActivity() {
         app: App,
         isFreshCreate: Boolean,
         splashScreen: SplashScreen,
+        isFirstRun: Boolean,
     ) {
         if (isFinishing || isDestroyed) return
-        if (isFreshCreate && app.isFirstRun && isLauncherLaunch(intent)) {
-            splashScreen.setOnExitAnimationListener { it.remove() }
+        splashScreen.setOnExitAnimationListener { it.remove() }
+        if (isFreshCreate && isFirstRun && isLauncherLaunch(intent)) {
             startActivity(Intent(this, WelcomeActivity::class.java))
             finish()
             @Suppress("DEPRECATION")
@@ -243,24 +248,43 @@ class MainActivity : ComponentActivity() {
             // re-opens while the app/service is running and notification/deep-link opens skip the intro.
             showIntro = app.claimColdStartIntro(isIntroEligibleLaunch(intent))
         }
-        if (!showIntro) {
-            splashScreen.setOnExitAnimationListener { it.remove() }
-        }
         setAppContent()
     }
 
     private fun setAppContent() {
         setContent {
-            Box(Modifier.fillMaxSize()) {
-                AppRootContent(
-                    activity = this@MainActivity,
-                    intentRouter = deepLinkRouter,
-                    playerConnection = playerConnection,
-                    database = database,
-                    downloadUtil = downloadUtil,
-                    syncUtils = syncUtils,
-                    historyDataSource = historyDataSource,
-                )
+            var rootContentMounted by remember { mutableStateOf(!showIntro) }
+            LaunchedEffect(showIntro) {
+                if (showIntro && !rootContentMounted) {
+                    // Let frame 1 of the splash animation draw cleanly before inflating the main UI tree.
+                    withFrameNanos { }
+                    rootContentMounted = true
+                } else if (!showIntro) {
+                    rootContentMounted = true
+                }
+            }
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (showIntro) {
+                            Modifier.background(com.nexamusic.music.ui.component.IntroBackgroundColor)
+                        } else {
+                            Modifier
+                        }
+                    )
+            ) {
+                if (rootContentMounted) {
+                    AppRootContent(
+                        activity = this@MainActivity,
+                        intentRouter = deepLinkRouter,
+                        playerConnection = playerConnection,
+                        database = database,
+                        downloadUtil = downloadUtil,
+                        syncUtils = syncUtils,
+                        historyDataSource = historyDataSource,
+                    )
+                }
                 if (showIntro) {
                     com.nexamusic.music.ui.component.NexaMusicIntro(
                         onFinished = { showIntro = false },
