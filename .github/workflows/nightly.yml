@@ -74,7 +74,17 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          ./gradlew assembleUniversalGmsRelease assembleArm32GmsRelease -Pnightly=true -PnightlyRun=${{ github.run_number }} --no-configuration-cache --console=plain --warning-mode summary -x lint
+          MAJOR=$(sed -n 's/^VERSION_MAJOR=//p' version.properties)
+          MINOR=$(sed -n 's/^VERSION_MINOR=//p' version.properties)
+          PATCH=$(sed -n 's/^VERSION_PATCH=//p' version.properties)
+          BUILD_NUM="${{ github.run_number }}"
+          VERSION_NAME="${MAJOR}.${MINOR}.${PATCH}.${BUILD_NUM}"
+          VERSION_CODE=$(((MAJOR * 10000 + MINOR * 100 + PATCH) * 1000 + BUILD_NUM))
+          ./gradlew assembleUniversalGmsRelease assembleArm32GmsRelease \
+            -PreleaseVersionName="$VERSION_NAME" \
+            -PreleaseVersionCode="$VERSION_CODE" \
+            -Pnightly=true -PnightlyRun="$BUILD_NUM" \
+            --no-configuration-cache --console=plain --warning-mode summary -x lint
 
       - name: Upload Signed APK
         uses: actions/upload-artifact@v4
