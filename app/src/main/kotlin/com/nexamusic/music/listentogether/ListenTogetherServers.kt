@@ -20,10 +20,10 @@ object ListenTogetherServers {
     private const val ServersJson = """
         [
           {
-            "name": "NexaMusic Sync",
+            "name": "Pika Music Sync",
             "url": "wss://nexamusic-sync.cosmictaser-dev.workers.dev",
             "location": "Global (edge)",
-            "operator": "NexaMusic"
+            "operator": "Saurav Verse"
           },
           {
             "name": "Hugging Face Sync",
@@ -32,7 +32,7 @@ object ListenTogetherServers {
             "operator": "Community"
           },
           {
-            "name": "NexaMusic Sync Server",
+            "name": "Pika Music Sync Server",
             "url": "wss://vivimusic-listen-together.onrender.com",
             "location": "USA",
             "operator": "Community"

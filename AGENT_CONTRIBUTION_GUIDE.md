@@ -1,12 +1,12 @@
-# NexaMusic Agent Contribution Guide
+# Pika Music Agent Contribution Guide
 
-**Project owner:** Cosmic Taser (`@cosmictaserdev-creator`)
+**Project owner:** Saurav Verse (`@sauravverse1-ship-it`)
 
-This guide is the contribution contract for AI agents working in NexaMusic. Read it before exploring or changing code. Use the bundled skills under [`contributor/skills/`](contributor/skills/) when their topic applies. The Android Compose and NexaMusic motion skills are required for UI work.
+This guide is the contribution contract for AI agents working in Pika Music. Read it before exploring or changing code. Use the bundled skills under [`contributor/skills/`](contributor/skills/) when their topic applies. The Android Compose and NexaMusic motion skills are required for UI work.
 
 ## Project overview
 
-NexaMusic is an open-source Android music player built with Kotlin, Jetpack Compose, Media3, and a custom Liquid Glass visual language. It streams and manages music, provides lyrics and integrations, and supports local and network storage. The UI should feel calm, responsive, accessible, and native to NexaMusic.
+Pika Music is an open-source Android music player built with Kotlin, Jetpack Compose, Media3, and a custom Liquid Glass visual language. It streams and manages music, provides lyrics and integrations, and supports local and network storage. The UI should feel calm, responsive, accessible, and native to Pika Music.
 
 The repository is a Gradle multi-module Android project. Current modules are:
 
@@ -29,7 +29,7 @@ Before placing code, inspect the current module and neighboring implementation. 
 
 ## Contribution owner and scope
 
-The repository owner is Cosmic Taser. Agents contribute changes for review; do not claim ownership of the project or impersonate a human contributor. Keep the diff focused on the requested feature or fix. Preserve unrelated user changes and avoid drive-by reformatting.
+The repository owner is Saurav Verse. Agents contribute changes for review; do not claim ownership of the project or impersonate a human contributor. Keep the diff focused on the requested feature or fix. Preserve unrelated user changes and avoid drive-by reformatting.
 
 Do not mention another application or project as the source of an implementation in product copy, comments, documentation, or commit content. Describe NexaMusic's behavior on its own terms. Follow licenses and attribution requirements for all dependencies and assets.
 

@@ -1,6 +1,6 @@
 # Every change is reviewed by the maintainer. Add owners per area as the team grows.
-*                         @cosmictaserdev-creator
+*                         @sauravverse1-ship-it
 
 # Release and CI changes
-/.github/                 @cosmictaserdev-creator
-/version.properties       @cosmictaserdev-creator
+/.github/                 @sauravverse1-ship-it
+/version.properties       @sauravverse1-ship-it

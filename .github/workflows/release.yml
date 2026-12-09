@@ -1,4 +1,4 @@
-name: NexaMusic Release Build
+name: Pika Music Release Build
 
 on:
   push:
@@ -184,13 +184,13 @@ jobs:
             if [[ "$IS_PRERELEASE" == true ]]; then
               gh release create "$RELEASE_TAG" "$APK_NAME" changelog.json \
                 --repo "${{ github.repository }}" \
-                --title "NexaMusic ${RELEASE_TAG}" \
-                --notes "NexaMusic beta pre-release. Please report bugs and compatibility issues." \
+                --title "Pika Music ${RELEASE_TAG}" \
+                --notes "Pika Music beta pre-release. Please report bugs and compatibility issues." \
                 --prerelease
             else
               gh release create "$RELEASE_TAG" "$APK_NAME" changelog.json \
                 --repo "${{ github.repository }}" \
-                --title "NexaMusic ${RELEASE_TAG}" \
-                --notes "NexaMusic stable release."
+                --title "Pika Music ${RELEASE_TAG}" \
+                --notes "Pika Music stable release."
             fi
           fi

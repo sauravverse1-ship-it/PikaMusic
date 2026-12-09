@@ -1,4 +1,4 @@
-name: NexaMusic Beta Release Build
+name: Pika Music Beta Release Build
 
 on:
   # Run beta releases manually when we're ready to publish a beta.
@@ -90,7 +90,7 @@ jobs:
         run: |
           VERSION=$(sed -n 's/^VERSION_MAJOR=//p' version.properties).$(sed -n 's/^VERSION_MINOR=//p' version.properties).$(sed -n 's/^VERSION_PATCH=//p' version.properties)
           TAG="${VERSION}-nightly"
-          TITLE="NexaMusic ${VERSION} Beta"
+          TITLE="Pika Music ${VERSION} Beta"
           APK=$(find app/build/outputs/apk/universalGms/release -name '*.apk' | head -n 1)
           cp "$APK" "nexamusic-${TAG}.apk"
           APK32=$(find app/build/outputs/apk/arm32Gms/release -name '*.apk' | head -n 1)

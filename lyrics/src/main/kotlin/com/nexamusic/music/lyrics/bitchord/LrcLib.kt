@@ -25,7 +25,7 @@ import kotlin.math.abs
 object LrcLib {
 
     private const val BASE = "https://lrclib.net/api"
-    private const val AGENT = "NexaMusic (https://github.com/cosmictaserdev-creator/NexaMusic)"
+    private const val AGENT = "Pika Music (https://github.com/sauravverse1-ship-it/PikaMusic)"
 
     private val json = Json { ignoreUnknownKeys = true }
 
