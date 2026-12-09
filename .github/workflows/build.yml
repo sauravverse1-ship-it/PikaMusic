@@ -23,6 +23,8 @@ jobs:
     if: github.actor != 'dependabot[bot]'
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - name: Set up JDK 21
         uses: actions/setup-java@v5
@@ -44,7 +46,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.android/debug.keystore
-          key: nexamusic-persistent-debug-keystore-v1
+          key: pikamusic-persistent-debug-keystore-v1
 
       - name: Generate debug.keystore if needed
         run: |
@@ -61,16 +63,22 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
+      - name: Run Unit Tests
+        env:
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
+        run: ./gradlew testUniversalFossDebugUnitTest --no-configuration-cache --console=plain --warning-mode summary
+
       - name: Build Debug APK
         env:
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
         run: |
           ./gradlew assembleUniversalGmsDebug --no-configuration-cache --console=plain --warning-mode summary
-          cp app/build/outputs/apk/universalGms/debug/*.apk nexamusic-universal-gms-debug.apk
+          cp app/build/outputs/apk/universalGms/debug/*.apk pikamusic-universal-gms-debug.apk
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: nexamusic-universal-gms-debug
-          path: nexamusic-universal-gms-debug.apk
+          name: pikamusic-universal-gms-debug
+          path: pikamusic-universal-gms-debug.apk

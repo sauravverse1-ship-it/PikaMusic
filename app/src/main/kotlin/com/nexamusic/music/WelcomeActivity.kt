@@ -188,6 +188,7 @@ class WelcomeActivity : ComponentActivity() {
                         WelcomePagerScreen(onFinished = {
                             lifecycleScope.launch {
                                 dataStore.edit { it[IsFirstRunKey] = false }
+                                (application as App).markOnboardingCompleted()
                                 if (forceShow) {
                                     finish()
                                 } else {
@@ -202,9 +203,14 @@ class WelcomeActivity : ComponentActivity() {
     }
 
     private fun finishOnboarding() {
-        startActivity(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_PLAY_INTRO, true))
+        val app = application as App
+        val playIntro = !app.hasHandledUiLaunch && !com.nexamusic.music.playback.MusicService.isRunning
+        startActivity(
+            Intent(this, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_PLAY_INTRO, playIntro)
+        )
         finish()
-        // The intro picks up from the black splash; a window slide would break the handoff.
+        // The intro picks up from the mint splash; a window slide would break the handoff.
         @Suppress("DEPRECATION")
         overridePendingTransition(0, 0)
     }
@@ -334,9 +340,9 @@ private object NexaIntroColors {
 
 /** Keep all web destinations in one place, so each link is easy to update. */
 private object NexaIntroLinks {
-    const val GITHUB_REPO_URL = "https://github.com/nkosanamahungela-dev/NexaMusic"
+    const val GITHUB_REPO_URL = "https://github.com/sauravverse1-ship-it/PikaMusic"
     const val DISCORD_INVITE_URL = "https://discord.gg/D8fYQKUEzw"
-    const val LICENSE_URL = "https://github.com/nkosanamahungela-dev/NexaMusic/blob/main/LICENSE"
+    const val LICENSE_URL = "https://github.com/sauravverse1-ship-it/PikaMusic/blob/main/LICENSE"
 }
 
 /** Uses the existing logo resource, unchanged. Connect a different existing asset only here if needed. */
@@ -506,8 +512,8 @@ private fun WelcomeIntroPage() {
         )
         Text(
             text = buildAnnotatedString {
-                withStyle(SpanStyle(color = NexaIntroColors.nexaMint)) { append("Nexa") }
-                withStyle(SpanStyle(color = NexaIntroColors.text)) { append("Music") }
+                withStyle(SpanStyle(color = NexaIntroColors.nexaMint)) { append("Pika") }
+                withStyle(SpanStyle(color = NexaIntroColors.text)) { append(" Music") }
             },
             fontFamily = GoogleSansFlex,
             fontWeight = FontWeight.Bold,
@@ -736,7 +742,7 @@ private fun CommunityIntroPage(
         IntroHeading(
             firstLine = "Join our",
             accentLine = "Community",
-            subtitle = "NexaMusic is an open-source music app built with community support. Your help makes a difference!",
+            subtitle = "Pika Music is an open-source music app built with community support. Your help makes a difference!",
         )
         Spacer(Modifier.height(22.dp))
         Row(

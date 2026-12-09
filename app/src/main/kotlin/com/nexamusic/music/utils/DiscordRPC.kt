@@ -59,10 +59,10 @@ class DiscordRPC(
         }
         if (button2Visible) {
             val resolvedText = resolveVariables(
-                button2Text.ifEmpty { "Visit NexaMusic" },
+                button2Text.ifEmpty { "Visit Pika Music" },
                 song
             )
-            buttonsList.add(resolvedText to "https://github.com/cosmictaserdev-creator/NexaMusic")
+            buttonsList.add(resolvedText to "https://github.com/sauravverse1-ship-it/PikaMusic")
         }
 
         val type = when (activityType) {

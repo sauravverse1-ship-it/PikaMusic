@@ -76,6 +76,26 @@ class App : Application(), SingletonImageLoader.Factory {
     lateinit var networkRepository: dagger.Lazy<com.nexamusic.storage.data.NetworkMusicRepository>
 
     private val startupPreferencesReady = CompletableDeferred<Unit>()
+    private val coldStartIntroGate = ColdStartIntroGate()
+
+    @Volatile
+    var isFirstRun: Boolean = true
+        private set
+
+    val hasHandledUiLaunch: Boolean
+        get() = coldStartIntroGate.hasHandledUiLaunch
+
+    fun isStartupPreferencesReady(): Boolean = startupPreferencesReady.isCompleted
+
+    fun markOnboardingCompleted() {
+        isFirstRun = false
+    }
+
+    fun claimColdStartIntro(eligibleLaunch: Boolean): Boolean =
+        coldStartIntroGate.claimIntroForLaunch(
+            eligibleLaunch = eligibleLaunch,
+            isPlaybackServiceRunning = com.nexamusic.music.playback.MusicService.isRunning,
+        )
 
     suspend fun awaitStartupPreferences() = startupPreferencesReady.await()
 
@@ -171,6 +191,7 @@ class App : Application(), SingletonImageLoader.Factory {
 
     private suspend fun initializeSettings() {
         val settings = dataStore.data.first()
+        isFirstRun = settings[IsFirstRunKey] ?: true
 
         // Restore authentication from the first DataStore snapshot off the launcher
         // thread, before the UI is allowed to start playback.

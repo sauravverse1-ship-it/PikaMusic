@@ -21,9 +21,9 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.core.splashscreen.SplashScreen
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
@@ -53,6 +53,7 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_PLAY_INTRO = "com.nexamusic.music.extra.PLAY_INTRO"
+        private const val STATE_SHOW_INTRO = "com.nexamusic.music.state.SHOW_INTRO"
         internal const val ACTION_SEARCH = "com.nexamusic.music.action.SEARCH"
         internal const val ACTION_LIBRARY = "com.nexamusic.music.action.LIBRARY"
     }
@@ -81,6 +82,7 @@ class MainActivity : ComponentActivity() {
     private var pendingIntent: Intent? = null
 
     private var playerConnection by mutableStateOf<PlayerConnection?>(null)
+    private var showIntro by mutableStateOf(false)
     private var activityStarted = false
     private var stopMusicOnTaskClear = false
     private var pendingPlaybackBind: Runnable? = null
@@ -143,6 +145,14 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         // Retain the intent until Compose's listener is ready to handle it.
         pendingIntent = intent
+        if (!isLauncherLaunch(intent)) {
+            showIntro = false
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_SHOW_INTRO, showIntro)
     }
 
     @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
@@ -156,15 +166,20 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_LTR
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
+        val app = application as App
+        if (savedInstanceState != null) {
+            showIntro = savedInstanceState.getBoolean(STATE_SHOW_INTRO, false)
+        }
+
         lifecycleScope.launch {
             // Wait for Application's first DataStore snapshot and account hydration.
             // This is suspendable IO, not a blocking read on the launcher thread.
-            (application as App).awaitStartupPreferences()
+            app.awaitStartupPreferences()
             val settings = dataStore.data.first()
             stopMusicOnTaskClear = settings[StopMusicOnTaskClearKey] ?: false
 
@@ -191,28 +206,77 @@ class MainActivity : ComponentActivity() {
                 }
         }
 
-        // Cold launch from the launcher only (WelcomeActivity hands off with this extra);
-        // notification/deep-link opens go straight to the app.
-        val playIntro = savedInstanceState == null && intent.getBooleanExtra(EXTRA_PLAY_INTRO, false)
-        lifecycleScope.launch {
-            (application as App).awaitStartupPreferences()
-            setContent {
-                var showIntro by rememberSaveable { mutableStateOf(playIntro) }
-                Box(Modifier.fillMaxSize()) {
-                    AppRootContent(
-                        activity = this@MainActivity,
-                        intentRouter = deepLinkRouter,
-                        playerConnection = playerConnection,
-                        database = database,
-                        downloadUtil = downloadUtil,
-                        syncUtils = syncUtils,
-                        historyDataSource = historyDataSource,
+        val isFreshCreate = savedInstanceState == null
+        if (app.isStartupPreferencesReady()) {
+            completeLaunchFlow(app, isFreshCreate, splashScreen)
+        } else {
+            var keepSplashOnScreen = true
+            splashScreen.setKeepOnScreenCondition { keepSplashOnScreen }
+            if (!isFreshCreate || !isIntroEligibleLaunch(intent) || MusicService.isRunning) {
+                splashScreen.setOnExitAnimationListener { it.remove() }
+            }
+            lifecycleScope.launch {
+                app.awaitStartupPreferences()
+                completeLaunchFlow(app, isFreshCreate, splashScreen)
+                keepSplashOnScreen = false
+            }
+        }
+    }
+
+    private fun completeLaunchFlow(
+        app: App,
+        isFreshCreate: Boolean,
+        splashScreen: SplashScreen,
+    ) {
+        if (isFinishing || isDestroyed) return
+        if (isFreshCreate && app.isFirstRun && isLauncherLaunch(intent)) {
+            splashScreen.setOnExitAnimationListener { it.remove() }
+            startActivity(Intent(this, WelcomeActivity::class.java))
+            finish()
+            @Suppress("DEPRECATION")
+            overridePendingTransition(0, 0)
+            return
+        }
+
+        if (isFreshCreate) {
+            // Cold launch from the launcher only (or handoff from first-run WelcomeActivity);
+            // re-opens while the app/service is running and notification/deep-link opens skip the intro.
+            showIntro = app.claimColdStartIntro(isIntroEligibleLaunch(intent))
+        }
+        if (!showIntro) {
+            splashScreen.setOnExitAnimationListener { it.remove() }
+        }
+        setAppContent()
+    }
+
+    private fun setAppContent() {
+        setContent {
+            Box(Modifier.fillMaxSize()) {
+                AppRootContent(
+                    activity = this@MainActivity,
+                    intentRouter = deepLinkRouter,
+                    playerConnection = playerConnection,
+                    database = database,
+                    downloadUtil = downloadUtil,
+                    syncUtils = syncUtils,
+                    historyDataSource = historyDataSource,
+                )
+                if (showIntro) {
+                    com.nexamusic.music.ui.component.NexaMusicIntro(
+                        onFinished = { showIntro = false },
                     )
-                    if (showIntro) com.nexamusic.music.ui.component.NexaMusicIntro(onFinished = { showIntro = false })
                 }
             }
         }
     }
+
+    private fun isLauncherLaunch(launchIntent: Intent?): Boolean =
+        launchIntent?.action == Intent.ACTION_MAIN &&
+            launchIntent.hasCategory(Intent.CATEGORY_LAUNCHER)
+
+    private fun isIntroEligibleLaunch(launchIntent: Intent?): Boolean =
+        isLauncherLaunch(launchIntent) ||
+            launchIntent?.getBooleanExtra(EXTRA_PLAY_INTRO, false) == true
 
     internal val deepLinkRouter by lazy {
         AppIntentRouter(this, { playerConnection }, listenTogetherManager, partyManager)

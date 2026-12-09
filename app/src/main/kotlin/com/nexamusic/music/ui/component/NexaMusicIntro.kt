@@ -174,7 +174,7 @@ fun NexaMusicIntro(onFinished: () -> Unit) {
             }
 
             // Wordmark letters rise into their own clipped reveal windows.
-            val letters = "NexaMusic"
+            val letters = "Pika Music"
             val letterGap = (-2).dp.toPx()
             wordPaint.textSize = wordSize
             val widths = letters.map { wordPaint.measureText(it.toString()) }
