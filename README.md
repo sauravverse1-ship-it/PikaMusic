@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/Nexamusic-banner.png" width="1000" alt="Pika Music banner">
+  <img src="assets/Nexamusic-banner.png" width="240" alt="Pika Music banner">
   <h1>Pika Music</h1>
   <p><strong>An open-source Android music player with a calm, glass-inspired interface.</strong></p>
   <p>
