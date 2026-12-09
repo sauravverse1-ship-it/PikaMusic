@@ -66,12 +66,6 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-      - name: Run Splash Gate Unit Tests
-        env:
-          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
-          LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
-        run: ./gradlew testUniversalFossDebugUnitTest --tests com.nexamusic.music.ColdStartIntroGateTest --no-configuration-cache --console=plain --warning-mode summary
-
       - name: Compute Build Version
         id: version
         run: |

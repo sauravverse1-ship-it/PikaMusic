@@ -76,25 +76,24 @@
             android:excludeFromRecents="true"
             android:process=":crash" />
 
-        <!-- Onboarding only; MainActivity redirects here on first run. -->
+        <!-- The launcher entry point lives entirely in the <activity-alias> blocks at the
+             bottom of this file: exactly one is enabled at a time, which is how the in-app
+             icon picker works. This activity therefore carries no LAUNCHER filter itself. -->
         <activity
             android:name=".WelcomeActivity"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
             android:label="@string/app_name"
-            android:launchMode="singleTop"
             android:roundIcon="@mipmap/ic_launcher_round"
             android:theme="@style/Theme.NexaMusic.Starting" />
 
-        <!-- Launcher aliases target this singleTask activity so re-opening a running app
-             resumes it directly without recreating a splash trampoline. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
             android:supportsPictureInPicture="true"
             android:launchMode="singleTask"
-            android:theme="@style/Theme.NexaMusic.Starting"
+            android:theme="@style/Theme.NexaMusic"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -218,7 +217,7 @@
             android:icon="@mipmap/ic_launcher_white"
             android:label="@string/app_name"
             android:roundIcon="@mipmap/ic_launcher_white"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".WelcomeActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -232,7 +231,7 @@
             android:icon="@mipmap/ic_launcher_azure"
             android:label="@string/app_name"
             android:roundIcon="@mipmap/ic_launcher_azure"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".WelcomeActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -246,7 +245,7 @@
             android:icon="@mipmap/ic_launcher_sky"
             android:label="@string/app_name"
             android:roundIcon="@mipmap/ic_launcher_sky"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".WelcomeActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -260,7 +259,7 @@
             android:icon="@mipmap/ic_launcher_teal"
             android:label="@string/app_name"
             android:roundIcon="@mipmap/ic_launcher_teal"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".WelcomeActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -274,7 +273,7 @@
             android:icon="@mipmap/ic_launcher_slate"
             android:label="@string/app_name"
             android:roundIcon="@mipmap/ic_launcher_slate"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".WelcomeActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -288,7 +287,7 @@
             android:icon="@mipmap/ic_launcher_silver"
             android:label="@string/app_name"
             android:roundIcon="@mipmap/ic_launcher_silver"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".WelcomeActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -302,7 +301,7 @@
             android:icon="@mipmap/ic_launcher_periwinkle"
             android:label="@string/app_name"
             android:roundIcon="@mipmap/ic_launcher_periwinkle"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".WelcomeActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -316,7 +315,7 @@
             android:icon="@mipmap/ic_launcher_violet"
             android:label="@string/app_name"
             android:roundIcon="@mipmap/ic_launcher_violet"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".WelcomeActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -330,7 +329,7 @@
             android:icon="@mipmap/ic_launcher_midnight"
             android:label="@string/app_name"
             android:roundIcon="@mipmap/ic_launcher_midnight"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".WelcomeActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -344,7 +343,7 @@
             android:icon="@mipmap/ic_launcher_mauve"
             android:label="@string/app_name"
             android:roundIcon="@mipmap/ic_launcher_mauve"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".WelcomeActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -358,7 +357,7 @@
             android:icon="@mipmap/ic_launcher_rose"
             android:label="@string/app_name"
             android:roundIcon="@mipmap/ic_launcher_rose"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".WelcomeActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -372,7 +371,7 @@
             android:icon="@mipmap/ic_launcher_copper"
             android:label="@string/app_name"
             android:roundIcon="@mipmap/ic_launcher_copper"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".WelcomeActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -386,7 +385,7 @@
             android:icon="@mipmap/ic_launcher_rust"
             android:label="@string/app_name"
             android:roundIcon="@mipmap/ic_launcher_rust"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".WelcomeActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

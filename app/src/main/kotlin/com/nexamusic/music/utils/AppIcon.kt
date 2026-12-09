@@ -10,8 +10,8 @@ import android.content.Context
 import android.content.pm.PackageManager
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import com.nexamusic.music.MainActivity
 import com.nexamusic.music.R
+import com.nexamusic.music.WelcomeActivity
 
 /**
  * Launcher icon aliases; one is enabled at a time and the selection is mirrored in DataStore.
@@ -73,7 +73,7 @@ enum class AppIcon(
 
         /** Aliases resolve against the namespace, which can differ from applicationId in debug builds. */
         private fun componentFor(context: Context, icon: AppIcon): ComponentName {
-            val namespace = MainActivity::class.java.name.substringBeforeLast('.')
+            val namespace = WelcomeActivity::class.java.name.substringBeforeLast('.')
             return ComponentName(context.packageName, namespace + icon.alias)
         }
     }
