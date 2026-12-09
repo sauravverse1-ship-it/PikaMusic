@@ -57,7 +57,7 @@ Keep a change inside one module when you can. Features should talk to each other
 ## Finding something to work on
 
 - Issues labelled [`good first issue`](https://github.com/sauravverse1-ship-it/PikaMusic/labels/good%20first%20issue) or [`help wanted`](https://github.com/sauravverse1-ship-it/PikaMusic/labels/help%20wanted) are a good place to start.
-- For anything large, open an issue or ask in the [Discord](https://discord.gg/Ejeb4cmzfd) first, so we agree on the approach before you spend time on it.
+- For anything large, open an issue or ask in [Discussions](https://github.com/sauravverse1-ship-it/PikaMusic/discussions) first, so we agree on the approach before you spend time on it.
 
 ## Issues and labels
 
@@ -118,4 +118,4 @@ Please do not open a public issue for a vulnerability. Follow [SECURITY.md](../S
 
 ## Questions
 
-Ask in the [Discord](https://discord.gg/Ejeb4cmzfd) or in [Discussions](https://github.com/sauravverse1-ship-it/PikaMusic/discussions).
+Ask in [Discussions](https://github.com/sauravverse1-ship-it/PikaMusic/discussions).

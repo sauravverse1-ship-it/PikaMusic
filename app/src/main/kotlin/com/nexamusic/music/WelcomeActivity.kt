@@ -89,7 +89,6 @@ import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Forum
 import com.composables.sfsymbols.SfSymbols
-import com.composables.sfsymbols.monochrome.SFEllipsisBubble
 import com.nexamusic.music.ui.ios.compat.Button
 import androidx.compose.material3.ButtonDefaults
 import com.nexamusic.music.ui.ios.compat.Card
@@ -341,7 +340,6 @@ private object NexaIntroColors {
 /** Keep all web destinations in one place, so each link is easy to update. */
 private object NexaIntroLinks {
     const val GITHUB_REPO_URL = "https://github.com/sauravverse1-ship-it/PikaMusic"
-    const val DISCORD_INVITE_URL = "https://discord.gg/D8fYQKUEzw"
     const val LICENSE_URL = "https://github.com/sauravverse1-ship-it/PikaMusic/blob/main/LICENSE"
 }
 
@@ -730,7 +728,6 @@ private fun RequiredPermissionsIntroPage(
 @Composable
 private fun CommunityIntroPage(
     onGitHub: () -> Unit,
-    onDiscord: () -> Unit,
 ) {
     // On short displays or large text, let the page itself scroll instead of clipping cards.
     Column(
@@ -745,30 +742,15 @@ private fun CommunityIntroPage(
             subtitle = "Pika Music is an open-source music app built with community support. Your help makes a difference!",
         )
         Spacer(Modifier.height(22.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            CommunityLinkCard(
-                modifier = Modifier.weight(1f).heightIn(min = 270.dp),
-                icon = rememberVectorPainter(Icons.Rounded.Star),
-                iconBackground = Color(0xFFFFF1A8),
-                iconTint = Color(0xFF8D6E00),
-                title = "Star on GitHub",
-                description = "Help us reach more people by starring our repository.",
-                onClick = onGitHub,
-            )
-            CommunityLinkCard(
-                modifier = Modifier.weight(1f).heightIn(min = 270.dp),
-                icon = rememberVectorPainter(SfSymbols.Monochrome.SFEllipsisBubble),
-                iconBackground = Color(0xFF67D4FF),
-                iconTint = Color(0xFF004E5D),
-                title = "Join Discord",
-                description = "Get the latest updates and chat with the community.",
-                onClick = onDiscord,
-            )
-        }
+        CommunityLinkCard(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 240.dp),
+            icon = rememberVectorPainter(Icons.Rounded.Star),
+            iconBackground = Color(0xFFFFF1A8),
+            iconTint = Color(0xFF8D6E00),
+            title = "Star on GitHub",
+            description = "Help us reach more people by starring our repository.",
+            onClick = onGitHub,
+        )
     }
 }
 

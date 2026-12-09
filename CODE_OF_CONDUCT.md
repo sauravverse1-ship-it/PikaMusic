@@ -25,7 +25,7 @@ The maintainer is responsible for clarifying and enforcing these standards and m
 
 ## Reporting
 
-To report a problem, message the maintainer privately on the project [Discord](https://discord.gg/Ejeb4cmzfd), or open a private [security advisory](https://github.com/sauravverse1-ship-it/PikaMusic/security/advisories/new) if it involves safety. Reports are kept private, and we will look into each one and respond.
+To report a problem, open a private [security advisory](https://github.com/sauravverse1-ship-it/PikaMusic/security/advisories/new) or contact the repository maintainer via GitHub. Reports are kept private, and we will look into each one and respond.
 
 ## Attribution
 

@@ -11,11 +11,6 @@
     </a>
   </p>
   <p>
-    <a href="https://discord.gg/D8fYQKUEzw">
-      <img src="https://img.shields.io/badge/Discord-Join%20the%20Community-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Pika Music Discord community">
-    </a>
-  </p>
-  <p>
     <img src="https://img.shields.io/badge/iOS-Coming%20Soon-000000?style=for-the-badge&logo=apple&logoColor=white" alt="iOS coming soon">
     <img src="https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin Multiplatform">
   </p>
@@ -114,7 +109,8 @@ AI coding agents should follow any agent contribution instructions provided in t
 
 ## Community and support
 
-- [Join the Pika Music Discord community](https://discord.gg/D8fYQKUEzw)
+- [GitHub Discussions](https://github.com/sauravverse1-ship-it/PikaMusic/discussions)
+- [Report an issue](https://github.com/sauravverse1-ship-it/PikaMusic/issues)
 ## Star History
 
 <a href="https://www.star-history.com/?repos=sauravverse1-ship-it%2FPikaMusic&type=date&legend=top-left">

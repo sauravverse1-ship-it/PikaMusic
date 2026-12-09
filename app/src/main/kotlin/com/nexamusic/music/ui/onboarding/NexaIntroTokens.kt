@@ -33,7 +33,6 @@ object NexaIntroTokens {
 
     // Fill these with the project's official URLs before release.
     const val GITHUB_REPO_URL = "https://github.com/sauravverse1-ship-it/PikaMusic"
-    const val DISCORD_INVITE_URL = "https://discord.gg/D8fYQKUEzw"
     const val LICENSE_URL = "https://github.com/sauravverse1-ship-it/PikaMusic/blob/main/LICENSE"
 
     const val SCREEN_SLIDE_DP = 48

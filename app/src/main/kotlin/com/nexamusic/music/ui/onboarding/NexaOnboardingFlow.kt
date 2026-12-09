@@ -146,7 +146,6 @@ fun NexaOnboardingFlow(
                     reduceMotion = reduceMotion,
                     play = target == page,
                     onGitHub = { openUrl(NexaIntroTokens.GITHUB_REPO_URL) },
-                    onDiscord = { openUrl(NexaIntroTokens.DISCORD_INVITE_URL) },
                     onLicense = { openUrl(NexaIntroTokens.LICENSE_URL) },
                 )
             }
@@ -416,7 +415,7 @@ private fun PermissionsScreen(
 }
 
 @Composable
-private fun CommunityScreen(reduceMotion: Boolean, play: Boolean, onGitHub: () -> Unit, onDiscord: () -> Unit, onLicense: () -> Unit) {
+private fun CommunityScreen(reduceMotion: Boolean, play: Boolean, onGitHub: () -> Unit, onLicense: () -> Unit) {
     val t = rememberInfiniteTransition(label="community")
     val float by t.animateFloat(0f, if(reduceMotion) 0f else 9f, infiniteRepeatable(tween(1900), RepeatMode.Reverse), label="community-float")
     Column(Modifier.fillMaxSize().padding(top=72.dp,bottom=112.dp), horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.Center) {
@@ -438,15 +437,9 @@ private fun CommunityScreen(reduceMotion: Boolean, play: Boolean, onGitHub: () -
             ClickableTextCompat("Open source · GPL v3.0", NexaIntroTokens.Ink, NexaIntroTokens.FinishBg, onLicense)
         }
         Spacer(Modifier.height(24.dp))
-        Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-            Button(onClick=onGitHub, shape=RoundedCornerShape(16.dp), colors=ButtonDefaults.buttonColors(containerColor=NexaIntroTokens.Ink,contentColor=NexaIntroTokens.Saffron)) {
-                DrawnIcon("star", NexaIntroTokens.Saffron, reduceMotion, Modifier, play, 20.dp)
-                Spacer(Modifier.width(6.dp)); Text("Star on GitHub", fontWeight=FontWeight.Bold)
-            }
-            Button(onClick=onDiscord, shape=RoundedCornerShape(16.dp), colors=ButtonDefaults.buttonColors(containerColor=NexaIntroTokens.Ink,contentColor=NexaIntroTokens.Saffron)) {
-                DrawnIcon("chat", NexaIntroTokens.Saffron, reduceMotion, Modifier, play, 20.dp)
-                Spacer(Modifier.width(6.dp)); Text("Join Discord", fontWeight=FontWeight.Bold)
-            }
+        Button(onClick=onGitHub, shape=RoundedCornerShape(16.dp), colors=ButtonDefaults.buttonColors(containerColor=NexaIntroTokens.Ink,contentColor=NexaIntroTokens.Saffron)) {
+            DrawnIcon("star", NexaIntroTokens.Saffron, reduceMotion, Modifier, play, 20.dp)
+            Spacer(Modifier.width(6.dp)); Text("Star on GitHub", fontWeight=FontWeight.Bold)
         }
     }
 }
