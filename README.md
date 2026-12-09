@@ -49,9 +49,9 @@ Pika Music brings music discovery, playback, lyrics, and your library together i
 ## Screenshots
 
 <div align="center">
-  <img src="https://raw.githubusercontent.com/sauravverse1-ship-it/PikaMusic/main/screenshots/HomeUI.png" width="30%" alt="Pika Music Home screen">
-  <img src="https://raw.githubusercontent.com/sauravverse1-ship-it/PikaMusic/main/screenshots/AlbumUI.png" width="30%" alt="Pika Music Album screen">
-  <img src="https://raw.githubusercontent.com/sauravverse1-ship-it/PikaMusic/main/screenshots/PlayingUI.png" width="30%" alt="Pika Music Now Playing screen">
+  <img src="screenshots/HomeUI.png" width="30%" alt="Pika Music Home screen">
+  <img src="screenshots/AlbumUI.png" width="30%" alt="Pika Music Album screen">
+  <img src="screenshots/PlayingUI.png" width="30%" alt="Pika Music Now Playing screen">
 </div>
 
 ## Download Pika Music
