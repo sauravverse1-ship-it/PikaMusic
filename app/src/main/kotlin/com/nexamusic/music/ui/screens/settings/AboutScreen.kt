@@ -195,8 +195,13 @@ fun AboutScreen(
                 IosSettingsItem(
                     icon = rememberVectorPainter(SfSymbols.Monochrome.SFHeart),
                     title = { Text(stringResource(R.string.support_upi)) },
-                    description = { Text("Not available") },
-                    onClick = { Toast.makeText(context, "Not available", Toast.LENGTH_SHORT).show() }
+                    description = { Text(DonationUpiId) },
+                    onClick = {
+                        val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                        clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("UPI ID", DonationUpiId))
+                        Toast.makeText(context, "UPI ID copied: $DonationUpiId", Toast.LENGTH_SHORT).show()
+                        uriHandler.safeOpenUri(context, DonationUpiUri)
+                    }
                 ),
                 IosSettingsItem(
                     icon = rememberVectorPainter(SfSymbols.Monochrome.SFHeart),
