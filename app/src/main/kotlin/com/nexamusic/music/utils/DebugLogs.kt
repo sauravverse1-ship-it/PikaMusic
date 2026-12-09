@@ -17,19 +17,24 @@ import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.Executors
 
 /**
- * Timber tree that mirrors every log line into a file under cacheDir, so a
- * debug build's full history (including onPlayerError detail lines) is
- * shareable from the app without adb. File rotates once it exceeds [MAX_FILE_BYTES].
+ * Timber tree that mirrors every log line into a file under cacheDir off the
+ * caller thread, so a debug build's full history is shareable without blocking UI.
  */
 class FileLoggingTree(private val logFile: File) : Timber.Tree() {
 
+    private val writeExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "PikaMusic-FileLog").apply { isDaemon = true }
+    }
+
     override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
-        try {
-            synchronized(this) {
+        val now = Date()
+        writeExecutor.execute {
+            try {
                 val line = buildString {
-                    append(timestampFormatter.format(Date()))
+                    append(timestampFormatter.format(now))
                     append(' ')
                     append(levelName(priority))
                     append('/')
@@ -48,9 +53,9 @@ class FileLoggingTree(private val logFile: File) : Timber.Tree() {
                     logFile.renameTo(old)
                 }
                 logFile.appendText(line)
+            } catch (e: IOException) {
+                // Logging must never break the app
             }
-        } catch (e: IOException) {
-            // Logging must never break the app
         }
     }
 

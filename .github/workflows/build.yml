@@ -20,8 +20,8 @@ permissions:
   contents: write
 
 jobs:
-  build_debug:
-    name: Build Universal GMS Debug
+  build_release:
+    name: Build Universal GMS Release
     runs-on: ubuntu-latest
     if: github.actor != 'dependabot[bot]'
     steps:
@@ -79,20 +79,20 @@ jobs:
           echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
           echo "Computed build version: ${VERSION_NAME} (${VERSION_CODE})"
 
-      - name: Build Debug APK
+      - name: Build Release APK
         env:
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
         run: |
           VERSION_NAME="${{ steps.version.outputs.version_name }}"
           VERSION_CODE="${{ steps.version.outputs.version_code }}"
-          ./gradlew assembleUniversalGmsDebug \
+          ./gradlew assembleUniversalGmsRelease \
             -PreleaseVersionName="$VERSION_NAME" \
             -PreleaseVersionCode="$VERSION_CODE" \
-            --no-configuration-cache --console=plain --warning-mode summary
-          cp app/build/outputs/apk/universalGms/debug/*.apk "pikamusic-${VERSION_NAME}.apk"
+            --no-configuration-cache --console=plain --warning-mode summary -x lint
+          cp app/build/outputs/apk/universalGms/release/*.apk "pikamusic-${VERSION_NAME}.apk"
 
-      - name: Upload Debug APK
+      - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
           name: pikamusic-${{ steps.version.outputs.version_name }}
