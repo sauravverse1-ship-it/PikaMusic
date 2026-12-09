@@ -33,7 +33,6 @@ object ColorEngine {
     private val memoryCache = LruCache<String, ColorEngineResult>(60)
 
     /** Disk tier, mirroring `ColorEngineCache.swift`. Null until [init] is called. */
-    @Volatile
     private var diskCache: ColorEngineDiskCache? = null
 
     /** Global debug flag, mirroring `JoiColorAnalysis.setDebugEnabled`. */

@@ -40,7 +40,6 @@ import com.nexamusic.music.extensions.toEnum
 import com.nexamusic.music.extensions.toInetSocketAddress
 import com.nexamusic.music.utils.CrashHandler
 import com.nexamusic.music.utils.DebugLogs
-import com.nexamusic.music.utils.StartupFastCache
 import com.nexamusic.music.utils.cipher.CipherDeobfuscator
 import com.nexamusic.music.utils.dataStore
 import com.nexamusic.music.utils.migrateSharedPreferencesToMMKV
@@ -90,7 +89,6 @@ class App : Application(), SingletonImageLoader.Factory {
 
     fun markOnboardingCompleted() {
         isFirstRun = false
-        StartupFastCache.setIsFirstRun(false)
     }
 
     fun claimColdStartIntro(eligibleLaunch: Boolean): Boolean =
@@ -114,6 +112,7 @@ class App : Application(), SingletonImageLoader.Factory {
         }
         if (processName == "$packageName:crash") return
         com.nexamusic.music.canvas.AppleMusicCatalog.cacheDir = filesDir.resolve("apple_catalog")
+        com.nexamusic.music.core.UpdateNotificationHelper.cancelUpdateNotification(this)
         // Eclipse addons identify clients by UA; they require "NexaMusic/<app-version>".
         com.music.spine.ModuleManager.userAgent = "NexaMusic/${BuildConfig.VERSION_NAME}"
 
@@ -138,10 +137,29 @@ class App : Application(), SingletonImageLoader.Factory {
             )
         }
 
-        // Initialize MMKV first so cold-start routing can read the cached onboarding state synchronously.
+        // Initialize MMKV before migrating preferences or restoring session state.
         MMKV.initialize(this)
-        StartupFastCache.getCachedIsFirstRun()?.let { cached ->
-            isFirstRun = cached
+        // Start loading DataStore preferences immediately, without blocking the launcher thread.
+        applicationScope.launch(Dispatchers.IO) { dataStore.warmPreferenceMirror() }
+        com.nexamusic.music.ui.theme.colorengine.ColorEngine.init(this)
+        // Avoid per-artwork diagnostic work in release builds.
+        com.nexamusic.music.ui.theme.colorengine.ColorEngine.setDebugEnabled(BuildConfig.DEBUG)
+        migrateSharedPreferencesToMMKV(this, "widget_config")
+        migrateSharedPreferencesToMMKV(this, "nanosonic_eq_profiles")
+        migrateSharedPreferencesToMMKV(this, "vivi_eq_prefs")
+        migrateSharedPreferencesToMMKV(this, "settings")
+
+        // Restore periodic GitHub update checks for users who already enabled the setting.
+        if (getAutoUpdateCheckSetting(this)) {
+            scheduleAutomaticUpdateChecks(this)
+        }
+
+        // Spotify's native engine: report whether it loaded, without ever failing startup over it.
+        applicationScope.launch(Dispatchers.IO) {
+            val loaded = runCatching { com.music.spotify.nativecore.NativeBridge.initContext(this@App) }
+            timber.log.Timber.tag("SpotifyEngine").i(
+                if (loaded.isSuccess) "native engine loaded" else "native engine unavailable: ${loaded.exceptionOrNull()}",
+            )
         }
 
         CrashHandler.install(this)
@@ -153,31 +171,13 @@ class App : Application(), SingletonImageLoader.Factory {
             Timber.plant(DebugLogs.tree(this))
         }
 
-        // Offload DataStore mirror warmup, legacy SharedPreferences migration, WorkManager setup,
-        // ColorEngine disk cache wiring, and account/session hydration off the launcher thread.
+        // Load the coil cache size on a background thread so the first image
+        // render never blocks on a DataStore read.
         applicationScope.launch(Dispatchers.IO) {
-            dataStore.warmPreferenceMirror()
-            com.nexamusic.music.core.UpdateNotificationHelper.cancelUpdateNotification(this@App)
-            com.nexamusic.music.ui.theme.colorengine.ColorEngine.init(this@App)
-            // Avoid per-artwork diagnostic work in release builds.
-            com.nexamusic.music.ui.theme.colorengine.ColorEngine.setDebugEnabled(BuildConfig.DEBUG)
-            migrateSharedPreferencesToMMKV(this@App, "widget_config")
-            migrateSharedPreferencesToMMKV(this@App, "nanosonic_eq_profiles")
-            migrateSharedPreferencesToMMKV(this@App, "vivi_eq_prefs")
-            migrateSharedPreferencesToMMKV(this@App, "settings")
-
-            if (getAutoUpdateCheckSetting(this@App)) {
-                scheduleAutomaticUpdateChecks(this@App)
-            }
-
-            // Spotify's native engine: report whether it loaded, without ever failing startup over it.
-            val loaded = runCatching { com.music.spotify.nativecore.NativeBridge.initContext(this@App) }
-            timber.log.Timber.tag("SpotifyEngine").i(
-                if (loaded.isSuccess) "native engine loaded" else "native engine unavailable: ${loaded.exceptionOrNull()}",
-            )
+            cachedCoilCacheSize = dataStore.data.map { it[MaxImageCacheSizeKey] ?: 512 }.first()
         }
 
-        applicationScope.launch(Dispatchers.IO) {
+        applicationScope.launch {
             try {
                 initializeSettings()
                 observeSettingsChanges()
@@ -192,9 +192,6 @@ class App : Application(), SingletonImageLoader.Factory {
     private suspend fun initializeSettings() {
         val settings = dataStore.data.first()
         isFirstRun = settings[IsFirstRunKey] ?: true
-        StartupFastCache.setIsFirstRun(isFirstRun)
-        StartupFastCache.setDefaultOpenTab(settings[DefaultOpenTabKey])
-        cachedCoilCacheSize = settings[MaxImageCacheSizeKey] ?: 512
 
         // Restore authentication from the first DataStore snapshot off the launcher
         // thread, before the UI is allowed to start playback.
@@ -358,13 +355,6 @@ class App : Application(), SingletonImageLoader.Factory {
                 .map { (it[AppleArtworkKey] ?: true) && it[DataSaverEnabledKey] != true }
                 .distinctUntilChanged()
                 .collect { com.nexamusic.music.utils.AppleArt.enabled = it }
-        }
-
-        applicationScope.launch(Dispatchers.IO) {
-            dataStore.data
-                .map { it[DefaultOpenTabKey] }
-                .distinctUntilChanged()
-                .collect { StartupFastCache.setDefaultOpenTab(it) }
         }
     }
 

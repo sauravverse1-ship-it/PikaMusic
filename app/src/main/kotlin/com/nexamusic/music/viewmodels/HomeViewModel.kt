@@ -947,7 +947,6 @@ class HomeViewModel @Inject constructor(
     init {
 
         viewModelScope.launch(Dispatchers.IO) {
-            (context.applicationContext as? com.nexamusic.music.App)?.awaitStartupPreferences()
             context.dataStore.data
                 .map { it[InnerTubeCookieKey] }
                 .distinctUntilChanged()

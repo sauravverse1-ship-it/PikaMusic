@@ -191,9 +191,7 @@ import com.nexamusic.music.ui.utils.ShowMediaInfo
 import com.nexamusic.music.ui.utils.appBarScrollBehavior
 import com.nexamusic.music.ui.utils.rememberIosOverscrollFactory
 import com.nexamusic.music.ui.utils.resetHeightOffset
-import com.nexamusic.music.utils.StartupFastCache
 import com.nexamusic.music.utils.SyncUtils
-import com.nexamusic.music.utils.cachedPreferenceSnapshot
 import com.nexamusic.music.utils.dataStore
 import com.nexamusic.music.utils.get
 import com.nexamusic.music.utils.rememberEnumPreference
@@ -368,9 +366,7 @@ internal fun AppRootContent(
 
             val (useNewMiniPlayerDesign) = rememberPreference(UseNewMiniPlayerDesignKey, defaultValue = true)
             val defaultOpenTab = remember {
-                (activity.dataStore.cachedPreferenceSnapshot()?.get(DefaultOpenTabKey)
-                    ?: StartupFastCache.getDefaultOpenTab())
-                    .toEnum(defaultValue = NavigationTab.HOME)
+                activity.dataStore[DefaultOpenTabKey].toEnum(defaultValue = NavigationTab.HOME)
             }
             val tabOpenedFromShortcut = remember {
                 when (activity.intent?.action) {
@@ -661,9 +657,7 @@ internal fun AppRootContent(
                 }
             }
 
-            var shouldShowTopBar by rememberSaveable {
-                mutableStateOf(initialMainTabRoute in topLevelScreens && initialMainTabRoute != "settings")
-            }
+            var shouldShowTopBar by rememberSaveable { mutableStateOf(false) }
 
             // React to pager tab changes and leave Library subpages to draw their own toolbar.
             val (libraryFilter, onLibraryFilterChange) = rememberEnumPreference(

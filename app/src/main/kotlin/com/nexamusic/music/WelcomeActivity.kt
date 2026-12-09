@@ -147,7 +147,6 @@ import androidx.lifecycle.lifecycleScope
 import com.nexamusic.music.constants.IsFirstRunKey
 import com.nexamusic.music.ui.theme.NexaMusicTheme
 import com.nexamusic.music.ui.utils.safeOpenUri
-import com.nexamusic.music.utils.StartupFastCache
 import com.nexamusic.music.utils.dataStore
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
@@ -166,16 +165,12 @@ class WelcomeActivity : ComponentActivity() {
 
         val forceShow = intent.getBooleanExtra("FORCE_SHOW", false)
 
-        // Read onboarding state from the fast MMKV mirror first so returning users don't stall.
+        // Read onboarding state asynchronously; the synchronous DataStore helper can
+        // block the main thread on a cold launch while its first snapshot is loading.
         lifecycleScope.launch {
-            val isFirstRun = if (forceShow) {
-                true
-            } else {
-                StartupFastCache.getCachedIsFirstRun() ?: dataStore.data
-                    .map { it[IsFirstRunKey] ?: true }
-                    .first()
-                    .also { StartupFastCache.setIsFirstRun(it) }
-            }
+            val isFirstRun = dataStore.data
+                .map { it[IsFirstRunKey] ?: true }
+                .first()
 
             if (!isFirstRun && !forceShow) {
                 finishOnboarding()
