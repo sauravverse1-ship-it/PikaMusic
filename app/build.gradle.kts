@@ -33,7 +33,7 @@ android {
     ndkVersion = "27.0.12077973"
 
     defaultConfig {
-        applicationId = "com.nexamusic.music"
+        applicationId = "com.tencent.qqmusic"
         minSdk = 26
         targetSdk = 36
         // Release builds can carry their exact Git tag in versionName so beta
@@ -149,7 +149,6 @@ android {
             buildConfigField("String", "ARCHITECTURE", "\"release\"")
         }
         debug {
-            applicationIdSuffix = ".debug"
             isDebuggable = true
             signingConfig = signingConfigs.getByName("debug")
             buildConfigField("String", "ARCHITECTURE", "\"debug\"")
