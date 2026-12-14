@@ -111,7 +111,7 @@ AI coding agents should follow any agent contribution instructions provided in t
 
 - [GitHub Discussions](https://github.com/sauravverse1-ship-it/PikaMusic/discussions)
 - [Report an issue](https://github.com/sauravverse1-ship-it/PikaMusic/issues)
-- **Support via UPI:** `Sauravverse@fam`
+- **Support via UPI:** `Sauravverse@fam` ([Pay via UPI](upi://pay?pa=Sauravverse%40fam&pn=Saurav%20Verse&cu=INR) · `upi://pay?pa=Sauravverse%40fam&pn=Saurav%20Verse&cu=INR`)
 
 ## Star History
 
