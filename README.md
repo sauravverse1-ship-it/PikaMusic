@@ -111,6 +111,8 @@ AI coding agents should follow any agent contribution instructions provided in t
 
 - [GitHub Discussions](https://github.com/sauravverse1-ship-it/PikaMusic/discussions)
 - [Report an issue](https://github.com/sauravverse1-ship-it/PikaMusic/issues)
+- **Support via UPI:** `Sauravverse@fam`
+
 ## Star History
 
 <a href="https://www.star-history.com/?repos=sauravverse1-ship-it%2FPikaMusic&type=date&legend=top-left">
