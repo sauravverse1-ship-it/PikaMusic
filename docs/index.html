@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pika Music — Open-Source Android YouTube Music Player &amp; Offline Audio App</title>
+  <meta name="description" content="Download Pika Music APK by Saurav Verse: free open-source Android music player with InnerTube YouTube Music streaming, Liquid Glass UI, synced word-timed lyrics, offline downloads, Spotify import, and Android Auto.">
+  <meta name="keywords" content="Pika Music, PikaMusic, Pika Music APK, Android music player, open source YouTube Music client, InnerTube, Liquid Glass UI, offline music player, synced lyrics, Android Auto, Spotify playlist import, Saurav Verse">
+  <meta name="author" content="Saurav Verse">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://sauravverse1-ship-it.github.io/PikaMusic/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Pika Music — Open-Source Android Music Player">
+  <meta property="og:description" content="Stream, cache, and play your music library with a Liquid Glass Cupertino interface, word-timed lyrics, Spotify import, SMB/WebDAV storage, and Listen Together.">
+  <meta property="og:url" content="https://sauravverse1-ship-it.github.io/PikaMusic/">
+  <meta property="og:image" content="https://raw.githubusercontent.com/sauravverse1-ship-it/PikaMusic/main/assets/pikamusic-banner.png">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Pika Music — Open-Source Android Music Player">
+  <meta name="twitter:description" content="Free GPL-3.0 Android music player with InnerTube streaming, Liquid Glass UI, synced lyrics, and offline downloads.">
+  <meta name="twitter:image" content="https://raw.githubusercontent.com/sauravverse1-ship-it/PikaMusic/main/assets/pikamusic-banner.png">
+
+  <link rel="icon" href="https://raw.githubusercontent.com/sauravverse1-ship-it/PikaMusic/main/assets/pikamusic-icon.png">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Pika Music",
+    "alternateName": "PikaMusic",
+    "operatingSystem": "Android 8.0+",
+    "applicationCategory": "MusicApplication",
+    "softwareVersion": "0.1.3",
+    "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+    "url": "https://sauravverse1-ship-it.github.io/PikaMusic/",
+    "downloadUrl": "https://github.com/sauravverse1-ship-it/PikaMusic/releases/latest",
+    "screenshot": [
+      "https://raw.githubusercontent.com/sauravverse1-ship-it/PikaMusic/main/screenshots/HomeUI.png",
+      "https://raw.githubusercontent.com/sauravverse1-ship-it/PikaMusic/main/screenshots/AlbumUI.png",
+      "https://raw.githubusercontent.com/sauravverse1-ship-it/PikaMusic/main/screenshots/PlayingUI.png"
+    ],
+    "author": {
+      "@type": "Person",
+      "name": "Saurav Verse"
+    },
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "description": "Open-source Android music player built with Kotlin, Jetpack Compose, and Media3 featuring Liquid Glass surfaces, InnerTube streaming, word-timed lyrics, offline caching, Android Auto, and Spotify import."
+  }
+  </script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0b0f;
+      --card: rgba(255, 255, 255, 0.06);
+      --border: rgba(255, 255, 255, 0.14);
+      --accent: #fa2d48;
+      --text: #f5f5f7;
+      --muted: #a1a1aa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #281018 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    main { max-width: 980px; margin: 0 auto; padding: 48px 20px 72px; }
+    .hero { text-align: center; margin-bottom: 48px; }
+    .hero img.icon { width: 112px; height: 112px; border-radius: 26px; box-shadow: 0 20px 50px rgba(250,45,72,0.28); }
+    h1 { font-size: clamp(2rem, 5vw, 3.1rem); margin: 16px 0 10px; letter-spacing: -0.02em; }
+    .lead { max-width: 680px; margin: 0 auto 24px; color: var(--muted); font-size: 1.08rem; }
+    .cta { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+    .btn {
+      display: inline-block; padding: 12px 22px; border-radius: 999px;
+      text-decoration: none; font-weight: 600; font-size: 0.96rem;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin: 36px 0; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 18px; padding: 20px; backdrop-filter: blur(18px);
+    }
+    .card h2, .card h3 { margin: 0 0 8px; font-size: 1.1rem; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.94rem; }
+    .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 32px 0; }
+    .shots img { width: 100%; border-radius: 16px; border: 1px solid var(--border); }
+    footer { margin-top: 48px; text-align: center; color: var(--muted); font-size: 0.9rem; }
+    a { color: #ff6b81; }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="hero">
+      <img class="icon" src="https://raw.githubusercontent.com/sauravverse1-ship-it/PikaMusic/main/assets/pikamusic-icon.png" alt="Pika Music Android icon">
+      <h1>Pika Music</h1>
+      <p class="lead">Open-source Android music player by <strong>Saurav Verse</strong> with Liquid Glass Cupertino design, InnerTube streaming, word-timed lyrics, offline caching, and Android Auto.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="https://github.com/sauravverse1-ship-it/PikaMusic/releases/latest">Download Latest APK</a>
+        <a class="btn btn-secondary" href="https://github.com/sauravverse1-ship-it/PikaMusic">View GitHub Repository</a>
+        <a class="btn btn-secondary" href="https://sauravverse1-ship-it.github.io/PikaDJ/">Try PikaDJ Auto-DJ Edition</a>
+      </div>
+    </section>
+
+    <section class="grid" aria-label="Key Features">
+      <article class="card">
+        <h3>Streaming &amp; Offline Library</h3>
+        <p>Browse and stream through the InnerTube client, cache songs for offline listening, manage local folders, and customize playback speed and EQ.</p>
+      </article>
+      <article class="card">
+        <h3>Synchronized Lyrics &amp; Artwork</h3>
+        <p>Follow word-level karaoke lyrics from multiple providers including TTML sources alongside animated canvas artwork and adaptive album tinting.</p>
+      </article>
+      <article class="card">
+        <h3>Spotify, SMB/WebDAV &amp; Cast</h3>
+        <p>Import Spotify playlists, mount SMB or WebDAV shares, scrobble to Last.fm, connect Discord Rich Presence, and host Listen Together rooms.</p>
+      </article>
+      <article class="card">
+        <h3>Liquid Glass Interface</h3>
+        <p>Built natively with Kotlin, Jetpack Compose, and Media3 featuring frosted glass surfaces, Android Auto support, and adaptive tablet layouts.</p>
+      </article>
+    </section>
+
+    <section class="shots" aria-label="App Screenshots">
+      <img src="https://raw.githubusercontent.com/sauravverse1-ship-it/PikaMusic/main/screenshots/HomeUI.png" alt="Pika Music Home Screen">
+      <img src="https://raw.githubusercontent.com/sauravverse1-ship-it/PikaMusic/main/screenshots/AlbumUI.png" alt="Pika Music Album Screen">
+      <img src="https://raw.githubusercontent.com/sauravverse1-ship-it/PikaMusic/main/screenshots/PlayingUI.png" alt="Pika Music Now Playing Screen">
+    </section>
+
+    <footer>
+      <p>Licensed under GPL-3.0 · Maintained by <a href="https://github.com/sauravverse1-ship-it/PikaMusic">Saurav Verse</a> · Need Auto-DJ beat mixing? Check out <a href="https://github.com/sauravverse1-ship-it/PikaDJ">PikaDJ</a>.</p>
+    </footer>
+  </main>
+</body>
+</html>

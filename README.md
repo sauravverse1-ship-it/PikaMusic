@@ -1,22 +1,27 @@
 <div align="center">
-  <img src="assets/pikamusic-icon.png" width="240" alt="Pika Music icon">
+  <img src="assets/pikamusic-icon.png" width="220" alt="Pika Music icon">
   <h1>Pika Music</h1>
-  <p><strong>An open-source Android music player with a calm, glass-inspired interface.</strong></p>
+  <p><strong>Open-source Android YouTube Music &amp; offline audio player by Saurav Verse featuring a Liquid Glass interface, synced word-timed lyrics, Android Auto, and Spotify import.</strong></p>
   <p>
-    <a href="https://github.com/sauravverse1-ship-it/PikaMusic/releases">
+    <a href="https://sauravverse1-ship-it.github.io/PikaMusic/">
+      <img src="https://img.shields.io/badge/Website-Pika%20Music-FA2D48?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Pika Music Website">
+    </a>
+    <a href="https://github.com/sauravverse1-ship-it/PikaMusic/releases/latest">
       <img src="https://img.shields.io/github/v/release/sauravverse1-ship-it/PikaMusic?include_prereleases&display_name=tag&style=for-the-badge&logo=android&logoColor=white" alt="View the latest Pika Music release">
     </a>
     <a href="https://github.com/sauravverse1-ship-it/PikaMusic/releases">
       <img src="https://img.shields.io/github/downloads/sauravverse1-ship-it/PikaMusic/total?label=Downloads&style=for-the-badge&logo=github&logoColor=white" alt="Total Pika Music release asset downloads">
     </a>
-  </p>
-  <p>
-    <img src="https://img.shields.io/badge/iOS-Coming%20Soon-000000?style=for-the-badge&logo=apple&logoColor=white" alt="iOS coming soon">
-    <img src="https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin Multiplatform">
+    <a href="https://github.com/sauravverse1-ship-it/PikaDJ">
+      <img src="https://img.shields.io/badge/Auto--DJ%20Edition-PikaDJ-38BDF8?style=for-the-badge&logo=discogs&logoColor=white" alt="PikaDJ Auto-DJ Edition">
+    </a>
   </p>
 </div>
 
-Pika Music brings music discovery, playback, lyrics, and your library together in one Android app. It is built with Kotlin, Jetpack Compose, and Media3, with custom Cupertino-style controls and Liquid Glass surfaces.
+**Pika Music** (`com.tencent.qqmusic` / APK releases on GitHub) brings music discovery, InnerTube YouTube Music playback, word-timed lyrics, offline caching, and your local/network library together in one Android app built with Kotlin, Jetpack Compose, Material 3, Media3, and Liquid Glass surfaces.
+
+- **Official Website &amp; App Page:** [https://sauravverse1-ship-it.github.io/PikaMusic/](https://sauravverse1-ship-it.github.io/PikaMusic/)
+- **Looking for Auto-DJ Party Mixing?** Try the companion app **[PikaDJ](https://github.com/sauravverse1-ship-it/PikaDJ)** with beat-matching, Hook-First remix playback, and a Dual-Deck DJ console.
 
 ## Features
 
@@ -128,6 +133,12 @@ AI coding agents should follow any agent contribution instructions provided in t
 Pika Music is an independent project and is not affiliated with, endorsed by, or connected to YouTube, Google, or their affiliates. Some features may use unofficial third-party interfaces that can change or stop working. Users are responsible for following applicable laws and service terms.
 
 Pika Music is intended to be distributed under the GNU General Public License v3.0, subject to the license and attribution files included in the repository. See `LICENSE` and `NOTICE` if present.
+
+## Frequently Asked Questions
+
+- **How do I download Pika Music APK for Android?** Visit the [Pika Music Releases page](https://github.com/sauravverse1-ship-it/PikaMusic/releases/latest) or [sauravverse1-ship-it.github.io/PikaMusic](https://sauravverse1-ship-it.github.io/PikaMusic/) to download the latest signed Android APK (Android 8.0+ / API 26+).
+- **Does Pika Music support offline playback, synchronized lyrics, and Android Auto?** Yes. Pika Music caches songs for offline playback, supports multi-provider word-timed lyrics, Spotify playlist import, SMB/WebDAV storage, Last.fm scrobbling, and Android Auto.
+- **How is Pika Music different from PikaDJ?** **Pika Music** focuses on everyday music listening, library management, and calm Liquid Glass playback, while **[PikaDJ](https://github.com/sauravverse1-ship-it/PikaDJ)** adds autonomous BPM/key Auto-DJ mixing, Hook-First chorus playback, a dual-deck DJ console, stems, and live FX.
 
 ---
 
