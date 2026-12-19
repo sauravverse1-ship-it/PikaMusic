@@ -163,6 +163,10 @@ import com.nexamusic.music.constants.SimilarContent
 import com.nexamusic.music.constants.SkipSilenceInstantKey
 import com.nexamusic.music.constants.BitPerfectKey
 import com.nexamusic.music.constants.SpatialAudioKey
+import com.nexamusic.music.constants.AudioEffectStyleKey
+import com.nexamusic.music.constants.AudioEffectEightDSpeedKey
+import com.nexamusic.music.playback.audio.AudioEffectStyle
+import com.nexamusic.music.playback.audio.AudioEffectStyleProcessor
 import com.nexamusic.music.constants.VocalSuppressionKey
 import com.nexamusic.music.constants.SkipSilenceKey
 import com.nexamusic.music.constants.IpVersionKey
@@ -371,6 +375,8 @@ class MusicService :
     private var cachedOffloadEnabled = false
     private var cachedSpatialAudio = false
     private var cachedVocalSuppression = 0f
+    private var cachedAudioEffectStyle = AudioEffectStyle.NONE
+    private var cachedEightDSpeed = 1.0f
 
     private var crossfade: CrossfadeController? = null
     private var trackAnalyzer: TrackAnalyzer? = null
@@ -489,6 +495,7 @@ class MusicService :
     private val playerEqualizers = HashMap<Player, CustomEqualizerAudioProcessor>()
     private val playerStallWatchdogs = HashMap<Player, LosslessStallWatchdogAudioProcessor>()
     private val playerSpatialProcessors = HashMap<Player, SpatialAudioProcessor>()
+    private val playerEffectStyleProcessors = HashMap<Player, AudioEffectStyleProcessor>()
     private val playerVocalSuppressionProcessors = HashMap<Player, VocalSuppressionAudioProcessor>()
 
     private val instantSilenceSkipEnabled = MutableStateFlow(false)
@@ -908,6 +915,7 @@ class MusicService :
                 // Perfect for the same reason the EQ does — the toggle's own value is
                 // left alone and restores when Bit Perfect goes back off.
                 audioEffects.applySpatialAudio()
+                audioEffects.applyAudioEffectStyle()
                 audioEffects.applyVocalSuppression()
 
                 if (bitPerfect) {
@@ -926,6 +934,22 @@ class MusicService :
             .collectLatest(scope) { spatial ->
                 cachedSpatialAudio = spatial
                 audioEffects.applySpatialAudio()
+            }
+
+        dataStore.data
+            .map { AudioEffectStyle.fromId(it[AudioEffectStyleKey]) }
+            .distinctUntilChanged()
+            .collectLatest(scope) { style ->
+                cachedAudioEffectStyle = style
+                audioEffects.applyAudioEffectStyle()
+            }
+
+        dataStore.data
+            .map { (it[AudioEffectEightDSpeedKey] ?: 1.0f).coerceIn(0.5f, 2.5f) }
+            .distinctUntilChanged()
+            .collectLatest(scope) { speed ->
+                cachedEightDSpeed = speed
+                audioEffects.applyAudioEffectStyle()
             }
 
         dataStore.data
@@ -1401,17 +1425,20 @@ class MusicService :
         val djDelay = DelayAudioProcessor()
         val djAmbience = DjAmbienceAudioProcessor()
         val spatialProcessor = SpatialAudioProcessor()
+        val effectStyleProcessor = AudioEffectStyleProcessor()
         val vocalSuppressionProcessor = VocalSuppressionAudioProcessor()
         // Use cached preferences; reading DataStore here could stall player creation during crossfade.
         silenceProcessor.instantModeEnabled = cachedSkipSilence && cachedSkipSilenceInstant
         spatialProcessor.enabled = cachedSpatialAudio && !cachedBitPerfect
+        effectStyleProcessor.style = if (cachedBitPerfect) AudioEffectStyle.NONE else cachedAudioEffectStyle
+        effectStyleProcessor.eightDSpeed = cachedEightDSpeed
         vocalSuppressionProcessor.amount = if (cachedBitPerfect) 0f else cachedVocalSuppression
 
         val player = ExoPlayer.Builder(this)
             .setMediaSourceFactory(streamResolver.createMediaSourceFactory())
             .setRenderersFactory(
                 streamResolver.createRenderersFactory(
-                    eqProcessor, silenceProcessor, stallWatchdog, bpmAnalyzer, spatialProcessor, vocalSuppressionProcessor,
+                    eqProcessor, silenceProcessor, stallWatchdog, bpmAnalyzer, spatialProcessor, effectStyleProcessor, vocalSuppressionProcessor,
                     djFilter, djTail, djDelay, djAmbience, analysisOnly,
                 )
             )
@@ -1445,6 +1472,7 @@ class MusicService :
             playerEqualizers[player] = eqProcessor
             playerStallWatchdogs[player] = stallWatchdog
             playerSpatialProcessors[player] = spatialProcessor
+            playerEffectStyleProcessors[player] = effectStyleProcessor
             playerVocalSuppressionProcessors[player] = vocalSuppressionProcessor
         }
         djEngine.registerPlayer(player, bpmAnalyzer, djFilter, djTail, djDelay, djAmbience)
@@ -1463,6 +1491,7 @@ class MusicService :
         playerSilenceProcessors.remove(target)
         playerStallWatchdogs.remove(target)
         playerSpatialProcessors.remove(target)
+        playerEffectStyleProcessors.remove(target)
         playerVocalSuppressionProcessors.remove(target)
         target.release()
     }
@@ -2479,6 +2508,25 @@ class MusicService :
         fun applySpatialAudio() {
             val on = cachedSpatialAudio && !cachedBitPerfect
             playerSpatialProcessors.values.forEach { it.enabled = on }
+        }
+
+        fun applyAudioEffectStyle() {
+            val active = if (cachedBitPerfect) AudioEffectStyle.NONE else cachedAudioEffectStyle
+            playerEffectStyleProcessors.values.forEach {
+                it.style = active
+                it.eightDSpeed = cachedEightDSpeed
+            }
+            runCatching {
+                val params = androidx.media3.common.PlaybackParameters(active.speed, active.pitch)
+                if (player.playbackParameters.speed != params.speed || player.playbackParameters.pitch != params.pitch) {
+                    player.playbackParameters = params
+                }
+                sparePlayer?.let { spare ->
+                    if (spare.playbackParameters.speed != params.speed || spare.playbackParameters.pitch != params.pitch) {
+                        spare.playbackParameters = params
+                    }
+                }
+            }
         }
 
         fun applyVocalSuppression() {
@@ -3868,6 +3916,7 @@ class MusicService :
             stallWatchdog: LosslessStallWatchdogAudioProcessor,
             bpmAnalyzer: TrackAnalyzerAudioProcessor,
             spatialProcessor: SpatialAudioProcessor,
+            effectStyleProcessor: AudioEffectStyleProcessor,
             vocalSuppressionProcessor: VocalSuppressionAudioProcessor,
             djFilter: DjFilterAudioProcessor,
             djTail: DjTailAudioProcessor,
@@ -3896,6 +3945,7 @@ class MusicService :
                                 // untouched mix, before the DJ chain so a transition's own
                                 // low end isn't fed back in by the widener's crossfeed.
                                 spatialProcessor,
+                                effectStyleProcessor,
                                 vocalSuppressionProcessor,
                                 djFilter,
                                 djTail,
