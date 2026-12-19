@@ -974,13 +974,16 @@ class MusicService :
         dataStore.data.map { preferences ->
             val transitionsEnabled = (preferences[CrossfadeEnabledKey] ?: false) &&
                 !(preferences[BitPerfectKey] ?: false)
-            (preferences[AudioOffload] ?: false) && !transitionsEnabled
+            val effectActive = AudioEffectStyle.fromId(preferences[AudioEffectStyleKey]) != AudioEffectStyle.NONE &&
+                !(preferences[BitPerfectKey] ?: false)
+            (preferences[AudioOffload] ?: false) && !transitionsEnabled && !effectActive
         }
             .distinctUntilChanged()
             .collectLatest(scope) { useOffload ->
                 cachedOffloadEnabled = useOffload
-                player.setOffloadEnabled(useOffload)
-                sparePlayer?.setOffloadEnabled(useOffload)
+                val effectiveOffload = useOffload && (cachedBitPerfect || cachedAudioEffectStyle == AudioEffectStyle.NONE)
+                player.setOffloadEnabled(effectiveOffload)
+                sparePlayer?.setOffloadEnabled(effectiveOffload)
             }
     }
 
@@ -2512,12 +2515,22 @@ class MusicService :
 
         fun applyAudioEffectStyle() {
             val active = if (cachedBitPerfect) AudioEffectStyle.NONE else cachedAudioEffectStyle
+            AppSettings.effectStyleSpeed.value = active.speed
+            AppSettings.effectStylePitch.value = active.pitch
             playerEffectStyleProcessors.values.forEach {
                 it.style = active
                 it.eightDSpeed = cachedEightDSpeed
             }
+            val effectiveOffload = cachedOffloadEnabled && (cachedBitPerfect || active == AudioEffectStyle.NONE)
             runCatching {
-                val params = androidx.media3.common.PlaybackParameters(active.speed, active.pitch)
+                player.setOffloadEnabled(effectiveOffload)
+                sparePlayer?.setOffloadEnabled(effectiveOffload)
+            }
+            runCatching {
+                val params = androidx.media3.common.PlaybackParameters(
+                    AppSettings.playbackSpeed.value * active.speed,
+                    active.pitch,
+                )
                 if (player.playbackParameters.speed != params.speed || player.playbackParameters.pitch != params.pitch) {
                     player.playbackParameters = params
                 }
@@ -2660,6 +2673,7 @@ class MusicService :
         mediaItem: MediaItem?,
         reason: Int,
     ) {
+        audioEffects.applyAudioEffectStyle()
         // A failed transition may need standard audio once. Let a later visit to
         // that track try the preferred lossless source again without restarting.
         forceStandardAudioMediaIds.filter { it != mediaItem?.mediaId }.forEach { departedId ->
@@ -3138,7 +3152,8 @@ class MusicService :
 
         // Offloaded AudioTrack may ignore or reject non-default speed and pitch.
         val defaultParameters = playbackParameters.speed == 1f && playbackParameters.pitch == 1f
-        player.setOffloadEnabled(cachedOffloadEnabled && defaultParameters)
+        val effectAllowsOffload = cachedBitPerfect || cachedAudioEffectStyle == AudioEffectStyle.NONE
+        player.setOffloadEnabled(cachedOffloadEnabled && defaultParameters && effectAllowsOffload)
 
         if (playbackParameters.speed != lastPlaybackSpeed) {
             lastPlaybackSpeed = playbackParameters.speed
@@ -3956,7 +3971,9 @@ class MusicService :
                             SonicAudioProcessor(),
                         ),
                     ).build().let { sink ->
-                        com.nexamusic.music.playback.audio.PcmProcessingAudioSink(sink) { cachedOffloadEnabled && !analysisOnly }
+                        com.nexamusic.music.playback.audio.PcmProcessingAudioSink(sink) {
+                            cachedOffloadEnabled && !analysisOnly && (cachedBitPerfect || cachedAudioEffectStyle == AudioEffectStyle.NONE)
+                        }
                     }
             }.apply {
                 // Platform MediaCodec has no ALAC decoder on most Android devices (no AOSP

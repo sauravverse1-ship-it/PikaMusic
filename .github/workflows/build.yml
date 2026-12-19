@@ -108,15 +108,42 @@ jobs:
           TAG="v${VERSION_NAME}"
           TITLE="Pika Music ${TAG}"
           APK_FILE="pikamusic-${VERSION_NAME}.apk"
-          NOTES="Automated Pika Music build ${TAG} from \`${GITHUB_SHA::7}\`. Download \`${APK_FILE}\` directly below."
+          cat > /tmp/pikamusic_notes.md <<EOF
+          ## 🎵 Pika Music ${TAG} — What's New
+
+          ### ✨ 12 Real-Time Sound Effects (DSP)
+          - 🌀 **8D Audio** — 360° rotating binaural surround with adjustable rotation speed slider
+          - 🌙 **Slowed + Reverb** — 0.85× dreamy tempo & lush stereo hall reverb
+          - 📻 **Radio Style** — Vintage FM 300Hz–3.4kHz broadcast tone
+          - 🔊 **Bass Boost** — Deep sub-bass punch with soft-clip protection
+          - 📀 **Lo-Fi Vinyl** — Warm tape roll-off & subtle vinyl crackle
+          - 🏟️ **Concert Hall** — Wide arena reflections & spatial depth
+          - ⚡ **Nightcore** — 1.20× sped-up energy & crisp highs
+          - 📼 **Vaporwave** — 0.80× retro tape chorus & dreamy haze
+          - 🌐 **3D Surround** — Ultra-wide stereo stage & room air
+          - 🌊 **Underwater** — Deep 450Hz submerged low-pass wash
+          - 📞 **Phone Call** — Retro 500Hz–2.4kHz lo-fi telephone filter
+          - 🎵 **Normal** — Clean original studio mix
+
+          ### 🎛️ Quick Access & UI Improvements
+          - ⋮ Added **Sound Effects** directly inside the **Now Playing 3-dot menu**
+          - 🎚️ Kept all **12 Sound Effects** visible inside **Equalizer** (\`FlowRow\` layout so all chips show clearly)
+
+          ### 🛠️ Critical Bug Fixes & Stability
+          - 🔁 **Fixed Sound Effect Persistence Across Tracks** — Selected effects & speed/pitch now persist cleanly across song completions and crossfades
+          - 🚫 **Fixed Audio Offload Bypass** — Prevents hardware offload from skipping real-time PCM effects on subsequent tracks
+          - 🛡️ Added buffer-allocation guards inside \`AudioEffectStyleProcessor\` for smooth transitions across sample-rate changes
+
+          📦 Commit \`${GITHUB_SHA::7}\` — Download \`${APK_FILE}\` directly below.
+          EOF
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TITLE" --notes "$NOTES" --prerelease
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TITLE" --notes-file /tmp/pikamusic_notes.md --prerelease
             gh release upload "$TAG" "$APK_FILE" --repo "$GITHUB_REPOSITORY" --clobber
           else
             gh release create "$TAG" "$APK_FILE" \
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
               --title "$TITLE" \
-              --notes "$NOTES" \
+              --notes-file /tmp/pikamusic_notes.md \
               --prerelease
           fi
