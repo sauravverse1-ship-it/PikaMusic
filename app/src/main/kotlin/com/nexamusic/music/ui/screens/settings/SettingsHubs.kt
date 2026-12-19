@@ -148,6 +148,8 @@ object SettingsHubs {
                     SettingsLink("JioSaavn", R.drawable.music_note, { systemTeal }, route("settings/player/jio"), "Streaming source settings"),
                     SettingsLink("AI DJ analysis", R.drawable.equalizer, { systemPurple }, route("ai_dj_set"),
                         "Analyze songs and build a mix", "bpm key mix analysis"),
+                    SettingsLink("DJ Remix Console", R.drawable.equalizer, { systemRed }, route("dj_console"),
+                        "Dual decks, waveforms, loops, cues, FX & mix recorder", "dj console remix decks crossfader loops"),
                 ),
             ),
         ),

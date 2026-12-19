@@ -113,6 +113,9 @@ import com.nexamusic.music.constants.TidalInstanceUrlKey
 import com.nexamusic.music.constants.AutoLoadMoreKey
 import com.nexamusic.music.constants.AutoSkipNextOnErrorKey
 import com.nexamusic.music.constants.AutoDjMixingEnabledKey
+import com.nexamusic.music.constants.HookFirstTrimEnabledKey
+import com.nexamusic.music.constants.RemixConsoleEnabledKey
+import com.nexamusic.music.constants.HookWindowSecondsKey
 import com.nexamusic.music.constants.CreativeTransitionsEnabledKey
 import com.nexamusic.music.constants.DjReverbTypeKey
 import com.nexamusic.music.constants.DjDelayTypeKey
@@ -209,10 +212,14 @@ import com.nexamusic.music.models.toMediaMetadata
 import com.nexamusic.music.playback.audio.TrackAnalyzerAudioProcessor
 import com.nexamusic.music.playback.dj.BeatGrid
 import com.nexamusic.music.playback.dj.DjEngine
+import com.nexamusic.music.playback.dj.DjRemixDeckController
 import com.nexamusic.music.playback.audio.DelayAudioProcessor
 import com.nexamusic.music.playback.audio.DjFilterAudioProcessor
 import com.nexamusic.music.playback.audio.DjTailAudioProcessor
 import com.nexamusic.music.playback.audio.DjAmbienceAudioProcessor
+import com.nexamusic.music.playback.audio.DjMixRecorderAudioProcessor
+import com.nexamusic.music.playback.audio.DjMixTapeRecorder
+import com.nexamusic.music.playback.audio.DjModulationAudioProcessor
 import com.nexamusic.music.playback.audio.ReverbType
 import com.nexamusic.music.playback.audio.DelayType
 import com.nexamusic.music.playback.audio.DjMixPlan
@@ -497,6 +504,9 @@ class MusicService :
     private val playerSpatialProcessors = HashMap<Player, SpatialAudioProcessor>()
     private val playerEffectStyleProcessors = HashMap<Player, AudioEffectStyleProcessor>()
     private val playerVocalSuppressionProcessors = HashMap<Player, VocalSuppressionAudioProcessor>()
+    private val playerMixRecorders = HashMap<Player, DjMixRecorderAudioProcessor>()
+    private val playerModulationProcessors = HashMap<Player, DjModulationAudioProcessor>()
+    private val djMixRecorder = DjMixTapeRecorder()
 
     private val instantSilenceSkipEnabled = MutableStateFlow(false)
 
@@ -557,6 +567,24 @@ class MusicService :
 
     /** BPM / key / tier readout for the UI, owned by the engine. */
     val djState get() = djEngine.state
+
+    /** Dual-deck Pro DJ Remix controller exposed to the UI console. */
+    val djRemixController: DjRemixDeckController by lazy {
+        DjRemixDeckController(
+            context = this,
+            scope = scope,
+            djEngine = djEngine,
+            mixRecorder = djMixRecorder,
+            primaryPlayer = { player },
+            standbyPlayerIfCreated = { sparePlayer },
+            ensureStandbyPlayer = { sparePlayer ?: createExoPlayer(PlayerRole.STANDBY).also { sparePlayer = it } },
+            equalizerFor = { target -> playerEqualizers[target] },
+            smartAnalysisFor = { mediaId -> trackAnalyzer?.analysisFor(mediaId) },
+            recorderFor = { target -> playerMixRecorders[target] },
+            vocalSuppressionFor = { target -> playerVocalSuppressionProcessors[target] },
+            modulationFor = { target -> playerModulationProcessors[target] },
+        )
+    }
 
     private val recentlyFailedSongs = mutableSetOf<String>()
     private var failedSongsClearJob: Job? = null
@@ -806,6 +834,7 @@ class MusicService :
             while (isActive) {
                 delay(VOLUME_WATCHDOG_MS)
                 if (player.isPlaying && !isMuted.value && crossfade?.isTransitioning() != true &&
+                    !AppSettings.djConsoleOpen.value &&
                     duckVolumeRestoreJob == null && player.volume < MIN_AUDIBLE_VOLUME &&
                     playerVolume.value >= MIN_AUDIBLE_VOLUME
                 ) {
@@ -972,7 +1001,7 @@ class MusicService :
         }
 
         dataStore.data.map { preferences ->
-            val transitionsEnabled = (preferences[CrossfadeEnabledKey] ?: false) &&
+            val transitionsEnabled = (preferences[CrossfadeEnabledKey] ?: true) &&
                 !(preferences[BitPerfectKey] ?: false)
             val effectActive = AudioEffectStyle.fromId(preferences[AudioEffectStyleKey]) != AudioEffectStyle.NONE &&
                 !(preferences[BitPerfectKey] ?: false)
@@ -1099,27 +1128,37 @@ class MusicService :
         val durationSeconds: Float,
         val autoMix: Boolean,
         val creative: Boolean,
+        val hookTrim: Boolean,
+        val remixConsole: Boolean,
+        val hookWindowSec: Int,
         val reverb: ReverbType,
         val delay: DelayType,
     )
 
     private fun observeTransitionPreferences() {
         dataStore.data.map { prefs ->
-            val enabled = (prefs[CrossfadeEnabledKey] ?: false) && !(prefs[BitPerfectKey] ?: false)
-            val autoMix = enabled && (prefs[AutoDjMixingEnabledKey] ?: false)
+            val djRemixActive = prefs[RemixConsoleEnabledKey] ?: true
+            val enabled = djRemixActive && (prefs[CrossfadeEnabledKey] ?: true) && !(prefs[BitPerfectKey] ?: false)
+            val autoMix = enabled && (prefs[AutoDjMixingEnabledKey] ?: true)
             val seconds = (prefs[CrossfadeDurationKey] ?: DEFAULT_CROSSFADE_SECONDS)
                 .takeIf { it.isFinite() } ?: DEFAULT_CROSSFADE_SECONDS
             TransitionPreferences(
                 enabled = enabled,
                 durationSeconds = seconds.coerceIn(1f, 12f),
                 autoMix = autoMix,
-                creative = autoMix && (prefs[CreativeTransitionsEnabledKey] ?: false),
+                creative = autoMix && (prefs[CreativeTransitionsEnabledKey] ?: true),
+                hookTrim = autoMix && (prefs[HookFirstTrimEnabledKey] ?: true),
+                remixConsole = djRemixActive,
+                hookWindowSec = (prefs[HookWindowSecondsKey] ?: 65).coerceIn(0, 120),
                 reverb = prefs[DjReverbTypeKey].toEnum(ReverbType.AUTO),
                 delay = prefs[DjDelayTypeKey].toEnum(DelayType.AUTO),
             )
         }.distinctUntilChanged().collect(scope) { preferences ->
             AppSettings.crossfadeSeconds.floatValue = if (preferences.enabled) preferences.durationSeconds else 0f
             AppSettings.smartFadeEnabled.value = preferences.autoMix
+            AppSettings.hookTrimEnabled.value = preferences.hookTrim
+            AppSettings.remixConsoleEnabled.value = preferences.remixConsole
+            AppSettings.hookWindowSeconds.intValue = preferences.hookWindowSec
             if (!preferences.autoMix) trackAnalyzer?.cancelPending()
             djEngine.enabled = preferences.autoMix
             djEngine.creativeEnabled = preferences.creative
@@ -1427,6 +1466,8 @@ class MusicService :
         val djTail = DjTailAudioProcessor()
         val djDelay = DelayAudioProcessor()
         val djAmbience = DjAmbienceAudioProcessor()
+        val djModulation = DjModulationAudioProcessor()
+        val djRecorder = DjMixRecorderAudioProcessor(djMixRecorder)
         val spatialProcessor = SpatialAudioProcessor()
         val effectStyleProcessor = AudioEffectStyleProcessor()
         val vocalSuppressionProcessor = VocalSuppressionAudioProcessor()
@@ -1442,7 +1483,7 @@ class MusicService :
             .setRenderersFactory(
                 streamResolver.createRenderersFactory(
                     eqProcessor, silenceProcessor, stallWatchdog, bpmAnalyzer, spatialProcessor, effectStyleProcessor, vocalSuppressionProcessor,
-                    djFilter, djTail, djDelay, djAmbience, analysisOnly,
+                    djFilter, djTail, djDelay, djAmbience, djModulation, djRecorder, analysisOnly,
                 )
             )
             .setLoadControl(
@@ -1477,6 +1518,11 @@ class MusicService :
             playerSpatialProcessors[player] = spatialProcessor
             playerEffectStyleProcessors[player] = effectStyleProcessor
             playerVocalSuppressionProcessors[player] = vocalSuppressionProcessor
+            playerModulationProcessors[player] = djModulation
+            playerMixRecorders[player] = djRecorder
+            if (role == PlayerRole.SESSION || djMixRecorder.activeProcessor == null) {
+                djMixRecorder.activeProcessor = djRecorder
+            }
         }
         djEngine.registerPlayer(player, bpmAnalyzer, djFilter, djTail, djDelay, djAmbience)
 
@@ -1496,6 +1542,8 @@ class MusicService :
         playerSpatialProcessors.remove(target)
         playerEffectStyleProcessors.remove(target)
         playerVocalSuppressionProcessors.remove(target)
+        playerModulationProcessors.remove(target)
+        playerMixRecorders.remove(target)
         target.release()
     }
 
@@ -1990,7 +2038,7 @@ class MusicService :
         }
 
         fun handleFinalFailure() {
-            if (dataStore.get(AutoSkipNextOnErrorKey, false)) {
+            if (dataStore.get(AutoSkipNextOnErrorKey, true)) {
                 Timber.tag(TAG).d("All recovery attempts exhausted, auto-skipping to next track")
                 skipOnError()
             } else {
@@ -2526,17 +2574,20 @@ class MusicService :
                 player.setOffloadEnabled(effectiveOffload)
                 sparePlayer?.setOffloadEnabled(effectiveOffload)
             }
-            runCatching {
-                val params = androidx.media3.common.PlaybackParameters(
-                    AppSettings.playbackSpeed.value * active.speed,
-                    active.pitch,
-                )
-                if (player.playbackParameters.speed != params.speed || player.playbackParameters.pitch != params.pitch) {
-                    player.playbackParameters = params
-                }
-                sparePlayer?.let { spare ->
-                    if (spare.playbackParameters.speed != params.speed || spare.playbackParameters.pitch != params.pitch) {
-                        spare.playbackParameters = params
+            val djState = djRemixController.state.value
+            if (djState.deckA.tempoRatio == 1.0f && djState.deckB.tempoRatio == 1.0f) {
+                runCatching {
+                    val params = androidx.media3.common.PlaybackParameters(
+                        AppSettings.playbackSpeed.value * active.speed,
+                        active.pitch,
+                    )
+                    if (player.playbackParameters.speed != params.speed || player.playbackParameters.pitch != params.pitch) {
+                        player.playbackParameters = params
+                    }
+                    sparePlayer?.let { spare ->
+                        if (spare.playbackParameters.speed != params.speed || spare.playbackParameters.pitch != params.pitch) {
+                            spare.playbackParameters = params
+                        }
                     }
                 }
             }
@@ -3243,7 +3294,7 @@ class MusicService :
             return
         }
 
-        if (dataStore.get(AutoSkipNextOnErrorKey, false)) {
+        if (dataStore.get(AutoSkipNextOnErrorKey, true)) {
             Timber.tag(TAG).d("Auto-skipping to next track due to unrecoverable error")
             errorRecovery.skipOnError()
         } else {
@@ -3760,11 +3811,11 @@ class MusicService :
             }
         }
 
-        /** Pre-resolves the current and next queue items (player order). */
+        /** Pre-resolves the current and next two queue items (player order). */
         fun prefetchUpcoming() {
             if (player.mediaItemCount == 0) return
             val index = player.currentMediaItemIndex.coerceAtLeast(0)
-            for (i in index..minOf(index + 1, player.mediaItemCount - 1)) {
+            for (i in index..minOf(index + 2, player.mediaItemCount - 1)) {
                 runCatching { player.getMediaItemAt(i).mediaId }
                     .getOrNull()?.takeIf { it.isNotEmpty() }?.let(::prefetchStreamUrl)
             }
@@ -3937,6 +3988,8 @@ class MusicService :
             djTail: DjTailAudioProcessor,
             djDelay: DelayAudioProcessor,
             djAmbience: DjAmbienceAudioProcessor,
+            djModulation: DjModulationAudioProcessor,
+            djRecorder: DjMixRecorderAudioProcessor,
             analysisOnly: Boolean,
         ) =
             object : NextRenderersFactory(this@MusicService) {
@@ -3966,6 +4019,8 @@ class MusicService :
                                 djTail,
                                 djDelay,
                                 djAmbience,
+                                djModulation,
+                                djRecorder,
                             ),
                             SilenceSkippingAudioProcessor(2_000_000, 20_000, 256),
                             SonicAudioProcessor(),
@@ -4400,6 +4455,7 @@ class MusicService :
 
         player = incoming
         sparePlayer = outgoing
+        playerMixRecorders[incoming]?.let { djMixRecorder.activeProcessor = it }
         _crossfadeDurationMs.value = fadeMs
         _playerFlow.value = player
 

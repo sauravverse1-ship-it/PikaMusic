@@ -183,6 +183,9 @@ class PlayerConnection(
     /** BPM, key, tier and transition style, straight from the DJ engine. */
     val djState = service.djState
 
+    /** Dual-deck DJ Remix controller (waveforms, cues, loops, EQ, FX, crossfader, WAV recorder). */
+    val djRemixController = service.djRemixController
+
     val crossfadeDurationMs = service.crossfadeDurationMs
 
     val queueTitle = MutableStateFlow<String?>(null)

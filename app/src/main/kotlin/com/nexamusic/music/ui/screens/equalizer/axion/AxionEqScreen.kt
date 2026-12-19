@@ -134,6 +134,7 @@ fun AxionEqScreen(
                 )
             )
 
+            // Sound Effects (8D Audio, Slowed + Reverb, Radio Style, Concert Hall, Nightcore, Underwater)
             Surface(
                 shape = AbsoluteSmoothCornerShape(20.dp, 60),
                 color = AppTheme.colorScheme.surfaceContainerLow,

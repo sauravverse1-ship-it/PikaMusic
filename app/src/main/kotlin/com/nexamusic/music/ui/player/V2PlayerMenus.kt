@@ -104,6 +104,7 @@ fun V2OptionsMenu(
     onMore: () -> Unit,
     onOpenSleepTimer: () -> Unit,
     onOpenAudioDevices: () -> Unit,
+    onOpenDjConsole: () -> Unit = {},
     onOpenSoundEffects: () -> Unit = {},
 ) {
     val activeEffectId = com.nexamusic.music.utils.rememberPreference(
@@ -147,6 +148,16 @@ fun V2OptionsMenu(
                 IosMenuItem(stringResource(R.string.v2_menu_share_lyrics), icon = glyph(SfSymbols.Monochrome.SFQuoteBubble), onClick = onShareLyrics),
             )),
             IosMenuSection(listOf(
+                IosMenuItem(
+                    title = "DJ Remix Console",
+                    description = if (com.nexamusic.music.utils.rememberPreference(com.nexamusic.music.constants.RemixConsoleEnabledKey, true).value) {
+                        "Remix mode ON"
+                    } else {
+                        "Remix mode OFF (Normal playback)"
+                    },
+                    icon = symbolGlyph(com.nexamusic.music.ui.component.sf("slider.horizontal.3")),
+                    onClick = { onDismiss(); onOpenDjConsole() },
+                ),
                 IosMenuItem(
                     title = "Sound Effects",
                     description = activeEffect.title,
@@ -213,6 +224,7 @@ fun V2OptionsMenuHost(
     onMore: () -> Unit,
     onOpenSleepTimer: () -> Unit,
     onOpenAudioDevices: () -> Unit,
+    onOpenDjConsole: () -> Unit = {},
     onOpenSoundEffects: () -> Unit = {},
 ) {
     val activeEffectId = com.nexamusic.music.utils.rememberPreference(
@@ -252,6 +264,10 @@ fun V2OptionsMenuHost(
             onMore = onMore,
             onOpenSleepTimer = onOpenSleepTimer,
             onOpenAudioDevices = onOpenAudioDevices,
+            onOpenDjConsole = {
+                navController.navigate("dj_console")
+                playerBottomSheetState.collapseSoft()
+            },
             onOpenSoundEffects = { showSoundEffects = true },
         )
     }

@@ -641,7 +641,9 @@ fun NavGraphBuilder.navigationBuilder(
         )
     }
 
-
+    sharedComposable("dj_console") {
+        DjConsoleScreen(navController, scrollBehavior)
+    }
 
     sharedComposable("settings/integrations") {
         IntegrationScreen(navController, scrollBehavior)

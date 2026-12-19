@@ -58,11 +58,11 @@ fun PlayerSettings(
     )
     val (crossfadeEnabled) = rememberPreference(
         CrossfadeEnabledKey,
-        defaultValue = false
+        defaultValue = true
     )
     val (autoDjMixingEnabled) = rememberPreference(
         AutoDjMixingEnabledKey,
-        defaultValue = false
+        defaultValue = true
     )
     val (persistentQueue, onPersistentQueueChange) = rememberPreference(
         PersistentQueueKey,
@@ -96,7 +96,7 @@ fun PlayerSettings(
     )
     val (autoSkipNextOnError, onAutoSkipNextOnErrorChange) = rememberPreference(
         AutoSkipNextOnErrorKey,
-        defaultValue = false
+        defaultValue = true
     )
     val (rememberShuffleAndRepeat, onRememberShuffleAndRepeatChange) = rememberPreference(
         RememberShuffleAndRepeatKey,

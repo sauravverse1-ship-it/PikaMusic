@@ -80,6 +80,14 @@ jobs:
           echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
           echo "Computed build version: ${VERSION_NAME} (${VERSION_CODE})"
 
+      - name: Run Hook & Transition Unit Tests
+        run: |
+          ./gradlew :app:testUniversalGmsDebugUnitTest \
+            --tests "com.nexamusic.music.playback.HookWindowPlannerTest" \
+            --tests "com.nexamusic.music.data.settings.TransitionWindowTest" \
+            --tests "com.nexamusic.music.playback.smart.SectionEntryTest" \
+            --no-configuration-cache --console=plain --warning-mode summary
+
       - name: Build Release APK
         env:
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
@@ -109,7 +117,23 @@ jobs:
           TITLE="Pika Music ${TAG}"
           APK_FILE="pikamusic-${VERSION_NAME}.apk"
           cat > /tmp/pikamusic_notes.md <<EOF
-          ## 🎵 Pika Music ${TAG} — What's New
+          ## 🎧 Pika Music ${TAG} — Full DJ Remix Edition 🎉
+
+          **All PikaDJ Pro Remix features are now merged directly into Pika Music** with an instant **DJ Remix Mode ON/OFF** toggle — turn it OFF anytime for pure normal playback!
+
+          ### 🎛️ Pro Dual-Deck DJ Remix Console
+          - 💿 **Dual Independent Decks (Deck A & Deck B)** — Load tracks from Queue, Search, or Up Next with live waveform & beat-phase alignment bars
+          - 🎚️ **Vinyl Jog Wheel & Scratch / Backspin** — Smooth nudging, pitch bend, Slip Mode & BPM sync
+          - 🔁 **Loops, Beat Roll & 8 Hot Cues** — \`1/2..8\` beat loops, momentary \`1/8..1B\` stutter/roll pads & 8 hot cue slots per track
+          - 🎤 **Real-Time Stems & 3-Band EQ Kills** — Vocal/instrumental suppression, LOW/MID/HIGH EQ kills & smooth crossfader curves (\`SMOOTH\`, \`EQ PWR\`, \`CUT\`)
+          - ⚡ **Live Performance FX & 8-Pad Sampler** — Beat-synced Reverb Bloom, Delay, Echo Freeze, Tape Stop, Flanger, Bitcrush & built-in DJ soundboard (\`DjSamplerSynth\`)
+          - 🔴 **Stereo Mix Recorder** — Record live dual-deck mixes with soft-clip limiting, preview history & share straight from the console
+
+          ### 🪝 Hook-First Auto-DJ & Harmonic Mixing
+          - 🚀 **Smart Hook / Chorus Entry** — Skips slow intros and starts playlists straight on each song's main drop/chorus (\`HookWindowPlanner\`)
+          - ⏱️ **Configurable Hook Duration** — Pick \`45s\`, \`65s\` (default), \`85s\`, \`105s\`, or \`Full Song\` with live seekbar highlight & countdown badge across all seekbar styles
+          - 🎼 **AI DJ Set Builder & Camelot Auto-Sort** — One-tap party set presets and harmonic BPM + Camelot key queue ordering
+          - 🔌 **Instant DJ Remix Mode Toggle** — Switch ON for Auto-DJ mixing & hooks, or OFF for clean full-song playback (accessible from Home, Now Playing & Player Menu)
 
           ### ✨ 12 Real-Time Sound Effects (DSP)
           - 🌀 **8D Audio** — 360° rotating binaural surround with adjustable rotation speed slider
@@ -124,17 +148,15 @@ jobs:
           - 🌊 **Underwater** — Deep 450Hz submerged low-pass wash
           - 📞 **Phone Call** — Retro 500Hz–2.4kHz lo-fi telephone filter
           - 🎵 **Normal** — Clean original studio mix
+          - ⋮ Accessible in both the **Now Playing 3-dot menu** (right below **DJ Remix Console**) and **Equalizer** (\`FlowRow\` grid)
 
-          ### 🎛️ Quick Access & UI Improvements
-          - ⋮ Added **Sound Effects** directly inside the **Now Playing 3-dot menu**
-          - 🎚️ Kept all **12 Sound Effects** visible inside **Equalizer** (\`FlowRow\` layout so all chips show clearly)
+          ### 🛠️ Stability & Bug Fixes
+          - 🔁 **Persistent Sound Effects Across Tracks** — Effects & speed/pitch stay locked across song transitions and crossfades
+          - 🚫 **Fixed Audio Offload Bypass** — Hardware offload never skips real-time PCM effects on subsequent tracks
+          - ✅ **Unit-Tested** — \`HookWindowPlannerTest\`, \`TransitionWindowTest\` & \`SectionEntryTest\` pass before every release
 
-          ### 🛠️ Critical Bug Fixes & Stability
-          - 🔁 **Fixed Sound Effect Persistence Across Tracks** — Selected effects & speed/pitch now persist cleanly across song completions and crossfades
-          - 🚫 **Fixed Audio Offload Bypass** — Prevents hardware offload from skipping real-time PCM effects on subsequent tracks
-          - 🛡️ Added buffer-allocation guards inside \`AudioEffectStyleProcessor\` for smooth transitions across sample-rate changes
-
-          📦 Commit \`${GITHUB_SHA::7}\` — Download \`${APK_FILE}\` directly below.
+          📦 **Package:** \`com.tencent.qqmusic\` • Commit \`${GITHUB_SHA::7}\`
+          Download \`${APK_FILE}\` directly below.
           EOF
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TITLE" --notes-file /tmp/pikamusic_notes.md --prerelease

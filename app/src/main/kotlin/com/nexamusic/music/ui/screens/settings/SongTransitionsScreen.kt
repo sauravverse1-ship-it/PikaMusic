@@ -30,6 +30,9 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.nexamusic.music.R
 import com.nexamusic.music.constants.AutoDjMixingEnabledKey
+import com.nexamusic.music.constants.HookFirstTrimEnabledKey
+import com.nexamusic.music.constants.RemixConsoleEnabledKey
+import com.nexamusic.music.constants.HookWindowSecondsKey
 import com.nexamusic.music.constants.CreativeTransitionsEnabledKey
 import com.nexamusic.music.constants.CrossfadeDurationKey
 import com.nexamusic.music.constants.CrossfadeEnabledKey
@@ -68,16 +71,19 @@ private const val MaxFadeSeconds = 12f
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SongTransitionsScreen(navController: NavController) {
-    val (enabled, onEnabledChange) = rememberPreference(CrossfadeEnabledKey, defaultValue = false)
-    val (autoMix, onAutoMixChange) = rememberPreference(AutoDjMixingEnabledKey, defaultValue = false)
+    val (enabled, onEnabledChange) = rememberPreference(CrossfadeEnabledKey, defaultValue = true)
+    val (autoMix, onAutoMixChange) = rememberPreference(AutoDjMixingEnabledKey, defaultValue = true)
     val (duration, onDurationChange) = rememberPreference(CrossfadeDurationKey, defaultValue = 5f)
-    val (creative, onCreativeChange) = rememberPreference(CreativeTransitionsEnabledKey, defaultValue = false)
+    val (creative, onCreativeChange) = rememberPreference(CreativeTransitionsEnabledKey, defaultValue = true)
+    val (hookTrim, onHookTrimChange) = rememberPreference(HookFirstTrimEnabledKey, defaultValue = true)
+    val (remixConsoleEnabled, onRemixConsoleEnabledChange) = rememberPreference(RemixConsoleEnabledKey, defaultValue = true)
+    val (hookWindowSec, onHookWindowSecChange) = rememberPreference(HookWindowSecondsKey, defaultValue = 65)
     val (bitPerfect) = rememberPreference(BitPerfectKey, false)
     val (reverb, onReverbChange) = rememberEnumPreference(DjReverbTypeKey, ReverbType.AUTO)
     val (delay, onDelayChange) = rememberEnumPreference(DjDelayTypeKey, DelayType.AUTO)
     var showReverbDialog by rememberSaveable { mutableStateOf(false) }
     var showDelayDialog by rememberSaveable { mutableStateOf(false) }
-    val transitionsAvailable = enabled && !bitPerfect
+    val transitionsAvailable = remixConsoleEnabled && enabled && !bitPerfect
     val context = androidx.compose.ui.platform.LocalContext.current
     val database = com.nexamusic.music.LocalDatabase.current.get()
     val analysis by LibraryAnalysis.progress.collectAsStateWithLifecycle()
@@ -178,10 +184,28 @@ fun SongTransitionsScreen(navController: NavController) {
                 IosSettingsGroup(
                     items = listOf(
                         IosSettingsItem(
+                            icon = painterResource(R.drawable.equalizer),
+                            title = { Text("DJ Remix Mode") },
+                            description = {
+                                Text(
+                                    if (remixConsoleEnabled) {
+                                        "ON: Hook-first remix playback & auto beat-mixing active"
+                                    } else {
+                                        "OFF: Normal full-song playback (Home & Player options stay visible)"
+                                    }
+                                )
+                            },
+                            trailingContent = { Switch(checked = remixConsoleEnabled, onCheckedChange = onRemixConsoleEnabledChange) },
+                            onClick = { onRemixConsoleEnabledChange(!remixConsoleEnabled) },
+                        ),
+                        IosSettingsItem(
                             icon = painterResource(R.drawable.ic_queue_crossfade),
                             title = { Text(stringResource(R.string.song_transitions)) },
-                            trailingContent = { Switch(checked = enabled, onCheckedChange = onEnabledChange) },
-                            onClick = { onEnabledChange(!enabled) },
+                            enabled = remixConsoleEnabled && !bitPerfect,
+                            trailingContent = { Switch(checked = remixConsoleEnabled && enabled, onCheckedChange = onEnabledChange) },
+                            onClick = if (remixConsoleEnabled && !bitPerfect) {
+                                { onEnabledChange(!enabled) }
+                            } else null,
                         ),
                     ),
                 )
@@ -225,6 +249,39 @@ fun SongTransitionsScreen(navController: NavController) {
                                 description = { Text(stringResource(R.string.creative_transitions_desc)) },
                                 trailingContent = { Switch(checked = creative, onCheckedChange = onCreativeChange) },
                                 onClick = { onCreativeChange(!creative) },
+                            ),
+                            IosSettingsItem(
+                                icon = painterResource(R.drawable.equalizer),
+                                title = { Text("Hook-First Main Part Trim") },
+                                description = { Text("Jump straight into each song's main hook and DJ-mix to the next drop") },
+                                trailingContent = { Switch(checked = hookTrim, onCheckedChange = onHookTrimChange) },
+                                onClick = { onHookTrimChange(!hookTrim) },
+                            ),
+                            IosSettingsItem(
+                                icon = painterResource(R.drawable.equalizer),
+                                title = { Text("Hook Window Duration") },
+                                description = {
+                                    Text(
+                                        when (hookWindowSec) {
+                                            45 -> "45 seconds (Fast Party)"
+                                            65 -> "65 seconds (Default)"
+                                            85 -> "85 seconds (Extended)"
+                                            105 -> "105 seconds (Long Club Mix)"
+                                            0 -> "Full Song"
+                                            else -> "${hookWindowSec} seconds"
+                                        }
+                                    )
+                                },
+                                onClick = {
+                                    val next = when (hookWindowSec) {
+                                        45 -> 65
+                                        65 -> 85
+                                        85 -> 105
+                                        105 -> 0
+                                        else -> 45
+                                    }
+                                    onHookWindowSecChange(next)
+                                },
                             ),
                         ),
                     )

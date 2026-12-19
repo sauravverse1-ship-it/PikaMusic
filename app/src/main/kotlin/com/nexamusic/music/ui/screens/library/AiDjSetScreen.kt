@@ -9,6 +9,8 @@ import com.nexamusic.music.ui.component.sf
 import com.nexamusic.music.ui.component.SymbolIcon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -65,7 +68,7 @@ private const val MAX_DURATION_MINUTES = 240
 private const val DEFAULT_DURATION_MINUTES = 60
 private const val DURATION_STEP_MINUTES = 15
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AiDjSetScreen(
     navController: NavController,
@@ -252,6 +255,27 @@ fun AiDjSetScreen(
                         shape = RoundedCornerShape(12.dp),
                         minLines = 2,
                     )
+
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        listOf(
+                            "Bollywood Party Bangers",
+                            "Punjabi Club Hits",
+                            "Desi Hip-Hop",
+                            "EDM Festival Drops",
+                            "Late Night Romantic",
+                            "Bollywood Retro",
+                            "Sufi Chill",
+                        ).forEach { vibePreset ->
+                            FilterChip(
+                                selected = prompt == vibePreset,
+                                onClick = { prompt = vibePreset },
+                                label = { Text(vibePreset) },
+                            )
+                        }
+                    }
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),

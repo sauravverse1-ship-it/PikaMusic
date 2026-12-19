@@ -93,6 +93,7 @@ import com.nexamusic.music.ui.component.backdrop.backdrops.rememberLayerBackdrop
 import com.nexamusic.music.ui.component.backdrop.backdrops.layerBackdrop
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.nexamusic.music.ui.component.heroFootLiveBlur
+import com.nexamusic.music.ui.component.HookPlaySummaryPill
 import com.nexamusic.music.ui.component.PlayerSliderTrack
 import com.nexamusic.music.ui.theme.PlayerSliderColors
 import com.nexamusic.music.utils.rememberEnumPreference
@@ -859,6 +860,35 @@ private fun PlayerV2Content(
                 val partyViewModel: com.nexamusic.music.viewmodels.JamViewModel = androidx.hilt.navigation.compose.hiltViewModel()
                 val party by partyViewModel.session.collectAsStateWithLifecycle()
                 party?.let { PartyChip(it.code, it.members.size, adaptivePrimary) { state.collapseSoft(); navController.navigate("listen_together/party") } }
+                val remixConsoleEnabled by rememberPreference(com.nexamusic.music.constants.RemixConsoleEnabledKey, true)
+                if (playerState == PlayerInternalState.COVER) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .padding(top = 6.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(adaptivePrimary.copy(alpha = if (remixConsoleEnabled) 0.14f else 0.08f))
+                            .clickable {
+                                state.collapseSoft()
+                                navController.navigate("dj_console")
+                            }
+                            .padding(horizontal = 12.dp, vertical = 5.dp),
+                    ) {
+                        SymbolIcon(
+                            symbol = sf("slider.horizontal.3"),
+                            contentDescription = "DJ Console",
+                            size = 13.dp,
+                            tint = if (remixConsoleEnabled) adaptivePrimary else adaptiveSecondary,
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            text = if (remixConsoleEnabled) "DJ Console" else "DJ Console · Off",
+                            color = if (remixConsoleEnabled) adaptivePrimary else adaptiveSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
                 if (showVideoSwitch) {
                     SongVideoModeControl(watchVideo, adaptivePrimary) { selected ->
                         if (selected && watchVideo && videoLookup is com.nexamusic.music.playback.VideoStreamLookup.Unavailable) {
@@ -1936,6 +1966,16 @@ private fun V2SeekSection(
         label = "trackScale",
     )
     val duration = durationProvider().coerceAtLeast(0)
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+    ) {
+        HookPlaySummaryPill(
+            positionMs = positionProvider(),
+            accentColor = activeColor,
+            textColor = timeColor,
+        )
+    }
     // Keep a 23dp visual slot while the Slider retains its 48dp touch target.
     Box(Modifier.fillMaxWidth().height(23.dp), contentAlignment = Alignment.Center) {
     Slider(

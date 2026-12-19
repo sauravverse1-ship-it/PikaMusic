@@ -11,8 +11,14 @@ object AppSettings {
     val effectStyleSpeed get() = PlaybackSettings.effectStyleSpeed
     val effectStylePitch get() = PlaybackSettings.effectStylePitch
     val smartFadeEnabled get() = PlaybackSettings.smartFadeEnabled
+    val hookTrimEnabled get() = PlaybackSettings.hookTrimEnabled
+    val remixConsoleEnabled get() = PlaybackSettings.remixConsoleEnabled
+    val hookWindowSeconds get() = PlaybackSettings.hookWindowSeconds
+    val nextDropCountdownSec get() = PlaybackSettings.nextDropCountdownSec
+    val djConsoleOpen get() = PlaybackSettings.djConsoleOpen
     val smartMixInProgress get() = PlaybackSettings.smartMixInProgress
     val smartTransitionWindow get() = PlaybackSettings.smartTransitionWindow
+    val hookPlayWindow get() = PlaybackSettings.hookPlayWindow
     val smartAnalysis get() = PlaybackSettings.smartAnalysis
     val audioCacheLimitBytes get() = PlaybackSettings.audioCacheLimitBytes
 

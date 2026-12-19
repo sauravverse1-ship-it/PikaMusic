@@ -144,6 +144,10 @@ class DjEngine(
 
     fun filterFor(player: Player?): DjFilterAudioProcessor? = player?.let { filters[it] }
 
+    fun delayFor(player: Player?): DelayAudioProcessor? = player?.let { delays[it] }
+
+    fun ambienceFor(player: Player?): DjAmbienceAudioProcessor? = player?.let { ambience[it] }
+
     fun driveFilterSweep(outgoing: Player?, incoming: Player?, progress: Float, bassSwapFraction: Float = 0.6f) {
         val plan = activePlan ?: return
         if (plan.tier != DjMixTier.FULL_DJ) return
