@@ -150,7 +150,7 @@ fun V2OptionsMenu(
             IosMenuSection(listOf(
                 IosMenuItem(
                     title = "DJ Remix Console",
-                    description = if (com.nexamusic.music.utils.rememberPreference(com.nexamusic.music.constants.RemixConsoleEnabledKey, true).value) {
+                    description = if (com.nexamusic.music.utils.rememberPreference(com.nexamusic.music.constants.RemixConsoleEnabledKey, false).value) {
                         "Remix mode ON"
                     } else {
                         "Remix mode OFF (Normal playback)"

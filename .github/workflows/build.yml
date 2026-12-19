@@ -101,11 +101,27 @@ jobs:
             --no-configuration-cache --console=plain --warning-mode summary -x lint
           cp app/build/outputs/apk/universalGms/release/*.apk "pikamusic-${VERSION_NAME}.apk"
 
+      - name: Build Origin Island Release APK (com.tencent.qqmusic)
+        env:
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
+        run: |
+          VERSION_NAME="${{ steps.version.outputs.version_name }}"
+          VERSION_CODE="${{ steps.version.outputs.version_code }}"
+          ./gradlew assembleUniversalGmsRelease \
+            -PreleaseVersionName="$VERSION_NAME" \
+            -PreleaseVersionCode="$VERSION_CODE" \
+            -PcustomApplicationId=com.tencent.qqmusic \
+            --no-configuration-cache --console=plain --warning-mode summary -x lint
+          cp app/build/outputs/apk/universalGms/release/*.apk "pikamusic-${VERSION_NAME}-origin-island.apk"
+
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
           name: pikamusic-${{ steps.version.outputs.version_name }}
-          path: pikamusic-${{ steps.version.outputs.version_name }}.apk
+          path: |
+            pikamusic-${{ steps.version.outputs.version_name }}.apk
+            pikamusic-${{ steps.version.outputs.version_name }}-origin-island.apk
 
       - name: Publish Direct APK Release
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -116,10 +132,16 @@ jobs:
           TAG="v${VERSION_NAME}"
           TITLE="Pika Music ${TAG}"
           APK_FILE="pikamusic-${VERSION_NAME}.apk"
+          OI_APK="pikamusic-${VERSION_NAME}-origin-island.apk"
           cat > /tmp/pikamusic_notes.md <<EOF
-          ## 🎧 Pika Music ${TAG} — Full DJ Remix Edition 🎉
+          ## 🎧 Pika Music ${TAG} — Unified DJ Remix Edition 🎉
 
-          **All PikaDJ Pro Remix features are now merged directly into Pika Music** with an instant **DJ Remix Mode ON/OFF** toggle — turn it OFF anytime for pure normal playback!
+          ### 📦 Downloads (Single Release — Choose Your Package)
+          - **Standard APK:** \`${APK_FILE}\` — Package \`com.pikamusic.app\`
+          - **Origin Island Version APK:** \`${OI_APK}\` — Package \`com.tencent.qqmusic\` (keeps existing installs & **OriginOS Island** live-activity support)
+          - 🔄 **Package-Aware In-App Updater:** Updating from inside Settings automatically downloads the exact APK matching your installed package name!
+
+          **All PikaDJ Pro Remix features are now built directly into Pika Music**, with **DJ Remix Mode OFF by default** so new installs start as pure Pika Music — toggle it ON anytime from Home, Now Playing, or Settings!
 
           ### 🎛️ Pro Dual-Deck DJ Remix Console
           - 💿 **Dual Independent Decks (Deck A & Deck B)** — Load tracks from Queue, Search, or Up Next with live waveform & beat-phase alignment bars
@@ -155,14 +177,13 @@ jobs:
           - 🚫 **Fixed Audio Offload Bypass** — Hardware offload never skips real-time PCM effects on subsequent tracks
           - ✅ **Unit-Tested** — \`HookWindowPlannerTest\`, \`TransitionWindowTest\` & \`SectionEntryTest\` pass before every release
 
-          📦 **Package:** \`com.tencent.qqmusic\` • Commit \`${GITHUB_SHA::7}\`
-          Download \`${APK_FILE}\` directly below.
+          📦 **Packages:** \`com.pikamusic.app\` & \`com.tencent.qqmusic\` • Commit \`${GITHUB_SHA::7}\`
           EOF
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TITLE" --notes-file /tmp/pikamusic_notes.md --prerelease
-            gh release upload "$TAG" "$APK_FILE" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release upload "$TAG" "$APK_FILE" "$OI_APK" --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create "$TAG" "$APK_FILE" \
+            gh release create "$TAG" "$APK_FILE" "$OI_APK" \
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
               --title "$TITLE" \

@@ -1137,7 +1137,7 @@ class MusicService :
 
     private fun observeTransitionPreferences() {
         dataStore.data.map { prefs ->
-            val djRemixActive = prefs[RemixConsoleEnabledKey] ?: true
+            val djRemixActive = prefs[RemixConsoleEnabledKey] ?: false
             val enabled = djRemixActive && (prefs[CrossfadeEnabledKey] ?: true) && !(prefs[BitPerfectKey] ?: false)
             val autoMix = enabled && (prefs[AutoDjMixingEnabledKey] ?: true)
             val seconds = (prefs[CrossfadeDurationKey] ?: DEFAULT_CROSSFADE_SECONDS)

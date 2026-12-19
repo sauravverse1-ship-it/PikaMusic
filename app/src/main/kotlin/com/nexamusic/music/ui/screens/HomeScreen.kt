@@ -588,7 +588,7 @@ fun HomeScreen(
                     }
 
                     item(key = "home_feed_filters", contentType = "home_feed_filters") {
-                        val (remixConsoleEnabled) = rememberPreference(com.nexamusic.music.constants.RemixConsoleEnabledKey, true)
+                        val (remixConsoleEnabled) = rememberPreference(com.nexamusic.music.constants.RemixConsoleEnabledKey, false)
                         HomeFeedFilterRow(
                             moodChips = if (showMoodFilters) homePage?.chips.orEmpty().filter { it.endpoint?.browseId?.isNotBlank() == true } else emptyList(),
                             selectedChip = shownChip,
