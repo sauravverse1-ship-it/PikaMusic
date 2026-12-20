@@ -20,6 +20,11 @@
     </a>
   </p>
   <p>
+    <a href="upi://pay?pa=Sauravverse%40fam&pn=Saurav%20Verse&cu=INR">
+      <img src="https://img.shields.io/badge/💖_Support_via_UPI-Sauravverse%40fam-FF2D55?style=for-the-badge" alt="Support via UPI">
+    </a>
+  </p>
+  <p>
     <sub>Built with <b>Kotlin</b> • <b>Jetpack Compose</b> • <b>Media3</b> • <b>Material 3</b> • <b>Cupertino Liquid Glass (<code>hig/</code>)</b> • <b>Android 8.0+ (API 26+)</b></sub>
   </p>
 </div>
@@ -229,6 +234,9 @@ Pika Music is a modular Kotlin + Jetpack Compose + Media3 Android project wired 
 
 ### Legal & License
 Pika Music is an independent open-source project and is not affiliated with, endorsed by, or connected to YouTube, Google, or their affiliates. Distributed under the **GNU General Public License v3.0** — see [`LICENSE`](LICENSE) and `NOTICE` where included.
+
+### 💖 Support via UPI
+Support ongoing development directly via UPI: **`Sauravverse@fam`** — [Pay via UPI](upi://pay?pa=Sauravverse%40fam&pn=Saurav%20Verse&cu=INR)
 
 ---
 
