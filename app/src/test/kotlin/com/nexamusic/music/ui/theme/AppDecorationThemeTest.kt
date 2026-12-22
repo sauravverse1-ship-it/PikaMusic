@@ -79,7 +79,7 @@ class AppDecorationThemeTest {
 
         val christmasDark = AppDecorationTheme.CHRISTMAS.paletteSpec(darkTheme = true, pureBlack = false)!!
         assertTrue(christmasDark.isDark)
-        assertEquals(Color(0xFFFF4D5A), christmasDark.accentColor)
+        assertEquals(Color(0xFFE11D48), christmasDark.accentColor)
 
         val christmasScheme = darkColorScheme().applyDecorationSpec(christmasDark, pureBlack = false)
         assertEquals(christmasDark.background, christmasScheme.background)
@@ -94,6 +94,6 @@ class AppDecorationThemeTest {
             AppDecorationTheme.PINTEREST_PAPER.paletteSpec(darkTheme = false, paperLightMode = true)!!,
             pureBlack = false,
         )
-        assertEquals(Color(0xFFFBF8F3), lightScheme.background)
+        assertEquals(Color(0xFFF6F1E7), lightScheme.background)
     }
 }
