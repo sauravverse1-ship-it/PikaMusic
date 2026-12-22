@@ -241,11 +241,6 @@ internal fun AppRootContent(
         if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
     }
 
-    val artworkChromeDark = useDarkTheme || LocalAmbientDarkChrome.current.value
-    LaunchedEffect(artworkChromeDark) {
-        com.nexamusic.music.utils.setSystemBarAppearance(activity.window, artworkChromeDark)
-    }
-
     val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = false)
     val pureBlack = remember(pureBlackEnabled, useDarkTheme) {
         pureBlackEnabled && useDarkTheme
@@ -254,11 +249,44 @@ internal fun AppRootContent(
     // Keep artwork tint local so track changes do not recompute the app theme.
     val (selectedThemeColorInt) = rememberPreference(SelectedThemeColorKey, defaultValue = DefaultThemeColor.toArgb())
     val themeColor = Color(selectedThemeColorInt)
+    val decorationTheme by rememberEnumPreference(
+        com.nexamusic.music.constants.AppDecorationThemeKey,
+        defaultValue = com.nexamusic.music.ui.theme.AppDecorationTheme.DEFAULT,
+    )
+    val (ambientDecorationsEnabled) = rememberPreference(
+        com.nexamusic.music.constants.AmbientDecorationsEnabledKey,
+        defaultValue = true,
+    )
+    val (paperLightMode) = rememberPreference(
+        com.nexamusic.music.constants.PaperLightModeKey,
+        defaultValue = true,
+    )
+    val (lowEndPerformanceMode) = rememberPreference(
+        com.nexamusic.music.constants.LowEndPerformanceModeKey,
+        defaultValue = false,
+    )
+    val resolvedDecorationSpec = remember(decorationTheme, useDarkTheme, pureBlack, paperLightMode, themeColor) {
+        decorationTheme.paletteSpec(
+            darkTheme = useDarkTheme,
+            pureBlack = pureBlack,
+            paperLightMode = paperLightMode,
+            fallbackAccent = themeColor,
+        )
+    }
+
+    val effectiveAppDark = resolvedDecorationSpec?.isDark ?: useDarkTheme
+    val artworkChromeDark = effectiveAppDark || LocalAmbientDarkChrome.current.value
+    LaunchedEffect(artworkChromeDark) {
+        com.nexamusic.music.utils.setSystemBarAppearance(activity.window, artworkChromeDark)
+    }
 
     NexaMusicTheme(
         darkTheme = useDarkTheme,
         pureBlack = pureBlack,
         themeColor = themeColor,
+        decorationTheme = decorationTheme,
+        paperLightMode = paperLightMode,
+        lowEndPerformance = lowEndPerformanceMode,
     ) {
         val (appBackgroundColorInt) = rememberPreference(AppBackgroundColorKey, defaultValue = 0)
         BoxWithConstraints(
@@ -330,8 +358,10 @@ internal fun AppRootContent(
             val glassConfigState = rememberGlassConfigState(artworkChromeDark)
             val glassEffectConfig = glassConfigState.config
             val darkGlassEffectConfig = rememberGlassConfigState(artworkChromeDark = true).config
-            // Gate backdrop capture once for devices that cannot render glass.
-            val glassAllowed = isGlassAllowed()
+            // Gate backdrop capture once for devices that cannot render glass, low-end performance mode, or solid paper mode.
+            val glassAllowed = isGlassAllowed() &&
+                !lowEndPerformanceMode &&
+                decorationTheme != com.nexamusic.music.ui.theme.AppDecorationTheme.PINTEREST_PAPER
 
             // Share one blurred backdrop across glass surfaces to avoid duplicate effect passes.
             val glassPoolBackdrop = rememberGlassPool()
@@ -1418,6 +1448,13 @@ internal fun AppRootContent(
                     )
                 }
                 com.nexamusic.music.ui.player.FullscreenVideoOverlay(fullscreenVideo)
+                com.nexamusic.music.ui.theme.AppDecorationOverlay(
+                    theme = decorationTheme,
+                    spec = resolvedDecorationSpec,
+                    ambientEnabled = ambientDecorationsEnabled,
+                    lowEndPerformance = lowEndPerformanceMode,
+                    modifier = Modifier.zIndex(50f),
+                )
             }
         }
     }

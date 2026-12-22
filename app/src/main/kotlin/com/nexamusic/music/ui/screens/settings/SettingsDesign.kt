@@ -99,6 +99,7 @@ object SettingsDesign {
         "Software Update" -> softwareUpdate
         "Help & About" -> helpAbout
         "Local-only mode" -> libraryContent
+        "Low-end device mode" -> history
         else -> neutral
     }
 
@@ -108,6 +109,11 @@ object SettingsDesign {
     val previewFallback = Color(0xFF1C1C1E)
 
     @Composable
-    fun cardBorder(): Color =
-        if (IosTheme.colors.isDark) Color(0x14FFFFFF) else Color(0x0F000000)
+    fun cardBorder(): Color {
+        val spec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current
+        if (spec != null) {
+            return spec.borderColor.copy(alpha = if (spec.usesPaperSurface) 0.9f else 0.45f)
+        }
+        return if (IosTheme.colors.isDark) Color(0x14FFFFFF) else Color(0x0F000000)
+    }
 }

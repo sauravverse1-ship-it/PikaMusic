@@ -78,6 +78,7 @@ import com.nexamusic.music.ui.ios.foundation.IosTheme
 import com.nexamusic.music.ui.ios.foundation.iosRowPress
 import com.nexamusic.music.ui.ios.foundation.IosMetrics
 import com.nexamusic.music.constants.LocalOnlyModeKey
+import com.nexamusic.music.constants.LowEndPerformanceModeKey
 import com.nexamusic.music.utils.rememberPreference
 import com.nexamusic.music.ui.ios.compat.Icon
 import com.nexamusic.music.ui.ios.compat.Switch
@@ -146,6 +147,10 @@ fun SettingsScreen(
                 if (query.isBlank()) item("localOnly") {
                     Spacer(Modifier.height(20.dp))
                     LocalOnlyRow()
+                }
+                if (query.isBlank()) item("lowEndPerformance") {
+                    Spacer(Modifier.height(12.dp))
+                    LowEndPerformanceRow()
                 }
                 if (query.isBlank()) {
                     rootGroups.forEachIndexed { i, links ->
@@ -296,6 +301,43 @@ private fun LocalOnlyRow() {
             )
         }
         Switch(checked = localOnly, onCheckedChange = setLocalOnly)
+    }
+}
+
+@Composable
+private fun LowEndPerformanceRow() {
+    val (lowEnd, setLowEnd) = rememberPreference(LowEndPerformanceModeKey, defaultValue = false)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(ContinuousRoundedRectangle(IosMetrics.GroupedCornerRadius))
+            .background(IosTheme.colors.secondarySystemGroupedBackground)
+            .clickable { setLowEnd(!lowEnd) }
+            .defaultMinSize(minHeight = 76.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(36.dp).clip(ContinuousRoundedRectangle(11.dp)).background(SettingsDesign.tileColor("Low-end device mode")),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painterResource(SettingsDesign.iconFor("Low-end device mode", R.drawable.speed)),
+                null,
+                tint = SettingsDesign.iconTint("Low-end device mode"),
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.low_end_performance_mode), style = IosTheme.typography.body, color = IosTheme.colors.label)
+            Text(
+                stringResource(R.string.low_end_performance_mode_desc),
+                style = IosTheme.typography.footnote,
+                color = IosTheme.colors.secondaryLabel,
+            )
+        }
+        Switch(checked = lowEnd, onCheckedChange = setLowEnd)
     }
 }
 

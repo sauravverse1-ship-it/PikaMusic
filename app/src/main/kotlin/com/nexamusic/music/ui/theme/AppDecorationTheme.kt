@@ -1,0 +1,363 @@
+package com.nexamusic.music.ui.theme
+
+import androidx.compose.material3.ColorScheme
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import com.nexamusic.music.ui.ios.foundation.IosColors
+import com.nexamusic.music.ui.ios.foundation.darkIosColors
+import com.nexamusic.music.ui.ios.foundation.lightIosColors
+
+/**
+ * App-wide seasonal and visual decoration themes layered cleanly over Pika Music's
+ * Liquid Glass and Cupertino/Material3 surface tokens.
+ *
+ * [DEFAULT] preserves the untouched Liquid Glass experience.
+ */
+enum class AppDecorationTheme(
+    val displayName: String,
+    val subtitle: String,
+    val badge: String,
+) {
+    DEFAULT(
+        displayName = "Default Liquid Glass",
+        subtitle = "Original frosted glass & dynamic colors",
+        badge = "GLASS",
+    ),
+    COLD_WINTER(
+        displayName = "Cold Winter",
+        subtitle = "Glacial ice blues, frost rims & falling snow",
+        badge = "WINTER",
+    ),
+    CHRISTMAS(
+        displayName = "Christmas",
+        subtitle = "Pine evergreen, festive crimson, gold lights & snow",
+        badge = "XMAS",
+    ),
+    PINTEREST_PAPER(
+        displayName = "Pinterest Paper",
+        subtitle = "Modern editorial cardstock, paper grain & ink borders",
+        badge = "PAPER",
+    ),
+    SAKURA_SPRING(
+        displayName = "Sakura Spring",
+        subtitle = "Twilight plum, cherry blossom pink & drifting petals",
+        badge = "BLOOM",
+    ),
+    GOLDEN_FESTIVE(
+        displayName = "Golden Glow",
+        subtitle = "Indigo night, warm marigold & floating lantern bokeh",
+        badge = "GLOW",
+    ),
+    MONSOON_RAIN(
+        displayName = "Monsoon Rain",
+        subtitle = "Cool storm slate, aqua mist & soft rain streaks",
+        badge = "RAIN",
+    ),
+    VINYL_LOFI(
+        displayName = "Retro Vinyl",
+        subtitle = "Warm espresso tones, analog amber & soft grain",
+        badge = "LO-FI",
+    ),
+    AMOLED_ONYX(
+        displayName = "Midnight Onyx",
+        subtitle = "Pure true-black canvas & crisp high-contrast ink",
+        badge = "OLED",
+    ),
+}
+
+@Immutable
+data class DecorationPaletteSpec(
+    val theme: AppDecorationTheme,
+    val isDark: Boolean,
+    val background: Color,
+    val elevatedBackground: Color,
+    val cardBackground: Color,
+    val cardSecondaryBackground: Color,
+    val borderColor: Color,
+    val accentColor: Color,
+    val primaryText: Color,
+    val secondaryText: Color,
+    val tertiaryText: Color,
+    val fillColor: Color,
+    val glassTintColor: Color,
+    val glassHighlightColor: Color,
+    val topWashColor: Color,
+    val usesPaperSurface: Boolean,
+    val particlePrimary: Color,
+    val particleSecondary: Color,
+)
+
+val LocalAppDecorationTheme = staticCompositionLocalOf { AppDecorationTheme.DEFAULT }
+val LocalDecorationPaletteSpec = staticCompositionLocalOf<DecorationPaletteSpec?> { null }
+val LocalLowEndPerformanceMode = staticCompositionLocalOf { false }
+
+fun AppDecorationTheme.paletteSpec(
+    darkTheme: Boolean,
+    pureBlack: Boolean = false,
+    paperLightMode: Boolean = true,
+    fallbackAccent: Color = DefaultThemeColor,
+): DecorationPaletteSpec? {
+    val spec = when (this) {
+        AppDecorationTheme.DEFAULT -> return null
+        AppDecorationTheme.COLD_WINTER -> if (darkTheme) {
+            DecorationPaletteSpec(
+                theme = this,
+                isDark = true,
+                background = Color(0xFF07131F),
+                elevatedBackground = Color(0xFF0E1E2E),
+                cardBackground = Color(0xFF13273A),
+                cardSecondaryBackground = Color(0xFF19334B),
+                borderColor = Color(0xFF3A6587),
+                accentColor = Color(0xFF5CE1FF),
+                primaryText = Color(0xFFF0F8FF),
+                secondaryText = Color(0xFFA9CBE3),
+                tertiaryText = Color(0xFF6B93B2),
+                fillColor = Color(0xFF21425E),
+                glassTintColor = Color(0xFF11293E),
+                glassHighlightColor = Color(0xFFBBEAFF),
+                topWashColor = Color(0xFF38BDF8),
+                usesPaperSurface = false,
+                particlePrimary = Color(0xFFF0FAFF),
+                particleSecondary = Color(0xFF93E2FF),
+            )
+        } else {
+            DecorationPaletteSpec(
+                theme = this,
+                isDark = false,
+                background = Color(0xFFECF6FD),
+                elevatedBackground = Color(0xFFF7FBFF),
+                cardBackground = Color(0xFFFFFFFF),
+                cardSecondaryBackground = Color(0xFFE0F0FA),
+                borderColor = Color(0xFFB8DAF0),
+                accentColor = Color(0xFF0284C7),
+                primaryText = Color(0xFF0B2239),
+                secondaryText = Color(0xFF3B607F),
+                tertiaryText = Color(0xFF7395B0),
+                fillColor = Color(0xFFD6EBF9),
+                glassTintColor = Color(0xFFF0F9FF),
+                glassHighlightColor = Color(0xFFFFFFFF),
+                topWashColor = Color(0xFF7DD3FC),
+                usesPaperSurface = false,
+                particlePrimary = Color(0xFFFFFFFF),
+                particleSecondary = Color(0xFFBAE6FD),
+            )
+        }
+        AppDecorationTheme.CHRISTMAS -> DecorationPaletteSpec(
+            theme = this,
+            isDark = true,
+            background = Color(0xFF081711),
+            elevatedBackground = Color(0xFF0F241B),
+            cardBackground = Color(0xFF142E23),
+            cardSecondaryBackground = Color(0xFF1C3C2E),
+            borderColor = Color(0xFF396950),
+            accentColor = Color(0xFFE11D48),
+            primaryText = Color(0xFFFFFBF4),
+            secondaryText = Color(0xFFD7C8AC),
+            tertiaryText = Color(0xFF8FB09D),
+            fillColor = Color(0xFF234737),
+            glassTintColor = Color(0xFF122B20),
+            glassHighlightColor = Color(0xFFFBBF24),
+            topWashColor = Color(0xFFDC2626),
+            usesPaperSurface = false,
+            particlePrimary = Color(0xFFFFFAF0),
+            particleSecondary = Color(0xFFFBBF24),
+        )
+        AppDecorationTheme.PINTEREST_PAPER -> if (paperLightMode) {
+            DecorationPaletteSpec(
+                theme = this,
+                isDark = false,
+                background = Color(0xFFF6F1E7),
+                elevatedBackground = Color(0xFFFCF9F2),
+                cardBackground = Color(0xFFFFFDF8),
+                cardSecondaryBackground = Color(0xFFEDE5D6),
+                borderColor = Color(0xFFD7CBB8),
+                accentColor = Color(0xFFE60023),
+                primaryText = Color(0xFF1A1816),
+                secondaryText = Color(0xFF5A544B),
+                tertiaryText = Color(0xFF8E8577),
+                fillColor = Color(0xFFE5DCCB),
+                glassTintColor = Color(0xFFFFFDF8),
+                glassHighlightColor = Color(0xFFD7CBB8),
+                topWashColor = Color(0xFFE60023),
+                usesPaperSurface = true,
+                particlePrimary = Color(0xFFE60023),
+                particleSecondary = Color(0xFF9E8E78),
+            )
+        } else {
+            DecorationPaletteSpec(
+                theme = this,
+                isDark = true,
+                background = Color(0xFF191714),
+                elevatedBackground = Color(0xFF221F1A),
+                cardBackground = Color(0xFF29251F),
+                cardSecondaryBackground = Color(0xFF342F28),
+                borderColor = Color(0xFF4B4339),
+                accentColor = Color(0xFFFF4D5E),
+                primaryText = Color(0xFFF5EFE4),
+                secondaryText = Color(0xFFC2B7A6),
+                tertiaryText = Color(0xFF8A8071),
+                fillColor = Color(0xFF3B352D),
+                glassTintColor = Color(0xFF29251F),
+                glassHighlightColor = Color(0xFF5C5245),
+                topWashColor = Color(0xFFFF4D5E),
+                usesPaperSurface = true,
+                particlePrimary = Color(0xFFFF4D5E),
+                particleSecondary = Color(0xFFC2B7A6),
+            )
+        }
+        AppDecorationTheme.SAKURA_SPRING -> DecorationPaletteSpec(
+            theme = this,
+            isDark = true,
+            background = Color(0xFF170D16),
+            elevatedBackground = Color(0xFF231321),
+            cardBackground = Color(0xFF2C192A),
+            cardSecondaryBackground = Color(0xFF392136),
+            borderColor = Color(0xFF6B3E64),
+            accentColor = Color(0xFFF472B6),
+            primaryText = Color(0xFFFFF5FA),
+            secondaryText = Color(0xFFE4BBD4),
+            tertiaryText = Color(0xFFA77A97),
+            fillColor = Color(0xFF442840),
+            glassTintColor = Color(0xFF2A1627),
+            glassHighlightColor = Color(0xFFFBCFE8),
+            topWashColor = Color(0xFFEC4899),
+            usesPaperSurface = false,
+            particlePrimary = Color(0xFFFBCFE8),
+            particleSecondary = Color(0xFFF472B6),
+        )
+        AppDecorationTheme.GOLDEN_FESTIVE -> DecorationPaletteSpec(
+            theme = this,
+            isDark = true,
+            background = Color(0xFF0E0C1A),
+            elevatedBackground = Color(0xFF171429),
+            cardBackground = Color(0xFF201C36),
+            cardSecondaryBackground = Color(0xFF2A2545),
+            borderColor = Color(0xFF574A7A),
+            accentColor = Color(0xFFF59E0B),
+            primaryText = Color(0xFFFFFBEB),
+            secondaryText = Color(0xFFE5CE9E),
+            tertiaryText = Color(0xFF9F92B8),
+            fillColor = Color(0xFF332D52),
+            glassTintColor = Color(0xFF1B1830),
+            glassHighlightColor = Color(0xFFFDE68A),
+            topWashColor = Color(0xFFF59E0B),
+            usesPaperSurface = false,
+            particlePrimary = Color(0xFFFDE68A),
+            particleSecondary = Color(0xFFFB923C),
+        )
+        AppDecorationTheme.MONSOON_RAIN -> DecorationPaletteSpec(
+            theme = this,
+            isDark = true,
+            background = Color(0xFF081119),
+            elevatedBackground = Color(0xFF0F1C27),
+            cardBackground = Color(0xFF152634),
+            cardSecondaryBackground = Color(0xFF1C3243),
+            borderColor = Color(0xFF325973),
+            accentColor = Color(0xFF2DD4BF),
+            primaryText = Color(0xFFECFDFB),
+            secondaryText = Color(0xFF99C7CE),
+            tertiaryText = Color(0xFF5F8999),
+            fillColor = Color(0xFF233E52),
+            glassTintColor = Color(0xFF122331),
+            glassHighlightColor = Color(0xFF99F6E4),
+            topWashColor = Color(0xFF14B8A6),
+            usesPaperSurface = false,
+            particlePrimary = Color(0xFF99F6E4),
+            particleSecondary = Color(0xFF60A5FA),
+        )
+        AppDecorationTheme.VINYL_LOFI -> DecorationPaletteSpec(
+            theme = this,
+            isDark = true,
+            background = Color(0xFF16110E),
+            elevatedBackground = Color(0xFF211915),
+            cardBackground = Color(0xFF2B201B),
+            cardSecondaryBackground = Color(0xFF382A23),
+            borderColor = Color(0xFF63493B),
+            accentColor = Color(0xFFE87A3E),
+            primaryText = Color(0xFFFAF1E6),
+            secondaryText = Color(0xFFD4BEA9),
+            tertiaryText = Color(0xFF947B68),
+            fillColor = Color(0xFF42322A),
+            glassTintColor = Color(0xFF251B16),
+            glassHighlightColor = Color(0xFFFED7AA),
+            topWashColor = Color(0xFFEA580C),
+            usesPaperSurface = false,
+            particlePrimary = Color(0xFFFDBA74),
+            particleSecondary = Color(0xFFFDE68A),
+        )
+        AppDecorationTheme.AMOLED_ONYX -> DecorationPaletteSpec(
+            theme = this,
+            isDark = true,
+            background = Color.Black,
+            elevatedBackground = Color(0xFF0A0A0C),
+            cardBackground = Color(0xFF121215),
+            cardSecondaryBackground = Color(0xFF1A1A1F),
+            borderColor = Color(0xFF2E2E36),
+            accentColor = fallbackAccent,
+            primaryText = Color.White,
+            secondaryText = Color(0xFFB4B4BE),
+            tertiaryText = Color(0xFF71717A),
+            fillColor = Color(0xFF24242B),
+            glassTintColor = Color(0xFF101014),
+            glassHighlightColor = Color(0xFF52525B),
+            topWashColor = Color.Transparent,
+            usesPaperSurface = false,
+            particlePrimary = Color.Transparent,
+            particleSecondary = Color.Transparent,
+        )
+    }
+    return if (pureBlack && spec.isDark && !spec.usesPaperSurface) {
+        spec.copy(background = Color.Black)
+    } else {
+        spec
+    }
+}
+
+fun DecorationPaletteSpec.toIosColors(): IosColors {
+    val base = if (isDark) darkIosColors(accentColor) else lightIosColors(accentColor)
+    return base.copy(
+        isDark = isDark,
+        label = primaryText,
+        secondaryLabel = secondaryText,
+        tertiaryLabel = tertiaryText,
+        quaternaryLabel = tertiaryText.copy(alpha = 0.65f),
+        placeholderText = tertiaryText,
+        systemFill = fillColor,
+        secondarySystemFill = fillColor.copy(alpha = 0.72f),
+        tertiarySystemFill = fillColor.copy(alpha = 0.45f),
+        quaternarySystemFill = fillColor.copy(alpha = 0.25f),
+        separator = borderColor.copy(alpha = 0.55f),
+        opaqueSeparator = borderColor,
+        systemBackground = background,
+        secondarySystemBackground = elevatedBackground,
+        tertiarySystemBackground = cardBackground,
+        systemGroupedBackground = background,
+        secondarySystemGroupedBackground = cardBackground,
+        tertiarySystemGroupedBackground = cardSecondaryBackground,
+        accent = accentColor,
+    )
+}
+
+fun ColorScheme.applyDecorationSpec(spec: DecorationPaletteSpec, pureBlack: Boolean): ColorScheme = copy(
+    background = if (pureBlack && spec.isDark && !spec.usesPaperSurface) Color.Black else spec.background,
+    surface = if (pureBlack && spec.isDark && !spec.usesPaperSurface) Color.Black else spec.background,
+    surfaceContainerLowest = spec.background,
+    surfaceContainerLow = spec.elevatedBackground,
+    surfaceContainer = spec.cardBackground,
+    surfaceContainerHigh = spec.cardBackground,
+    surfaceContainerHighest = spec.cardSecondaryBackground,
+    surfaceVariant = spec.cardSecondaryBackground,
+    onBackground = spec.primaryText,
+    onSurface = spec.primaryText,
+    onSurfaceVariant = spec.secondaryText,
+    primary = spec.accentColor,
+    onPrimary = if (spec.isDark && spec.accentColor != Color(0xFF5CE1FF) && spec.accentColor != Color(0xFFF59E0B) && spec.accentColor != Color(0xFF2DD4BF)) Color.White else Color.Black,
+    primaryContainer = spec.cardSecondaryBackground,
+    onPrimaryContainer = spec.primaryText,
+    secondary = spec.accentColor,
+    secondaryContainer = spec.cardSecondaryBackground,
+    onSecondaryContainer = spec.secondaryText,
+    outline = spec.borderColor,
+    outlineVariant = spec.borderColor.copy(alpha = 0.65f),
+)

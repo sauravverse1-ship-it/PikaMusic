@@ -5,6 +5,7 @@
 
 package com.nexamusic.music.ui.component
 
+import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.Composable
@@ -15,6 +16,8 @@ import androidx.compose.ui.unit.dp
 import com.nexamusic.music.constants.HomeCardCornerRadiusOverrideKey
 import com.nexamusic.music.ui.component.shapes.ContinuousRoundedRectangle
 import com.nexamusic.music.ui.theme.AppleTokens
+import com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec
+import com.nexamusic.music.ui.theme.LocalLowEndPerformanceMode
 import com.nexamusic.music.ui.utils.rimLight
 import com.nexamusic.music.utils.rememberPreference
 
@@ -46,6 +49,16 @@ fun rememberHomeCardShape(): Shape {
 // into one cached layer. A card's pixels don't change while Home scrolls, so each frame
 // composites one texture instead of re-issuing the artwork, frost, scrim and gradient-
 // stroked rim -- the bulk of Home's per-frame draw ops against a flat-carded list.
-fun Modifier.homeCardRim(shape: Shape): Modifier =
-    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+@Composable
+fun Modifier.homeCardRim(shape: Shape): Modifier {
+    val spec = LocalDecorationPaletteSpec.current
+    val lowEnd = LocalLowEndPerformanceMode.current
+    if (spec?.usesPaperSurface == true) {
+        return border(1.dp, spec.borderColor.copy(alpha = 0.9f), shape)
+    }
+    if (lowEnd) {
+        return border(0.75.dp, (spec?.borderColor ?: AppleTokens.CardSecondary).copy(alpha = 0.45f), shape)
+    }
+    return graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
         .rimLight(shape = shape, strength = 0.28f)
+}

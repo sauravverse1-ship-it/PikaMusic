@@ -178,9 +178,13 @@ fun isLowRamDevice(): Boolean {
     }
 }
 
-/** Combines the API-level check with the low-RAM device check; use this to gate glass. */
+/** Combines the API-level check, low-RAM check, low-end mode, and solid-paper mode to gate glass. */
 @Composable
-fun isGlassAllowed(): Boolean = isGlassSupported() && !isLowRamDevice()
+fun isGlassAllowed(): Boolean =
+    isGlassSupported() &&
+        !isLowRamDevice() &&
+        !com.nexamusic.music.ui.theme.LocalLowEndPerformanceMode.current &&
+        com.nexamusic.music.ui.theme.LocalAppDecorationTheme.current != com.nexamusic.music.ui.theme.AppDecorationTheme.PINTEREST_PAPER
 
 /** Maps the 0..2 vibrancy preference to a saturation multiplier. */
 fun glassSaturation(vibrancy: Float): Float = 1f + 0.5f * vibrancy.coerceIn(0f, 2f)

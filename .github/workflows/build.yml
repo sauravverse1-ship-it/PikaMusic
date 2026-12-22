@@ -80,12 +80,13 @@ jobs:
           echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
           echo "Computed build version: ${VERSION_NAME} (${VERSION_CODE})"
 
-      - name: Run Hook & Transition Unit Tests
+      - name: Run Unit Tests
         run: |
           ./gradlew :app:testUniversalGmsDebugUnitTest \
             --tests "com.nexamusic.music.playback.HookWindowPlannerTest" \
             --tests "com.nexamusic.music.data.settings.TransitionWindowTest" \
             --tests "com.nexamusic.music.playback.smart.SectionEntryTest" \
+            --tests "com.nexamusic.music.ui.theme.AppDecorationThemeTest" \
             --no-configuration-cache --console=plain --warning-mode summary
 
       - name: Build Release APK

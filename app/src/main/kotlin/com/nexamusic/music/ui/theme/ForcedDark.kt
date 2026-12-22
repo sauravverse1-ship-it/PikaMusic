@@ -35,17 +35,29 @@ fun ForcedDarkScope(enabled: Boolean = true, content: @Composable () -> Unit) {
         content()
         return
     }
+    val decorationTheme = LocalAppDecorationTheme.current
+    val existingSpec = LocalDecorationPaletteSpec.current
+    // Preserve Light Pinterest Paper across the whole app unless dark kraft paper is selected.
+    if (decorationTheme == AppDecorationTheme.PINTEREST_PAPER && existingSpec != null && !existingSpec.isDark) {
+        content()
+        return
+    }
     val accent = IosTheme.tint
-    val colors = remember(accent) { darkIosColors(accent) }
+    val themedSpec = decorationTheme.paletteSpec(darkTheme = true, pureBlack = false, paperLightMode = false, fallbackAccent = accent)
+    val colors = remember(accent, themedSpec) { themedSpec?.toIosColors() ?: darkIosColors(accent) }
     val darkGlass = LocalDarkGlassEffectConfig.current
+    val materialScheme = remember(colors, themedSpec) {
+        val base = iosColorScheme(colors)
+        if (themedSpec != null) base.applyDecorationSpec(themedSpec, pureBlack = false) else base
+    }
     CompositionLocalProvider(
         LocalForcedDark provides true,
         LocalSampledChromeDark provides true,
         com.nexamusic.music.ui.component.LocalGlassEffectConfig provides
             (darkGlass ?: com.nexamusic.music.ui.component.LocalGlassEffectConfig.current),
     ) {
-        IosTheme(darkTheme = true, accent = accent) {
-            MaterialTheme(colorScheme = iosColorScheme(colors)) {
+        IosTheme(darkTheme = true, accent = accent, overrideColors = if (themedSpec != null) colors else null) {
+            MaterialTheme(colorScheme = materialScheme) {
                 // Icons and text that take their colour from the surrounding content colour
                 // (search bar glyphs, menu icons) follow the dark palette too.
                 CompositionLocalProvider(

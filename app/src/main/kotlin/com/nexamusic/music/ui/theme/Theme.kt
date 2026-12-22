@@ -70,21 +70,37 @@ fun NexaMusicTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     pureBlack: Boolean = false,
     themeColor: Color = DefaultThemeColor,
+    decorationTheme: AppDecorationTheme = AppDecorationTheme.DEFAULT,
+    paperLightMode: Boolean = true,
+    lowEndPerformance: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    // Keep iOS-style neutrals fixed; the user's theme color controls the accent only.
-    val iosColors = remember(darkTheme, themeColor) {
-        if (darkTheme) darkIosColors(themeColor) else lightIosColors(themeColor)
+    val decorationSpec = remember(decorationTheme, darkTheme, pureBlack, paperLightMode, themeColor) {
+        decorationTheme.paletteSpec(
+            darkTheme = darkTheme,
+            pureBlack = pureBlack,
+            paperLightMode = paperLightMode,
+            fallbackAccent = themeColor,
+        )
+    }
+    val effectiveDark = decorationSpec?.isDark ?: darkTheme
+    val effectiveAccent = decorationSpec?.accentColor ?: themeColor
+
+    // Keep iOS-style neutrals fixed when DEFAULT; override cleanly when a decoration theme is chosen.
+    val iosColors = remember(effectiveDark, effectiveAccent, decorationSpec) {
+        decorationSpec?.toIosColors() ?: if (effectiveDark) darkIosColors(effectiveAccent) else lightIosColors(effectiveAccent)
     }
     val baseColorScheme = remember(iosColors) { iosColorScheme(iosColors) }
 
     val (appTextColorInt) = rememberPreference(AppTextColorKey, defaultValue = 0)
 
-    val colorScheme = remember(baseColorScheme, pureBlack, darkTheme, themeColor, appTextColorInt) {
-        val withBlack = if (darkTheme && pureBlack) baseColorScheme.pureBlack(true) else baseColorScheme
-        // Keep text roles neutral; the theme accent is for interactive elements. Hero screens
-        // derive their tint from artwork, and the explicit text-color setting still wins.
-        if (appTextColorInt != 0) withBlack.flatText(Color(appTextColorInt)) else withBlack
+    val colorScheme = remember(baseColorScheme, pureBlack, effectiveDark, effectiveAccent, appTextColorInt, decorationSpec) {
+        val withDecoration = if (decorationSpec != null) {
+            baseColorScheme.applyDecorationSpec(decorationSpec, pureBlack)
+        } else {
+            if (effectiveDark && pureBlack) baseColorScheme.pureBlack(true) else baseColorScheme
+        }
+        if (appTextColorInt != 0) withDecoration.flatText(Color(appTextColorInt)) else withDecoration
     }
 
     val (selectedFont) = rememberPreference(SelectedFontKey, defaultValue = AppFont.PLUS_JAKARTA_SANS.value)
@@ -101,17 +117,21 @@ fun NexaMusicTheme(
     }
 
     androidx.compose.runtime.CompositionLocalProvider(
-        LocalAccentColor provides themeColor,
+        LocalAccentColor provides effectiveAccent,
+        LocalAppDecorationTheme provides decorationTheme,
+        LocalDecorationPaletteSpec provides decorationSpec,
+        LocalLowEndPerformanceMode provides lowEndPerformance,
         // Vibrator-backed: fires even with the system touch-vibration switch off.
         androidx.compose.ui.platform.LocalHapticFeedback provides rememberAppHaptics(),
         // The shared top bar sits outside screen themes, so expose the user's text override here.
         LocalAccentTextColor provides (
-            if (appTextColorInt != 0) Color(appTextColorInt) else accentTextColor(themeColor, darkTheme)
+            if (appTextColorInt != 0) Color(appTextColorInt) else accentTextColor(effectiveAccent, effectiveDark)
         ),
     ) {
         IosTheme(
-            darkTheme = darkTheme,
-            accent = themeColor,
+            darkTheme = effectiveDark,
+            accent = effectiveAccent,
+            overrideColors = if (decorationSpec != null) iosColors else null,
             typography = remember(appFont) { com.nexamusic.music.ui.ios.foundation.iosTypography(appFont) },
         ) {
             // Keeps unported screens on the app palette while they still use Material3.

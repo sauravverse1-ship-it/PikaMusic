@@ -87,13 +87,18 @@ fun SpotlightCard(
     collageUrls: List<String> = emptyList(),
 ) {
     val isCollage = collageUrls.size >= 2
-    val tints = rememberArtworkTint(collageUrls.firstOrNull() ?: thumbnailUrl)
-    // Well short of black: the card colour still has to read as the artwork colour
-    // where the reflection fades out over it.
-    val cardColor = remember(tints) {
-        lerp(tints.firstOrNull() ?: Color.Black, Color.Black, 0.48f)
+    val decorationSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current
+    val lowEnd = com.nexamusic.music.ui.theme.LocalLowEndPerformanceMode.current
+    val isPaperCard = decorationSpec?.usesPaperSurface == true
+    val tints = rememberArtworkTint(if (isPaperCard) null else collageUrls.firstOrNull() ?: thumbnailUrl)
+    val cardColor = remember(tints, decorationSpec, isPaperCard) {
+        if (isPaperCard && decorationSpec != null) {
+            decorationSpec.cardBackground
+        } else {
+            lerp(tints.firstOrNull() ?: Color.Black, Color.Black, 0.48f)
+        }
     }
-    val reflectionsSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !isCollage
+    val reflectionsSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !isCollage && !lowEnd && !isPaperCard
 
     val cardShape = rememberHomeCardShape()
     Box(
@@ -117,7 +122,7 @@ fun SpotlightCard(
             // (titles, faces). Wide art is shown whole instead, over a blurred copy of
             // itself so the square still reads as filled. Square album art is unchanged.
             var wideArt by remember(thumbnailUrl) { mutableStateOf(false) }
-            if (wideArt) {
+            if (wideArt && !lowEnd && !isPaperCard) {
                 BlurredBackdropImage(
                     model = thumbnailUrl,
                     screenBlurRadiusDp = ReflectionBlurRadius.value *
@@ -149,6 +154,17 @@ fun SpotlightCard(
             )
         }
 
+        if (isPaperCard && decorationSpec != null) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .padding(top = artworkSize)
+                    .height(1.dp)
+                    .background(decorationSpec.borderColor.copy(alpha = 0.7f)),
+            )
+        }
+
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
@@ -160,14 +176,14 @@ fun SpotlightCard(
                 text = title,
                 style = AppTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = if (isPaperCard && decorationSpec != null) decorationSpec.primaryText else Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = subtitle,
                 style = AppTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.68f),
+                color = if (isPaperCard && decorationSpec != null) decorationSpec.secondaryText else Color.White.copy(alpha = 0.68f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

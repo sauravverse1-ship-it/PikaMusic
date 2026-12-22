@@ -72,12 +72,13 @@ object IosTheme {
 fun IosTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     accent: Color = Color.Unspecified,
+    overrideColors: IosColors? = null,
     typography: IosTypography = iosTypography(),
     backdrop: Backdrop? = LocalIosBackdrop.current,
     content: @Composable () -> Unit,
 ) {
-    val colors = remember(darkTheme, accent) {
-        when {
+    val colors = remember(darkTheme, accent, overrideColors) {
+        overrideColors ?: when {
             darkTheme && accent != Color.Unspecified -> darkIosColors(accent)
             darkTheme -> darkIosColors()
             accent != Color.Unspecified -> lightIosColors(accent)

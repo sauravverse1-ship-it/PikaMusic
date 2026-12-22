@@ -18,6 +18,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -68,13 +69,18 @@ import com.composables.sfsymbols.monochrome.SFSunMinFill
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.nexamusic.music.LocalPlayerAwareWindowInsets
 import com.nexamusic.music.R
+import com.nexamusic.music.constants.AmbientDecorationsEnabledKey
+import com.nexamusic.music.constants.AppDecorationThemeKey
 import com.nexamusic.music.constants.AppFont
 import com.nexamusic.music.constants.DarkModeKey
 import com.nexamusic.music.constants.DynamicThemeKey
+import com.nexamusic.music.constants.PaperLightModeKey
 import com.nexamusic.music.constants.PureBlackKey
 import com.nexamusic.music.constants.SelectedFontKey
 import com.nexamusic.music.constants.SelectedThemeColorKey
@@ -83,13 +89,16 @@ import com.nexamusic.music.ui.ios.compat.Card
 import com.nexamusic.music.ui.ios.compat.Icon
 import com.nexamusic.music.ui.ios.compat.IconButton
 import com.nexamusic.music.ui.ios.compat.Surface
+import com.nexamusic.music.ui.ios.compat.Switch
 import com.nexamusic.music.ui.ios.compat.Text
 import com.nexamusic.music.ui.ios.compat.TextButton
 import com.nexamusic.music.ui.ios.compat.ripple
 import com.nexamusic.music.ui.component.ColorPickerDialog
+import com.nexamusic.music.ui.theme.AppDecorationTheme
 import com.nexamusic.music.ui.theme.AppleTokens
 import com.nexamusic.music.ui.theme.DefaultThemeColor
 import com.nexamusic.music.ui.theme.NexaMusicTheme
+import com.nexamusic.music.ui.theme.paletteSpec
 import com.nexamusic.music.ui.utils.bounceClick
 import com.nexamusic.music.ui.utils.combinedBounceClick
 import com.nexamusic.music.utils.rememberEnumPreference
@@ -110,6 +119,18 @@ fun ThemeScreen(
         DefaultThemeColor.toArgb()
     )
     val (_, onDynamicThemeChange) = rememberPreference(DynamicThemeKey, defaultValue = true)
+    val (decorationTheme, onDecorationThemeChange) = rememberEnumPreference(
+        AppDecorationThemeKey,
+        AppDecorationTheme.DEFAULT,
+    )
+    val (ambientDecorationsEnabled, onAmbientDecorationsChange) = rememberPreference(
+        AmbientDecorationsEnabledKey,
+        defaultValue = true,
+    )
+    val (paperLightMode, onPaperLightModeChange) = rememberPreference(
+        PaperLightModeKey,
+        defaultValue = true,
+    )
     val (selectedFontValue) = rememberPreference(SelectedFontKey, defaultValue = AppFont.PLUS_JAKARTA_SANS.value)
     val fontLabel = when (AppFont.fromValue(selectedFontValue)) {
         AppFont.SYSTEM -> stringResource(R.string.font_system)
@@ -136,6 +157,9 @@ fun ThemeScreen(
         onDarkModeChange(DarkMode.AUTO)
         onSelectedThemeColorChange(DefaultThemeColor.toArgb())
         onDynamicThemeChange(true)
+        onDecorationThemeChange(AppDecorationTheme.DEFAULT)
+        onAmbientDecorationsChange(true)
+        onPaperLightModeChange(true)
     }
 
     SettingsPage(
@@ -153,6 +177,12 @@ fun ThemeScreen(
                 onReset = onReset,
                 fontLabel = fontLabel,
                 onFontClick = onFontClick,
+                decorationTheme = decorationTheme,
+                onDecorationThemeChange = onDecorationThemeChange,
+                ambientDecorationsEnabled = ambientDecorationsEnabled,
+                onAmbientDecorationsChange = onAmbientDecorationsChange,
+                paperLightMode = paperLightMode,
+                onPaperLightModeChange = onPaperLightModeChange,
             )
         } else {
             PortraitThemeLayout(
@@ -164,6 +194,12 @@ fun ThemeScreen(
                 onReset = onReset,
                 fontLabel = fontLabel,
                 onFontClick = onFontClick,
+                decorationTheme = decorationTheme,
+                onDecorationThemeChange = onDecorationThemeChange,
+                ambientDecorationsEnabled = ambientDecorationsEnabled,
+                onAmbientDecorationsChange = onAmbientDecorationsChange,
+                paperLightMode = paperLightMode,
+                onPaperLightModeChange = onPaperLightModeChange,
             )
         }
     }
@@ -179,6 +215,12 @@ fun PortraitThemeLayout(
     onReset: () -> Unit,
     fontLabel: String,
     onFontClick: () -> Unit,
+    decorationTheme: AppDecorationTheme,
+    onDecorationThemeChange: (AppDecorationTheme) -> Unit,
+    ambientDecorationsEnabled: Boolean,
+    onAmbientDecorationsChange: (Boolean) -> Unit,
+    paperLightMode: Boolean,
+    onPaperLightModeChange: (Boolean) -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -195,7 +237,9 @@ fun PortraitThemeLayout(
             ThemeMockupPortrait(
                 darkMode = darkMode,
                 pureBlack = pureBlack,
-                themeColor = selectedThemeColor
+                themeColor = selectedThemeColor,
+                decorationTheme = decorationTheme,
+                paperLightMode = paperLightMode,
             )
         }
 
@@ -212,6 +256,21 @@ fun PortraitThemeLayout(
 
         Spacer(modifier = Modifier.height(16.dp))
 
+        DecorationThemeControls(
+            darkMode = darkMode,
+            pureBlack = pureBlack,
+            selectedThemeColor = selectedThemeColor,
+            decorationTheme = decorationTheme,
+            onDecorationThemeChange = onDecorationThemeChange,
+            ambientDecorationsEnabled = ambientDecorationsEnabled,
+            onAmbientDecorationsChange = onAmbientDecorationsChange,
+            paperLightMode = paperLightMode,
+            onPaperLightModeChange = onPaperLightModeChange,
+            modifier = Modifier.fillMaxWidth(0.9f),
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
         FontQuickLink(fontLabel = fontLabel, onClick = onFontClick)
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -220,6 +279,236 @@ fun PortraitThemeLayout(
 
 
         Spacer(modifier = Modifier.height(120.dp))
+    }
+}
+
+/** Selector for full-app seasonal and paper decoration themes alongside Liquid Glass. */
+@Composable
+private fun DecorationThemeControls(
+    darkMode: DarkMode,
+    pureBlack: Boolean,
+    selectedThemeColor: Color,
+    decorationTheme: AppDecorationTheme,
+    onDecorationThemeChange: (AppDecorationTheme) -> Unit,
+    ambientDecorationsEnabled: Boolean,
+    onAmbientDecorationsChange: (Boolean) -> Unit,
+    paperLightMode: Boolean,
+    onPaperLightModeChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val isSystemDark = isSystemInDarkTheme()
+    val useDark = when (darkMode) {
+        DarkMode.AUTO -> isSystemDark
+        DarkMode.ON -> true
+        DarkMode.OFF -> false
+    }
+
+    Surface(
+        modifier = modifier,
+        shape = AppTheme.shapes.large,
+        color = AppTheme.colorScheme.surfaceContainer,
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.app_decoration_themes),
+                        style = AppTheme.typography.titleMedium,
+                        color = AppTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = decorationTheme.subtitle,
+                        style = AppTheme.typography.bodySmall,
+                        color = AppTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(AppTheme.colorScheme.primary.copy(alpha = 0.14f))
+                        .border(1.dp, AppTheme.colorScheme.primary.copy(alpha = 0.35f), RoundedCornerShape(999.dp))
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        text = decorationTheme.badge,
+                        style = AppTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = AppTheme.colorScheme.primary,
+                    )
+                }
+            }
+
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(horizontal = 2.dp),
+            ) {
+                items(AppDecorationTheme.entries, key = { it.name }) { candidate ->
+                    val selected = candidate == decorationTheme
+                    val spec = remember(candidate, useDark, pureBlack, paperLightMode, selectedThemeColor) {
+                        candidate.paletteSpec(
+                            darkTheme = useDark,
+                            pureBlack = pureBlack,
+                            paperLightMode = paperLightMode,
+                            fallbackAccent = selectedThemeColor,
+                        )
+                    }
+                    val cardBg = spec?.background ?: AppTheme.colorScheme.surfaceContainerHigh
+                    val cardFg = spec?.primaryText ?: AppTheme.colorScheme.onSurface
+                    val cardSub = spec?.secondaryText ?: AppTheme.colorScheme.onSurfaceVariant
+                    val cardAccent = spec?.accentColor ?: selectedThemeColor
+                    val cardSurface = spec?.cardBackground ?: AppTheme.colorScheme.surfaceContainerHighest
+                    val cardBorder = if (selected) {
+                        cardAccent
+                    } else {
+                        spec?.borderColor ?: AppTheme.colorScheme.outlineVariant
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .width(138.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(cardBg)
+                            .border(
+                                width = if (selected) 2.dp else 1.dp,
+                                color = cardBorder,
+                                shape = RoundedCornerShape(16.dp),
+                            )
+                            .clickable { onDecorationThemeChange(candidate) }
+                            .padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(46.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(cardSurface)
+                                .border(
+                                    width = if (candidate == AppDecorationTheme.PINTEREST_PAPER) 1.dp else 0.75.dp,
+                                    color = (spec?.borderColor ?: cardAccent).copy(alpha = 0.7f),
+                                    shape = RoundedCornerShape(10.dp),
+                                )
+                                .padding(7.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(cardAccent.copy(alpha = if (candidate == AppDecorationTheme.PINTEREST_PAPER) 0.16f else 0.22f))
+                                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                                ) {
+                                    Text(
+                                        text = candidate.badge,
+                                        style = AppTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = cardAccent,
+                                    )
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Box(Modifier.size(8.dp).clip(CircleShape).background(cardAccent))
+                                    Box(
+                                        Modifier
+                                            .size(8.dp)
+                                            .clip(CircleShape)
+                                            .background(spec?.particleSecondary ?: cardFg.copy(alpha = 0.45f)),
+                                    )
+                                }
+                            }
+                        }
+
+                        Text(
+                            text = candidate.displayName,
+                            style = AppTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = cardFg,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = candidate.subtitle,
+                            style = AppTheme.typography.bodySmall,
+                            color = cardSub,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+
+            AnimatedVisibility(visible = decorationTheme != AppDecorationTheme.DEFAULT) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(AppTheme.colorScheme.surface)
+                        .clickable { onAmbientDecorationsChange(!ambientDecorationsEnabled) }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.ambient_decorations),
+                            style = AppTheme.typography.bodyMedium,
+                            color = AppTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(R.string.ambient_decorations_desc),
+                            style = AppTheme.typography.bodySmall,
+                            color = AppTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Switch(
+                        checked = ambientDecorationsEnabled,
+                        onCheckedChange = onAmbientDecorationsChange,
+                    )
+                }
+            }
+
+            AnimatedVisibility(visible = decorationTheme == AppDecorationTheme.PINTEREST_PAPER) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(AppTheme.colorScheme.surface)
+                        .clickable { onPaperLightModeChange(!paperLightMode) }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.paper_light_variant),
+                            style = AppTheme.typography.bodyMedium,
+                            color = AppTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(R.string.paper_light_variant_desc),
+                            style = AppTheme.typography.bodySmall,
+                            color = AppTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Switch(
+                        checked = paperLightMode,
+                        onCheckedChange = onPaperLightModeChange,
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -263,6 +552,12 @@ fun LandscapeThemeLayout(
     onReset: () -> Unit,
     fontLabel: String,
     onFontClick: () -> Unit,
+    decorationTheme: AppDecorationTheme,
+    onDecorationThemeChange: (AppDecorationTheme) -> Unit,
+    ambientDecorationsEnabled: Boolean,
+    onAmbientDecorationsChange: (Boolean) -> Unit,
+    paperLightMode: Boolean,
+    onPaperLightModeChange: (Boolean) -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -285,7 +580,9 @@ fun LandscapeThemeLayout(
                 ThemeMockup(
                     darkMode = darkMode,
                     pureBlack = pureBlack,
-                    themeColor = selectedThemeColor
+                    themeColor = selectedThemeColor,
+                    decorationTheme = decorationTheme,
+                    paperLightMode = paperLightMode,
                 )
             }
         }
@@ -302,6 +599,21 @@ fun LandscapeThemeLayout(
                 onReset = onReset,
                 selectedThemeColor = selectedThemeColor,
                 onSelectedThemeColorChange = onSelectedThemeColorChange,
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            DecorationThemeControls(
+                darkMode = darkMode,
+                pureBlack = pureBlack,
+                selectedThemeColor = selectedThemeColor,
+                decorationTheme = decorationTheme,
+                onDecorationThemeChange = onDecorationThemeChange,
+                ambientDecorationsEnabled = ambientDecorationsEnabled,
+                onAmbientDecorationsChange = onAmbientDecorationsChange,
+                paperLightMode = paperLightMode,
+                onPaperLightModeChange = onPaperLightModeChange,
+                modifier = Modifier.fillMaxWidth(),
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -567,7 +879,9 @@ fun ModeCircle(
 fun ThemeMockup(
     darkMode: DarkMode,
     pureBlack: Boolean,
-    themeColor: Color
+    themeColor: Color,
+    decorationTheme: AppDecorationTheme = AppDecorationTheme.DEFAULT,
+    paperLightMode: Boolean = true,
 ) {
     val isSystemDark = isSystemInDarkTheme()
     val useDark = when (darkMode) {
@@ -579,7 +893,9 @@ fun ThemeMockup(
     NexaMusicTheme(
         darkTheme = useDark,
         pureBlack = pureBlack,
-        themeColor = themeColor
+        themeColor = themeColor,
+        decorationTheme = decorationTheme,
+        paperLightMode = paperLightMode,
     ) {
         Card(
             modifier = Modifier
@@ -675,7 +991,9 @@ fun ThemeMockup(
 fun ThemeMockupPortrait(
     darkMode: DarkMode,
     pureBlack: Boolean,
-    themeColor: Color
+    themeColor: Color,
+    decorationTheme: AppDecorationTheme = AppDecorationTheme.DEFAULT,
+    paperLightMode: Boolean = true,
 ) {
     val isSystemDark = isSystemInDarkTheme()
     val useDark = when (darkMode) {
@@ -687,7 +1005,9 @@ fun ThemeMockupPortrait(
     NexaMusicTheme(
         darkTheme = useDark,
         pureBlack = pureBlack,
-        themeColor = themeColor
+        themeColor = themeColor,
+        decorationTheme = decorationTheme,
+        paperLightMode = paperLightMode,
     ) {
         Card(
             modifier = Modifier

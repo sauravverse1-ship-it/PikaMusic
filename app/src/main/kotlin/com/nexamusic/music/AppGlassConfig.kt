@@ -44,7 +44,12 @@ import com.nexamusic.music.ui.component.GlassEffectConfig
 import com.nexamusic.music.ui.component.GlassStyle
 import com.nexamusic.music.ui.component.glassContentColorFor
 import com.nexamusic.music.ui.ios.compat.AppTheme
+import com.nexamusic.music.ui.theme.AppDecorationTheme
+import com.nexamusic.music.ui.theme.DecorationPaletteSpec
 import com.nexamusic.music.ui.theme.GlassTintTokens
+import com.nexamusic.music.ui.theme.LocalAppDecorationTheme
+import com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec
+import com.nexamusic.music.ui.theme.LocalLowEndPerformanceMode
 import com.nexamusic.music.utils.rememberEnumPreference
 import com.nexamusic.music.utils.rememberPreference
 
@@ -59,6 +64,10 @@ class GlassConfigState(val config: GlassEffectConfig, val puckColorIsDefault: Bo
 )
 @Composable
 fun rememberGlassConfigState(artworkChromeDark: Boolean): GlassConfigState {
+    val lowEndPerformance = LocalLowEndPerformanceMode.current
+    val decorationTheme = LocalAppDecorationTheme.current
+    val decorationSpec: DecorationPaletteSpec? = LocalDecorationPaletteSpec.current
+    val isPaperMode = decorationTheme == AppDecorationTheme.PINTEREST_PAPER && decorationSpec != null
     val (liquidGlassGlobalEnabled) = rememberPreference(LiquidGlassGlobalEnabledKey, defaultValue = true)
     val (liquidGlassVibrancy) = rememberPreference(LiquidGlassVibrancyKey, defaultValue = 2.0f)
     val (liquidGlassBlurRadius) = rememberPreference(LiquidGlassBlurRadiusKey, defaultValue = 3f)
@@ -150,9 +159,9 @@ fun rememberGlassConfigState(artworkChromeDark: Boolean): GlassConfigState {
         liquidGlassSidePanelLensHeight, liquidGlassSidePanelLensAmount,
         liquidGlassSidePanelColorInt, liquidGlassSidePanelSurfaceOpacity, liquidGlassSidePanelTextColorInt,
         adaptiveGlassTextColor, adaptiveSidePanelTextColor, artworkChromeDark,
+        lowEndPerformance, decorationTheme, decorationSpec, isPaperMode,
     ) {
-        // The UI toggle seeds these settings once; sliders remain authoritative.
-        GlassEffectConfig(
+        val baseConfig = GlassEffectConfig(
             globalEnabled = liquidGlassGlobalEnabled,
             vibrancy = liquidGlassVibrancy,
             blurRadius = liquidGlassBlurRadius,
@@ -183,6 +192,46 @@ fun rememberGlassConfigState(artworkChromeDark: Boolean): GlassConfigState {
             sidePanelSurfaceOpacity = liquidGlassSidePanelSurfaceOpacity,
             sidePanelTextColor = if (liquidGlassSidePanelTextColorInt == 0) adaptiveSidePanelTextColor else Color(liquidGlassSidePanelTextColorInt),
         )
+        when {
+            isPaperMode && decorationSpec != null -> baseConfig.copy(
+                globalEnabled = !lowEndPerformance,
+                vibrancy = 1.0f,
+                blurRadius = 0f,
+                lensHeight = 0f,
+                lensAmount = 0f,
+                chromaticAberration = false,
+                depthEffect = false,
+                style = GlassStyle.TRANSPARENT,
+                surfaceTintColor = decorationSpec.cardBackground,
+                surfaceOpacity = 0.98f,
+                highlightColor = decorationSpec.borderColor,
+                highlightOpacity = 0.90f,
+                puckColor = decorationSpec.accentColor.copy(alpha = 0.16f),
+                puckOpacity = 0.92f,
+                textColor = decorationSpec.primaryText,
+                sidePanelBlurRadius = 0f,
+                sidePanelColor = decorationSpec.cardBackground,
+                sidePanelSurfaceOpacity = 0.98f,
+                sidePanelTextColor = decorationSpec.primaryText,
+            )
+            lowEndPerformance -> baseConfig.copy(
+                globalEnabled = false,
+                blurRadius = 0f,
+                lensHeight = 0f,
+                lensAmount = 0f,
+                chromaticAberration = false,
+                depthEffect = false,
+                style = GlassStyle.TRANSPARENT,
+                sidePanelBlurRadius = 0f,
+                sidePanelLensHeight = 0f,
+                sidePanelLensAmount = 0f,
+            )
+            decorationSpec != null -> baseConfig.copy(
+                surfaceTintColor = if (liquidGlassSurfaceTintColorInt == 0) decorationSpec.glassTintColor else resolvedGlassTint,
+                highlightColor = if (liquidGlassHighlightColorInt == 0) decorationSpec.glassHighlightColor else resolvedHighlightTint,
+            )
+            else -> baseConfig
+        }
     }
     return remember(glassEffectConfig, liquidGlassPuckColorInt) {
         GlassConfigState(glassEffectConfig, liquidGlassPuckColorInt == 0)
