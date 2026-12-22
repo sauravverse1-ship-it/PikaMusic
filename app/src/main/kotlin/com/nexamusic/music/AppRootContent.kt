@@ -182,10 +182,14 @@ import com.nexamusic.music.ui.screens.Screens
 import com.nexamusic.music.ui.screens.SettingDialoge
 import com.nexamusic.music.ui.screens.settings.DarkMode
 import com.nexamusic.music.ui.screens.settings.NavigationTab
+import com.nexamusic.music.ui.theme.AppDecorationOverlay
+import com.nexamusic.music.ui.theme.AppDecorationTheme
 import com.nexamusic.music.ui.theme.AppleTokens
+import com.nexamusic.music.ui.theme.DecorationPaletteSpec
 import com.nexamusic.music.ui.theme.NexaMusicTheme
 import com.nexamusic.music.ui.theme.ForcedDarkScope
 import com.nexamusic.music.ui.theme.DefaultThemeColor
+import com.nexamusic.music.ui.theme.paletteSpec
 import com.nexamusic.music.ui.utils.LocalSharedTransitionScope
 import com.nexamusic.music.ui.utils.ShowMediaInfo
 import com.nexamusic.music.ui.utils.appBarScrollBehavior
@@ -251,7 +255,7 @@ internal fun AppRootContent(
     val themeColor = Color(selectedThemeColorInt)
     val decorationTheme by rememberEnumPreference(
         com.nexamusic.music.constants.AppDecorationThemeKey,
-        defaultValue = com.nexamusic.music.ui.theme.AppDecorationTheme.DEFAULT,
+        defaultValue = AppDecorationTheme.DEFAULT,
     )
     val (ambientDecorationsEnabled) = rememberPreference(
         com.nexamusic.music.constants.AmbientDecorationsEnabledKey,
@@ -265,7 +269,7 @@ internal fun AppRootContent(
         com.nexamusic.music.constants.LowEndPerformanceModeKey,
         defaultValue = false,
     )
-    val resolvedDecorationSpec = remember(decorationTheme, useDarkTheme, pureBlack, paperLightMode, themeColor) {
+    val resolvedDecorationSpec: DecorationPaletteSpec? = remember(decorationTheme, useDarkTheme, pureBlack, paperLightMode, themeColor) {
         decorationTheme.paletteSpec(
             darkTheme = useDarkTheme,
             pureBlack = pureBlack,
