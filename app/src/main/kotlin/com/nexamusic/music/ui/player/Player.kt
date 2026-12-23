@@ -1011,13 +1011,14 @@ fun BottomSheetPlayer(
                                     // Blur the cached artwork instead of the full screen on every frame.
                                     BlurredBackdropImage(
                                         model = thumbnailUrl,
-                                        screenBlurRadiusDp = if (useDarkTheme) 150f else 100f,
+                                        screenBlurRadiusDp = if (useDarkTheme) 64f else 56f,
+                                        decodeSize = 96,
                                         modifier = Modifier.fillMaxSize(),
                                     )
                                     Box(
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .background(Color.Black.copy(alpha = 0.3f))
+                                            .background(Color.Black.copy(alpha = 0.18f))
                                     )
                                 }
                             }
@@ -1268,12 +1269,12 @@ fun BottomSheetPlayer(
                                     // Built once: heroFadeOutBrush() allocates a 26-stop gradient,
                                     // and drawWithContent re-runs every draw pass -- unremembered,
                                     // this rebuilt it every frame the hero redraws (drag, fades).
-                                    val heroFadeBrush = remember { com.nexamusic.music.ui.component.heroFadeOutBrush() }
+                                    val heroFadeBrush = remember { com.nexamusic.music.ui.component.heroFadeOutBrush(start = 0.56f, end = 1f) }
                                     val heroVideoFrame = remember { mutableIntStateOf(0) }
                                     if (!useAppleMusicPlayer) Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .fillMaxHeight(0.65f) // Occupies top 65%
+                                            .fillMaxHeight(0.60f) // Occupies top 60%, melting cleanly into blurred lower half
                                             .graphicsLayer {
                                                 alpha = clearArtworkAlpha
                                                 compositingStrategy = CompositingStrategy.Offscreen

@@ -13,10 +13,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.request.allowHardware
@@ -160,6 +165,10 @@ fun NowPlayingBackground(
     val blurModel = videoLook?.representative ?: artworkUrl
     val useArtworkBlur = blurModel != null && !lowEndMode && !thermalPaused
 
+    val vividFilter = remember {
+        ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(1.38f) })
+    }
+
     // Colours read in the draw phase: a track change redraws, never recomposes.
     Box(
         modifier.drawBehind {
@@ -170,10 +179,9 @@ fun NowPlayingBackground(
         }
     ) {
         if (useArtworkBlur) {
-            // Preserve the artwork's real colour pools behind the controls (e.g. warm highlights
-            // under the play button, deep edges on the sides) instead of flattening them into a
-            // solid dark gradient. BlurredBackdropImage bakes and caches a 64px bitmap once per
-            // track, so drawing it has zero per-frame blur overhead.
+            // Match reference Hero look: vivid, saturated artwork blur bleeding down from the
+            // middle behind the title, seek bar, and transport buttons so real colour pools glow
+            // behind the Play button instead of flattening into a dark gradient.
             Crossfade(
                 targetState = blurModel,
                 animationSpec = tween(transitionMillis),
@@ -181,13 +189,22 @@ fun NowPlayingBackground(
             ) { target ->
                 BlurredBackdropImage(
                     model = target,
-                    screenBlurRadiusDp = if (hero) 82f else 110f,
-                    decodeSize = 64,
-                    modifier = Modifier.fillMaxSize(),
+                    screenBlurRadiusDp = if (hero) 48f else 72f,
+                    decodeSize = 96,
+                    colorFilter = vividFilter,
+                    alignment = if (hero) Alignment.BottomCenter else Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            if (hero) {
+                                scaleX = 1.18f
+                                scaleY = 1.18f
+                            }
+                        },
                 )
             }
-            // Light translucent scrim keeps white transport controls legible while letting the
-            // blurred artwork bleed through clearly from top to bottom.
+            // Whisper-light neutral scrim preserves full blurred colour vibrancy while keeping
+            // white transport controls crisp and legible.
             Box(
                 Modifier
                     .fillMaxSize()
@@ -195,9 +212,9 @@ fun NowPlayingBackground(
                         drawRect(
                             Brush.verticalGradient(
                                 0.0f to Color.Transparent,
-                                0.42f to top.copy(alpha = if (hero) 0.14f else 0.22f),
-                                0.72f to bottom.copy(alpha = if (hero) 0.28f else 0.36f),
-                                1.0f to bottom.copy(alpha = if (hero) 0.42f else 0.50f),
+                                0.48f to Color.Black.copy(alpha = if (hero) 0.05f else 0.14f),
+                                0.78f to Color.Black.copy(alpha = if (hero) 0.16f else 0.24f),
+                                1.0f to Color.Black.copy(alpha = if (hero) 0.26f else 0.34f),
                             )
                         )
                     }

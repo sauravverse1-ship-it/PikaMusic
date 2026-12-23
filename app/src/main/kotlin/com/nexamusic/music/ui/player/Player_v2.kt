@@ -93,8 +93,15 @@ import com.nexamusic.music.ui.component.backdrop.backdrops.rememberLayerBackdrop
 import com.nexamusic.music.ui.component.backdrop.backdrops.layerBackdrop
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.nexamusic.music.ui.component.heroFootLiveBlur
+import com.nexamusic.music.constants.SliderStyle
+import com.nexamusic.music.constants.SliderStyleKey
 import com.nexamusic.music.ui.component.HookPlaySummaryPill
+import com.nexamusic.music.ui.component.HookWindowRailOverlay
 import com.nexamusic.music.ui.component.PlayerSliderTrack
+import com.nexamusic.music.ui.component.ScrollingWaveformSeekBar
+import com.nexamusic.music.ui.component.ThemedPlayerSlider
+import com.nexamusic.music.ui.component.WavySlider
+import com.nexamusic.music.ui.component.rememberPlaybackFraction
 import com.nexamusic.music.ui.theme.PlayerSliderColors
 import com.nexamusic.music.utils.rememberEnumPreference
 import com.nexamusic.music.extensions.togglePlayPause
@@ -982,7 +989,7 @@ private fun PlayerV2Content(
                                 val heroFadeBrush = remember(isWidePlayerLayout) {
                                     if (isWidePlayerLayout) androidx.compose.ui.graphics.Brush.horizontalGradient(
                                         colorStops = com.nexamusic.music.ui.component.heroFadeOutStops(0.6f, 1f).toTypedArray(),
-                                    ) else com.nexamusic.music.ui.component.heroFadeOutBrush()
+                                    ) else com.nexamusic.music.ui.component.heroFadeOutBrush(start = 0.56f, end = 1f)
                                 }
                                 Box(
                                     modifier = if (isHeroLook) {
@@ -1957,6 +1964,7 @@ private fun V2SeekSection(
     playerConnection: PlayerConnection,
     onOpenQualitySettings: () -> Unit,
 ) {
+    val sliderStyle by rememberEnumPreference(SliderStyleKey, SliderStyle.SLIM)
     val trackInteractionSource = remember { MutableInteractionSource() }
     val isTrackDragged by trackInteractionSource.collectIsDraggedAsState()
     val isTrackPressed by trackInteractionSource.collectIsPressedAsState()
@@ -1966,6 +1974,11 @@ private fun V2SeekSection(
         label = "trackScale",
     )
     val duration = durationProvider().coerceAtLeast(0)
+    val isPlayingForWave by playerConnection.isPlaying.collectAsStateWithLifecycle()
+    val sliderColors = PlayerSliderColors.getSliderColors(
+        activeColor = activeColor,
+        inactiveAlpha = if (additiveChrome) 0.12f else 0.3f,
+    )
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
@@ -1976,31 +1989,112 @@ private fun V2SeekSection(
             textColor = timeColor,
         )
     }
-    // Keep a 23dp visual slot while the Slider retains its 48dp touch target.
-    Box(Modifier.fillMaxWidth().height(23.dp), contentAlignment = Alignment.Center) {
-    Slider(
-        value = positionProvider().coerceIn(0, duration.coerceAtLeast(1)).toFloat(),
-        valueRange = 0f..duration.coerceAtLeast(1).toFloat(),
-        onValueChange = { if (enabled) onScrub(it.toLong()) },
-        onValueChangeFinished = { if (enabled) onScrubEnd() },
-        enabled = enabled && duration > 0,
-        interactionSource = trackInteractionSource,
-        thumb = { Spacer(modifier = Modifier.size(0.dp)) },
-        track = { sliderState ->
-            PlayerSliderTrack(
-                sliderState = sliderState,
-                trackHeight = trackHeight,
-                colors = PlayerSliderColors.getSliderColors(
-                    activeColor = activeColor,
-                    inactiveAlpha = if (additiveChrome) 0.05f else 0.3f,
-                ),
-                modifier = Modifier.flamingoChrome(additiveChrome).graphicsLayer {
-                    if (additiveChrome) alpha = 0.45f
+    // Keep a compact visual slot while the interactive slider retains its touch target.
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(if (sliderStyle == SliderStyle.WAVEFORM) 40.dp else 28.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        when (sliderStyle) {
+            SliderStyle.SLIM -> Slider(
+                value = positionProvider().coerceIn(0, duration.coerceAtLeast(1)).toFloat(),
+                valueRange = 0f..duration.coerceAtLeast(1).toFloat(),
+                onValueChange = { if (enabled) onScrub(it.toLong()) },
+                onValueChangeFinished = { if (enabled) onScrubEnd() },
+                enabled = enabled && duration > 0,
+                interactionSource = trackInteractionSource,
+                thumb = { Spacer(modifier = Modifier.size(0.dp)) },
+                track = { sliderState ->
+                    PlayerSliderTrack(
+                        sliderState = sliderState,
+                        trackHeight = trackHeight,
+                        colors = PlayerSliderColors.getSliderColors(
+                            activeColor = activeColor,
+                            inactiveAlpha = if (additiveChrome) 0.05f else 0.3f,
+                        ),
+                        modifier = Modifier.flamingoChrome(additiveChrome).graphicsLayer {
+                            if (additiveChrome) alpha = 0.45f
+                        },
+                    )
                 },
+                modifier = Modifier.fillMaxWidth().requiredHeight(48.dp),
             )
-        },
-        modifier = Modifier.fillMaxWidth().requiredHeight(48.dp),
-    )
+
+            SliderStyle.DEFAULT -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                HookWindowRailOverlay(
+                    color = activeColor.copy(alpha = 0.85f),
+                    horizontalInset = 10.dp,
+                    modifier = Modifier.flamingoChrome(additiveChrome).graphicsLayer {
+                        if (additiveChrome) alpha = 0.45f
+                    },
+                )
+                Slider(
+                    value = positionProvider().coerceIn(0, duration.coerceAtLeast(1)).toFloat(),
+                    valueRange = 0f..duration.coerceAtLeast(1).toFloat(),
+                    onValueChange = { if (enabled) onScrub(it.toLong()) },
+                    onValueChangeFinished = { if (enabled) onScrubEnd() },
+                    enabled = enabled && duration > 0,
+                    interactionSource = trackInteractionSource,
+                    colors = sliderColors,
+                    modifier = Modifier.fillMaxWidth().requiredHeight(48.dp),
+                )
+            }
+
+            SliderStyle.WAVY -> WavySlider(
+                value = positionProvider().coerceIn(0, duration.coerceAtLeast(1)).toFloat(),
+                valueRange = 0f..duration.coerceAtLeast(1).toFloat(),
+                enabled = enabled && duration > 0,
+                onValueChange = { if (enabled) onScrub(it.toLong()) },
+                onValueChangeFinished = { if (enabled) onScrubEnd() },
+                colors = sliderColors,
+                isPlaying = isPlayingForWave,
+                modifier = Modifier.fillMaxWidth().flamingoChrome(additiveChrome),
+            )
+
+            SliderStyle.WAVEFORM -> {
+                val waveFraction = rememberPlaybackFraction(playerConnection.player, isPlayingForWave)
+                val seedId = playerConnection.mediaMetadata.collectAsStateWithLifecycle().value?.id
+                ScrollingWaveformSeekBar(
+                    progress = {
+                        if (isTrackDragged || isTrackPressed) {
+                            if (duration > 0L) positionProvider().toFloat() / duration else 0f
+                        } else {
+                            waveFraction.value
+                        }
+                    },
+                    onSeek = { f ->
+                        if (enabled && duration > 0L) {
+                            onScrub((f * duration).toLong())
+                            onScrubEnd()
+                        }
+                    },
+                    playedColor = sliderColors.activeTrackColor,
+                    trackColor = sliderColors.inactiveTrackColor,
+                    seed = seedId.hashCode(),
+                    totalBars = 160,
+                    visibleBars = 44,
+                    modifier = Modifier.fillMaxWidth().height(40.dp).flamingoChrome(additiveChrome),
+                )
+            }
+
+            SliderStyle.REZERO_CLOCK,
+            SliderStyle.SLAYER_BLADE,
+            SliderStyle.LIQUID_GLASS,
+            SliderStyle.NEO_PAPER,
+            SliderStyle.NEON_PULSE,
+            SliderStyle.VINYL_NEEDLE -> ThemedPlayerSlider(
+                style = sliderStyle,
+                value = positionProvider().coerceIn(0, duration.coerceAtLeast(1)).toFloat(),
+                valueRange = 0f..duration.coerceAtLeast(1).toFloat(),
+                onValueChange = { if (enabled) onScrub(it.toLong()) },
+                onValueChangeFinished = { if (enabled) onScrubEnd() },
+                enabled = enabled && duration > 0,
+                activeColor = sliderColors.activeTrackColor,
+                inactiveColor = sliderColors.inactiveTrackColor,
+                modifier = Modifier.fillMaxWidth().requiredHeight(48.dp),
+            )
+        }
     }
     // Keep the quality badge centered between elapsed and remaining time.
     val ink = timeColor

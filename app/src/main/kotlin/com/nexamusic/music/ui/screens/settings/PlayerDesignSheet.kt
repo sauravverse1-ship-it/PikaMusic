@@ -258,8 +258,8 @@ fun ColumnScope.PlayerDesignSheetContent(onMoreOptions: () -> Unit) {
                         }
                     }
                 }
-                // Both Apple Music designs draw Apple's own progress bar, so the styles only apply to the classic ones.
-                if (classic) OptionSection("Seek bar") {
+                // Allow choosing seek bar style across all player designs.
+                OptionSection("Seek bar") {
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         contentPadding = PaddingValues(14.dp),

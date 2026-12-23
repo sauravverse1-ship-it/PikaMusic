@@ -106,6 +106,7 @@ fun AudioPipelineScreen(navController: NavController) {
         (context.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isPowerSaveMode == true
     }
     val outputRoute = remember(context) { resolveActiveOutputRoute(context) }
+    val dacCaps = remember(context) { resolveOutputCapabilities(context) }
     val (isExact, verdictText) = remember(bitPerfect, effectStyle, spatialAudio, vocalSuppression) {
         computeBitExactVerdict(bitPerfect, effectStyle, spatialAudio, vocalSuppression)
     }
@@ -168,7 +169,7 @@ fun AudioPipelineScreen(navController: NavController) {
             PipelineCard(
                 stage = "03 · OUTPUT",
                 title = outputRoute,
-                detail = "Active Android audio output route (Media3 AudioSink)",
+                detail = dacCaps,
                 badgeColor = Color(0xFF70C98B),
                 paperSpec = paperSpec,
                 shape = cardShape,
@@ -282,4 +283,33 @@ private fun resolveActiveOutputRoute(context: Context): String {
             "System Audio Output"
         }
     }
+}
+
+private fun resolveOutputCapabilities(context: Context): String {
+    val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        ?: return "Active Android audio output route (Media3 AudioSink)"
+    val devices = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+    val preferred = devices.firstOrNull {
+        it.type == AudioDeviceInfo.TYPE_USB_DEVICE ||
+            it.type == AudioDeviceInfo.TYPE_USB_HEADSET ||
+            it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && it.type == AudioDeviceInfo.TYPE_BLE_HEADSET) ||
+            it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+            it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET
+    } ?: devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+        ?: return "Active Android audio output route (Media3 AudioSink)"
+
+    val maxRate = preferred.sampleRates.maxOrNull()
+    val rateLabel = if (maxRate != null && maxRate > 0) "${maxRate / 1000.0}".removeSuffix(".0") + " kHz" else null
+    val hiRes = maxRate != null && maxRate > 48_000
+    val losslessReady = preferred.type == AudioDeviceInfo.TYPE_USB_DEVICE ||
+        preferred.type == AudioDeviceInfo.TYPE_USB_HEADSET ||
+        preferred.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+        preferred.type == AudioDeviceInfo.TYPE_WIRED_HEADSET
+    val parts = buildList {
+        add(if (losslessReady) "Lossless-capable output" else "Wireless / speaker output")
+        if (rateLabel != null) add("Max $rateLabel")
+        if (hiRes) add("Hi-Res ready")
+    }
+    return parts.joinToString(" · ")
 }

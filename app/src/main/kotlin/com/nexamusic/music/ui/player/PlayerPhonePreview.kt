@@ -247,7 +247,7 @@ private fun PlayerScreen(
             }
             TitleRow(track, content, v2)
             Spacer(Modifier.height(18.dp))
-            if (appleChrome) AppleSeekBar(track, positionMs, content)
+            if (appleChrome && spec.sliderStyle == SliderStyle.SLIM) AppleSeekBar(track, positionMs, content)
             else SeekBar(spec.sliderStyle, track, positionMs, isPlaying, content)
             Spacer(Modifier.height(6.dp))
             Times(track, positionMs, content)
