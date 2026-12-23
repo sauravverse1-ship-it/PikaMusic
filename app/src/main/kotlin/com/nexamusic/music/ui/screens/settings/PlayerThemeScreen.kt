@@ -414,22 +414,74 @@ fun PlayerThemeScreen(
         }
 
         SectionTitle(stringResource(R.string.slider_style))
-        PresetRow {
-            SliderStyle.entries.forEach { style ->
-                PresetCard(
-                    label = sliderLabel(style),
-                    selected = sliderStyle == style,
-                    onClick = { onSliderStyleChange(style) },
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            SliderStyle.entries.chunked(2).forEach { pair ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    PlayerPreview(
-                        artworkStyle = artworkStyle,
-                        background = background,
-                        sliderStyle = style,
-                        artworkUrl = artworkUrl,
-                        staticColor = Color(staticColorInt),
-                        gradientStops = gradientStops,
-                        gradientAngle = gradientAngle,
-                    )
+                    pair.forEach { style ->
+                        val isSelected = sliderStyle == style
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(
+                                    if (isSelected) AppTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                                    else Color(0xFF16161B)
+                                )
+                                .border(
+                                    width = if (isSelected) 2.dp else 1.dp,
+                                    color = if (isSelected) AppTheme.colorScheme.primary else Color.White.copy(alpha = 0.10f),
+                                    shape = RoundedCornerShape(16.dp),
+                                )
+                                .clickable { onSliderStyleChange(style) }
+                                .padding(horizontal = 14.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text = sliderLabel(style),
+                                    style = AppTheme.typography.labelLarge,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                    color = if (isSelected) AppTheme.colorScheme.primary else Color.White,
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f).padding(end = 6.dp),
+                                )
+                                if (isSelected) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(8.dp)
+                                            .clip(CircleShape)
+                                            .background(AppTheme.colorScheme.primary),
+                                    )
+                                }
+                            }
+                            Box(
+                                modifier = Modifier.fillMaxWidth().height(22.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                SeekBarPreview(
+                                    style = style,
+                                    color = if (isSelected) AppTheme.colorScheme.primary else Color.White,
+                                    progress = 0.56f,
+                                )
+                            }
+                        }
+                    }
+                    repeat(2 - pair.size) {
+                        Spacer(Modifier.weight(1f))
+                    }
                 }
             }
         }

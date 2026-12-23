@@ -16,12 +16,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,13 +33,20 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import com.nexamusic.music.constants.AppDecorationThemeKey
+import com.nexamusic.music.ui.theme.AppDecorationTheme
+import com.nexamusic.music.utils.rememberEnumPreference
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -50,6 +60,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -84,16 +95,9 @@ import com.nexamusic.music.constants.LowEndPerformanceModeKey
 import com.nexamusic.music.utils.rememberPreference
 import com.nexamusic.music.ui.ios.compat.Icon
 import com.nexamusic.music.ui.ios.compat.Switch
-import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.background
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
+import com.nexamusic.music.constants.SliderStyle
 import com.nexamusic.music.viewmodels.HomeViewModel
 
 /** Root rows that open a page directly rather than a category. */
@@ -146,18 +150,22 @@ fun SettingsScreen(
                 item("profile") {
                     ProfileCard(accountName, accountImageUrl) { navController.navigate("settings/account") }
                 }
-                if (query.isBlank()) item("localOnly") {
-                    Spacer(Modifier.height(20.dp))
-                    LocalOnlyRow()
+                if (query.isBlank()) item("quickStudio") {
+                    Spacer(Modifier.height(16.dp))
+                    QuickStudioGrid(onAction = onAction)
                 }
-                if (query.isBlank()) item("lowEndPerformance") {
+                if (query.isBlank()) item("quickChips") {
                     Spacer(Modifier.height(12.dp))
-                    LowEndPerformanceRow()
+                    QuickJumpChips(onAction = onAction)
+                }
+                if (query.isBlank()) item("quickToggles") {
+                    Spacer(Modifier.height(14.dp))
+                    CompactQuickTogglesRow()
                 }
                 if (query.isBlank()) {
                     rootGroups.forEachIndexed { i, links ->
                         item("group$i") {
-                            Spacer(Modifier.height(if (i == 0) 20.dp else 28.dp))
+                            Spacer(Modifier.height(if (i == 0) 20.dp else 24.dp))
                             SettingsLinkCard(
                                 title = listOf(null, "EXPERIENCE", "YOUR MUSIC", "PRIVACY & DATA", "ABOUT").getOrNull(i),
                                 links = links,
@@ -271,6 +279,278 @@ private fun SearchResults(entries: List<SearchEntry>, query: String, onAction: (
         links = hits.map { it.link.copy(subtitle = it.category + (it.link.subtitle?.let { s -> " · $s" } ?: "")) },
         onAction = onAction,
     )
+}
+
+/** 2x2 quick-access studio bento grid for the most-used Pika Music features. */
+@Composable
+private fun QuickStudioGrid(onAction: (SettingsAction) -> Unit) {
+    val activeTheme by rememberEnumPreference(AppDecorationThemeKey, AppDecorationTheme.CHRISTMAS)
+    val colors = IosTheme.colors
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            QuickStudioCard(
+                title = "Themes",
+                subtitle = activeTheme.displayName,
+                icon = R.drawable.palette,
+                tint = colors.systemPurple,
+                modifier = Modifier.weight(1f),
+                onClick = { onAction(SettingsAction.Route("settings/appearance/theme")) },
+            )
+            QuickStudioCard(
+                title = "App Icons",
+                subtitle = "20 3D styles",
+                icon = R.drawable.nexamusic_logo,
+                tint = colors.systemRed,
+                tintIcon = false,
+                modifier = Modifier.weight(1f),
+                onClick = { onAction(SettingsAction.Route("settings/appearance/appicon")) },
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            QuickStudioCard(
+                title = "Player & Bars",
+                subtitle = "${SliderStyle.entries.size} seekbars",
+                icon = R.drawable.play,
+                tint = colors.systemPink,
+                modifier = Modifier.weight(1f),
+                onClick = { onAction(SettingsAction.PlayerDesign) },
+            )
+            QuickStudioCard(
+                title = "Audio & EQ",
+                subtitle = "DSP · Pipeline",
+                icon = R.drawable.equalizer,
+                tint = colors.systemGreen,
+                modifier = Modifier.weight(1f),
+                onClick = { onAction(SettingsAction.Route("settings/equalizer")) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun QuickStudioCard(
+    title: String,
+    subtitle: String,
+    icon: Int,
+    tint: Color,
+    modifier: Modifier = Modifier,
+    tintIcon: Boolean = true,
+    onClick: () -> Unit,
+) {
+    val paperSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current?.takeIf { it.usesPaperSurface }
+    val cardShape = ContinuousRoundedRectangle(if (paperSpec != null) 14.dp else 18.dp)
+    val tileShape = ContinuousRoundedRectangle(if (paperSpec != null) 9.dp else 11.dp)
+    Row(
+        modifier = modifier
+            .then(
+                if (paperSpec != null) {
+                    Modifier.paperCardChrome(paperSpec, cardShape, cornerRadiusDp = 14.dp)
+                } else {
+                    Modifier
+                        .clip(cardShape)
+                        .background(IosTheme.colors.secondarySystemGroupedBackground)
+                }
+            )
+            .iosRowPress(onClick = onClick)
+            .padding(horizontal = 13.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .then(
+                    if (paperSpec != null) {
+                        Modifier.paperStampTile(paperSpec, title, tileShape)
+                    } else {
+                        Modifier
+                            .clip(tileShape)
+                            .background(tint.copy(alpha = 0.16f))
+                    }
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                tint = if (tintIcon) tint else Color.Unspecified,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                style = IosTheme.typography.subheadline,
+                fontWeight = FontWeight.SemiBold,
+                color = IosTheme.colors.label,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                subtitle,
+                style = IosTheme.typography.caption2,
+                color = IosTheme.colors.secondaryLabel,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+private data class QuickChipItem(val label: String, val icon: Int, val action: SettingsAction)
+
+@Composable
+private fun QuickJumpChips(onAction: (SettingsAction) -> Unit) {
+    val chips = remember {
+        listOf(
+            QuickChipItem("Lyrics Style", R.drawable.lyrics, SettingsAction.LyricsStyle),
+            QuickChipItem("Presets", R.drawable.palette, SettingsAction.Route("settings/appearance/presets")),
+            QuickChipItem("Pipeline", R.drawable.info, SettingsAction.Route("settings/audio_pipeline")),
+            QuickChipItem("DJ Console", R.drawable.equalizer, SettingsAction.Route("dj_console")),
+            QuickChipItem("Automix", R.drawable.shuffle, SettingsAction.Route("settings/song_transitions")),
+            QuickChipItem("Canvas", R.drawable.canvas_art, SettingsAction.Route("settings/appearance/canvas")),
+            QuickChipItem("Backup", R.drawable.restore, SettingsAction.Route("settings/backup_restore")),
+        )
+    }
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(horizontal = 2.dp),
+    ) {
+        items(chips, key = { it.label }) { chip ->
+            val paperSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current?.takeIf { it.usesPaperSurface }
+            val shape = if (paperSpec != null) ContinuousRoundedRectangle(10.dp) else CircleShape
+            Row(
+                modifier = Modifier
+                    .then(
+                        if (paperSpec != null) {
+                            Modifier.paperCardChrome(paperSpec, shape, cornerRadiusDp = 10.dp)
+                        } else {
+                            Modifier
+                                .clip(shape)
+                                .background(IosTheme.colors.secondarySystemGroupedBackground)
+                        }
+                    )
+                    .clickable { onAction(chip.action) }
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    painter = painterResource(chip.icon),
+                    contentDescription = null,
+                    tint = IosTheme.tint,
+                    modifier = Modifier.size(14.dp),
+                )
+                Text(
+                    chip.label,
+                    style = IosTheme.typography.footnote,
+                    fontWeight = FontWeight.Medium,
+                    color = IosTheme.colors.label,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/** Side-by-side compact control tiles for Local-only and Low-end performance mode. */
+@Composable
+private fun CompactQuickTogglesRow() {
+    val (localOnly, setLocalOnly) = rememberPreference(LocalOnlyModeKey, defaultValue = false)
+    val (lowEnd, setLowEnd) = rememberPreference(LowEndPerformanceModeKey, defaultValue = false)
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+        CompactToggleCard(
+            title = "Local only",
+            subtitle = "Offline library only",
+            checked = localOnly,
+            icon = R.drawable.music_note,
+            onToggle = { setLocalOnly(!localOnly) },
+            modifier = Modifier.weight(1f),
+        )
+        CompactToggleCard(
+            title = "Low-end mode",
+            subtitle = "Reduce blur & FX",
+            checked = lowEnd,
+            icon = R.drawable.speed,
+            onToggle = { setLowEnd(!lowEnd) },
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun CompactToggleCard(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    icon: Int,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val paperSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current?.takeIf { it.usesPaperSurface }
+    val shape = ContinuousRoundedRectangle(if (paperSpec != null) 14.dp else 18.dp)
+    val tileShape = ContinuousRoundedRectangle(if (paperSpec != null) 9.dp else 11.dp)
+    Column(
+        modifier = modifier
+            .then(
+                if (paperSpec != null) {
+                    Modifier.paperCardChrome(paperSpec, shape, cornerRadiusDp = 14.dp)
+                } else {
+                    Modifier
+                        .clip(shape)
+                        .background(IosTheme.colors.secondarySystemGroupedBackground)
+                }
+            )
+            .clickable(onClick = onToggle)
+            .padding(horizontal = 13.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .then(
+                        if (paperSpec != null) {
+                            Modifier.paperStampTile(paperSpec, title, tileShape)
+                        } else {
+                            Modifier
+                                .clip(tileShape)
+                                .background((if (checked) IosTheme.tint else IosTheme.colors.secondaryLabel).copy(alpha = 0.14f))
+                        }
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(icon),
+                    contentDescription = null,
+                    tint = if (checked) IosTheme.tint else IosTheme.colors.secondaryLabel,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            Switch(checked = checked, onCheckedChange = { onToggle() })
+        }
+        Column {
+            Text(
+                text = title,
+                style = IosTheme.typography.subheadline,
+                fontWeight = FontWeight.SemiBold,
+                color = IosTheme.colors.label,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                style = IosTheme.typography.caption2,
+                color = IosTheme.colors.secondaryLabel,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
 }
 
 /** Local only mode: a root-level switch, so it is one tap from the top of Settings. */

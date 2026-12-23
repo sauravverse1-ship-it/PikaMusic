@@ -75,9 +75,10 @@ data class SettingsHub(
     val icon: Int,
     val tint: IosColors.() -> Color,
     val groups: List<SettingsLinkGroup>,
+    val subtitle: String? = null,
 ) {
     val route get() = "settings/hub/$id"
-    fun asLink() = SettingsLink(title, icon, tint, SettingsAction.Route(route))
+    fun asLink() = SettingsLink(title, icon, tint, SettingsAction.Route(route), subtitle = subtitle)
 }
 
 private fun route(r: String) = SettingsAction.Route(r)
@@ -118,6 +119,7 @@ object SettingsHubs {
                 ),
             ),
         ),
+        subtitle = "Design, seekbars, Canvas & lyrics",
     )
 
     val playback = SettingsHub(
@@ -157,6 +159,7 @@ object SettingsHubs {
                 ),
             ),
         ),
+        subtitle = "EQ, Automix, Audio Pipeline & DJ",
     )
 
     val appearance = SettingsHub(
@@ -189,6 +192,7 @@ object SettingsHubs {
                 ),
             ),
         ),
+        subtitle = "Themes, 20 icons, presets & glass",
     )
 
     val library = SettingsHub(
@@ -216,6 +220,7 @@ object SettingsHubs {
                 listOf(SettingsLink("Modules", R.drawable.link, { systemBlue }, route("settings/modules"), "Music sources and add-ons", "plugins extensions")),
             ),
         ),
+        subtitle = "Local files, modules & filters",
     )
 
     val accounts = SettingsHub(
@@ -238,6 +243,7 @@ object SettingsHubs {
                 ),
             ),
         ),
+        subtitle = "YouTube, Spotify, Discord & proxy",
     )
 
     val privacy = SettingsHub(
@@ -252,6 +258,7 @@ object SettingsHubs {
                 ),
             ),
         ),
+        subtitle = "History, storage & backups",
     )
 
     val help = SettingsHub(
@@ -267,6 +274,7 @@ object SettingsHubs {
                 ),
             ),
         ),
+        subtitle = "Logs, changelog & about",
     )
 
     val all = listOf(player, playback, appearance, library, accounts, privacy, help)
