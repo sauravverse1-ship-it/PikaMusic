@@ -30,6 +30,9 @@
     </a>
   </p>
   <p>
+    <sub><b>Enjoying Pika Music?</b> Every tip helps keep this repo free, ad-free &amp; open-source — and fuels regular updates, new themes, bug fixes, and faster app builds.</sub>
+  </p>
+  <p>
     <sub>Built with <b>Kotlin</b> • <b>Jetpack Compose</b> • <b>Media3</b> • <b>Material 3</b> • <b>Cupertino Liquid Glass (<code>hig/</code>)</b> • <b>Android 8.0+ (API 26+)</b></sub>
   </p>
 </div>
@@ -249,6 +252,9 @@ Support ongoing development directly via UPI: **`Sauravverse@fam`** — [Pay via
     <img src="assets/upi-qr.jpg" width="280" alt="Scan to pay Sauravverse@fam with any UPI app">
   </a>
 </p>
+
+> **Help keep Pika Music alive & accessible ❤️**
+> Pika Music is completely **free, ad-free, and open-source** — built and maintained by one developer in their spare time. If this app saves you money or makes your music sound better, consider chipping in via UPI. Even a small contribution helps cover maintenance, bug fixes, new themes, and continued releases so the repo stays open and accessible to everyone.
 
 ---
 
