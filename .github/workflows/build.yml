@@ -134,49 +134,22 @@ jobs:
           TITLE="Pika Music ${TAG}"
           APK_FILE="pikamusic-${VERSION_NAME}.apk"
           OI_APK="pikamusic-${VERSION_NAME}-origin-island.apk"
+          PREV_TAG=$(git tag --sort=-creatordate | grep -v "^${TAG}$" | head -n 1 || true)
+          if [ -n "$PREV_TAG" ]; then
+            COMMIT_LOG=$(git log --no-merges --pretty=format:"- %s (\`%h\`)" "${PREV_TAG}..HEAD" | head -n 25)
+          else
+            COMMIT_LOG=$(git log --no-merges -n 15 --pretty=format:"- %s (\`%h\`)")
+          fi
           cat > /tmp/pikamusic_notes.md <<EOF
-          ## 🎧 Pika Music ${TAG} — Unified DJ Remix Edition 🎉
+          ## 🎧 Pika Music ${TAG}
 
           ### 📦 Downloads (Single Release — Choose Your Package)
           - **Standard APK:** \`${APK_FILE}\` — Package \`com.pikamusic.app\`
           - **Origin Island Version APK:** \`${OI_APK}\` — Package \`com.tencent.qqmusic\` (keeps existing installs & **OriginOS Island** live-activity support)
-          - 🔄 **Package-Aware In-App Updater:** Updating from inside Settings automatically downloads the exact APK matching your installed package name!
+          - 🔄 **Package-Aware In-App Updater:** Automatically downloads the APK matching your installed package name.
 
-          **All PikaDJ Pro Remix features are now built directly into Pika Music**, with **DJ Remix Mode OFF by default** so new installs start as pure Pika Music — toggle it ON anytime from Home, Now Playing, or Settings!
-
-          ### 🎛️ Pro Dual-Deck DJ Remix Console
-          - 💿 **Dual Independent Decks (Deck A & Deck B)** — Load tracks from Queue, Search, or Up Next with live waveform & beat-phase alignment bars
-          - 🎚️ **Vinyl Jog Wheel & Scratch / Backspin** — Smooth nudging, pitch bend, Slip Mode & BPM sync
-          - 🔁 **Loops, Beat Roll & 8 Hot Cues** — \`1/2..8\` beat loops, momentary \`1/8..1B\` stutter/roll pads & 8 hot cue slots per track
-          - 🎤 **Real-Time Stems & 3-Band EQ Kills** — Vocal/instrumental suppression, LOW/MID/HIGH EQ kills & smooth crossfader curves (\`SMOOTH\`, \`EQ PWR\`, \`CUT\`)
-          - ⚡ **Live Performance FX & 8-Pad Sampler** — Beat-synced Reverb Bloom, Delay, Echo Freeze, Tape Stop, Flanger, Bitcrush & built-in DJ soundboard (\`DjSamplerSynth\`)
-          - 🔴 **Stereo Mix Recorder** — Record live dual-deck mixes with soft-clip limiting, preview history & share straight from the console
-
-          ### 🪝 Hook-First Auto-DJ & Harmonic Mixing
-          - 🚀 **Smart Hook / Chorus Entry** — Skips slow intros and starts playlists straight on each song's main drop/chorus (\`HookWindowPlanner\`)
-          - ⏱️ **Configurable Hook Duration** — Pick \`45s\`, \`65s\` (default), \`85s\`, \`105s\`, or \`Full Song\` with live seekbar highlight & countdown badge across all seekbar styles
-          - 🎼 **AI DJ Set Builder & Camelot Auto-Sort** — One-tap party set presets and harmonic BPM + Camelot key queue ordering
-          - 🔌 **Instant DJ Remix Mode Toggle** — Switch ON for Auto-DJ mixing & hooks, or OFF for clean full-song playback (accessible from Home, Now Playing & Player Menu)
-
-          ### ✨ 12 Real-Time Sound Effects (DSP)
-          - 🌀 **8D Audio** — 360° rotating binaural surround with adjustable rotation speed slider
-          - 🌙 **Slowed + Reverb** — 0.85× dreamy tempo & lush stereo hall reverb
-          - 📻 **Radio Style** — Vintage FM 300Hz–3.4kHz broadcast tone
-          - 🔊 **Bass Boost** — Deep sub-bass punch with soft-clip protection
-          - 📀 **Lo-Fi Vinyl** — Warm tape roll-off & subtle vinyl crackle
-          - 🏟️ **Concert Hall** — Wide arena reflections & spatial depth
-          - ⚡ **Nightcore** — 1.20× sped-up energy & crisp highs
-          - 📼 **Vaporwave** — 0.80× retro tape chorus & dreamy haze
-          - 🌐 **3D Surround** — Ultra-wide stereo stage & room air
-          - 🌊 **Underwater** — Deep 450Hz submerged low-pass wash
-          - 📞 **Phone Call** — Retro 500Hz–2.4kHz lo-fi telephone filter
-          - 🎵 **Normal** — Clean original studio mix
-          - ⋮ Accessible in both the **Now Playing 3-dot menu** (right below **DJ Remix Console**) and **Equalizer** (\`FlowRow\` grid)
-
-          ### 🛠️ Stability & Bug Fixes
-          - 🔁 **Persistent Sound Effects Across Tracks** — Effects & speed/pitch stay locked across song transitions and crossfades
-          - 🚫 **Fixed Audio Offload Bypass** — Hardware offload never skips real-time PCM effects on subsequent tracks
-          - ✅ **Unit-Tested** — \`HookWindowPlannerTest\`, \`TransitionWindowTest\` & \`SectionEntryTest\` pass before every release
+          ### 📝 What's Changed
+          ${COMMIT_LOG}
 
           📦 **Packages:** \`com.pikamusic.app\` & \`com.tencent.qqmusic\` • Commit \`${GITHUB_SHA::7}\`
           EOF
