@@ -62,6 +62,8 @@
     <string name="ambient_decorations_desc">Show seasonal snow, festive lights, petals, or bokeh over the interface</string>
     <string name="paper_light_variant">Warm Ivory Paper</string>
     <string name="paper_light_variant_desc">Switch between crisp Warm Ivory pinboard and Dark Kraft paper</string>
+    <string name="paper_texture_style">Paper texture</string>
+    <string name="decoration_intensity">Effect intensity</string>
     <string name="folders">Folders</string>
     <string name="excluded_folders">Excluded folders</string>
     <string name="excluded_folders_desc">Choose which on-device folders local-only mode scans</string>

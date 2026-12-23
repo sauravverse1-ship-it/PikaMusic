@@ -73,6 +73,8 @@ fun NexaMusicTheme(
     decorationTheme: AppDecorationTheme = AppDecorationTheme.DEFAULT,
     paperLightMode: Boolean = true,
     lowEndPerformance: Boolean = false,
+    paperTextureStyle: PaperTextureStyle = PaperTextureStyle.DOT_GRID,
+    decorationIntensity: DecorationIntensity = DecorationIntensity.BALANCED,
     content: @Composable () -> Unit,
 ) {
     val decorationSpec = remember(decorationTheme, darkTheme, pureBlack, paperLightMode, themeColor) {
@@ -121,6 +123,8 @@ fun NexaMusicTheme(
         LocalAppDecorationTheme provides decorationTheme,
         LocalDecorationPaletteSpec provides decorationSpec,
         LocalLowEndPerformanceMode provides lowEndPerformance,
+        LocalPaperTextureStyle provides paperTextureStyle,
+        LocalDecorationIntensity provides decorationIntensity,
         // Vibrator-backed: fires even with the system touch-vibration switch off.
         androidx.compose.ui.platform.LocalHapticFeedback provides rememberAppHaptics(),
         // The shared top bar sits outside screen themes, so expose the user's text override here.

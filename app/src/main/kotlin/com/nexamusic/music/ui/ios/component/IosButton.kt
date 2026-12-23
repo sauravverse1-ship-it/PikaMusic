@@ -140,12 +140,28 @@ fun IosButton(
     val surface = when (style) {
         IosButtonStyle.Plain, IosButtonStyle.Borderless -> Modifier
         IosButtonStyle.Bordered -> if (paperSpec != null) {
-            Modifier.clip(shape).background(paperSpec.cardBackground).border(1.1.dp, paperSpec.borderColor, shape)
+            com.nexamusic.music.ui.theme.paperPressIndent(
+                spec = paperSpec,
+                shape = shape,
+                fill = paperSpec.cardBackground,
+                cornerRadiusDp = metrics.radius,
+                borderWidth = 1.2.dp,
+                offsetEdge = 2.dp,
+                pressed = pressed,
+            )
         } else {
             Modifier.clip(shape).background(colors.secondarySystemFill)
         }
         IosButtonStyle.BorderedProminent -> if (paperSpec != null) {
-            Modifier.clip(shape).background(resolvedTint).border(1.2.dp, paperSpec.primaryText, shape)
+            com.nexamusic.music.ui.theme.paperPressIndent(
+                spec = paperSpec,
+                shape = shape,
+                fill = resolvedTint,
+                cornerRadiusDp = metrics.radius,
+                borderWidth = 1.25.dp,
+                offsetEdge = 2.dp,
+                pressed = pressed,
+            )
         } else {
             Modifier.clip(shape).background(resolvedTint)
         }

@@ -79,8 +79,10 @@ import com.nexamusic.music.constants.AmbientDecorationsEnabledKey
 import com.nexamusic.music.constants.AppDecorationThemeKey
 import com.nexamusic.music.constants.AppFont
 import com.nexamusic.music.constants.DarkModeKey
+import com.nexamusic.music.constants.DecorationIntensityKey
 import com.nexamusic.music.constants.DynamicThemeKey
 import com.nexamusic.music.constants.PaperLightModeKey
+import com.nexamusic.music.constants.PaperTextureStyleKey
 import com.nexamusic.music.constants.PureBlackKey
 import com.nexamusic.music.constants.SelectedFontKey
 import com.nexamusic.music.constants.SelectedThemeColorKey
@@ -97,9 +99,11 @@ import com.nexamusic.music.ui.component.ColorPickerDialog
 import com.nexamusic.music.ui.theme.AppDecorationOverlay
 import com.nexamusic.music.ui.theme.AppDecorationTheme
 import com.nexamusic.music.ui.theme.AppleTokens
+import com.nexamusic.music.ui.theme.DecorationIntensity
 import com.nexamusic.music.ui.theme.DefaultThemeColor
 import com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec
 import com.nexamusic.music.ui.theme.NexaMusicTheme
+import com.nexamusic.music.ui.theme.PaperTextureStyle
 import com.nexamusic.music.ui.theme.ThemeCardEffectPreview
 import com.nexamusic.music.ui.theme.paletteSpec
 import com.nexamusic.music.ui.utils.bounceClick
@@ -134,6 +138,14 @@ fun ThemeScreen(
         PaperLightModeKey,
         defaultValue = true,
     )
+    val (paperTextureStyle, onPaperTextureStyleChange) = rememberEnumPreference(
+        PaperTextureStyleKey,
+        PaperTextureStyle.DOT_GRID,
+    )
+    val (decorationIntensity, onDecorationIntensityChange) = rememberEnumPreference(
+        DecorationIntensityKey,
+        DecorationIntensity.BALANCED,
+    )
     val (selectedFontValue) = rememberPreference(SelectedFontKey, defaultValue = AppFont.PLUS_JAKARTA_SANS.value)
     val fontLabel = when (AppFont.fromValue(selectedFontValue)) {
         AppFont.SYSTEM -> stringResource(R.string.font_system)
@@ -163,6 +175,8 @@ fun ThemeScreen(
         onDecorationThemeChange(AppDecorationTheme.DEFAULT)
         onAmbientDecorationsChange(true)
         onPaperLightModeChange(true)
+        onPaperTextureStyleChange(PaperTextureStyle.DOT_GRID)
+        onDecorationIntensityChange(DecorationIntensity.BALANCED)
     }
 
     SettingsPage(
@@ -495,32 +509,110 @@ private fun DecorationThemeControls(
             }
 
             AnimatedVisibility(visible = decorationTheme == AppDecorationTheme.PINTEREST_PAPER) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(AppTheme.colorScheme.surface)
-                        .clickable { onPaperLightModeChange(!paperLightMode) }
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.paper_light_variant),
-                            style = AppTheme.typography.bodyMedium,
-                            color = AppTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            text = stringResource(R.string.paper_light_variant_desc),
-                            style = AppTheme.typography.bodySmall,
-                            color = AppTheme.colorScheme.onSurfaceVariant,
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(AppTheme.colorScheme.surface)
+                            .clickable { onPaperLightModeChange(!paperLightMode) }
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.paper_light_variant),
+                                style = AppTheme.typography.bodyMedium,
+                                color = AppTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = stringResource(R.string.paper_light_variant_desc),
+                                style = AppTheme.typography.bodySmall,
+                                color = AppTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Switch(
+                            checked = paperLightMode,
+                            onCheckedChange = onPaperLightModeChange,
                         )
                     }
-                    Spacer(Modifier.width(12.dp))
-                    Switch(
-                        checked = paperLightMode,
-                        onCheckedChange = onPaperLightModeChange,
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        val (currentTexture, setTexture) = rememberEnumPreference(
+                            PaperTextureStyleKey,
+                            PaperTextureStyle.DOT_GRID,
+                        )
+                        PaperTextureStyle.entries.forEach { style ->
+                            val selected = style == currentTexture
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (selected) AppTheme.colorScheme.primary else AppTheme.colorScheme.surface)
+                                    .border(
+                                        1.dp,
+                                        if (selected) AppTheme.colorScheme.primary else AppTheme.colorScheme.outlineVariant,
+                                        RoundedCornerShape(10.dp),
+                                    )
+                                    .clickable { setTexture(style) }
+                                    .padding(vertical = 8.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = style.label,
+                                    style = AppTheme.typography.labelMedium,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (selected) AppTheme.colorScheme.onPrimary else AppTheme.colorScheme.onSurface,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            AnimatedVisibility(visible = decorationTheme != AppDecorationTheme.DEFAULT && decorationTheme != AppDecorationTheme.AMOLED_ONYX && ambientDecorationsEnabled) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = stringResource(R.string.decoration_intensity),
+                        style = AppTheme.typography.labelMedium,
+                        color = AppTheme.colorScheme.onSurfaceVariant,
                     )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        val (currentIntensity, setIntensity) = rememberEnumPreference(
+                            DecorationIntensityKey,
+                            DecorationIntensity.BALANCED,
+                        )
+                        DecorationIntensity.entries.forEach { level ->
+                            val selected = level == currentIntensity
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (selected) AppTheme.colorScheme.primary else AppTheme.colorScheme.surface)
+                                    .border(
+                                        1.dp,
+                                        if (selected) AppTheme.colorScheme.primary else AppTheme.colorScheme.outlineVariant,
+                                        RoundedCornerShape(10.dp),
+                                    )
+                                    .clickable { setIntensity(level) }
+                                    .padding(vertical = 8.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = level.label,
+                                    style = AppTheme.typography.labelMedium,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (selected) AppTheme.colorScheme.onPrimary else AppTheme.colorScheme.onSurface,
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -905,12 +997,16 @@ fun ThemeMockup(
         DarkMode.OFF -> false
     }
 
+    val (mockupTexture) = rememberEnumPreference(PaperTextureStyleKey, PaperTextureStyle.DOT_GRID)
+    val (mockupIntensity) = rememberEnumPreference(DecorationIntensityKey, DecorationIntensity.BALANCED)
     NexaMusicTheme(
         darkTheme = useDark,
         pureBlack = pureBlack,
         themeColor = themeColor,
         decorationTheme = decorationTheme,
         paperLightMode = paperLightMode,
+        paperTextureStyle = mockupTexture,
+        decorationIntensity = mockupIntensity,
     ) {
         Card(
             modifier = Modifier
@@ -1005,6 +1101,8 @@ fun ThemeMockup(
                     spec = previewSpec,
                     ambientEnabled = true,
                     lowEndPerformance = false,
+                    paperTextureStyle = com.nexamusic.music.ui.theme.LocalPaperTextureStyle.current,
+                    intensity = com.nexamusic.music.ui.theme.LocalDecorationIntensity.current,
                 )
             }
         }
@@ -1026,12 +1124,16 @@ fun ThemeMockupPortrait(
         DarkMode.OFF -> false
     }
 
+    val (mockupTexture) = rememberEnumPreference(PaperTextureStyleKey, PaperTextureStyle.DOT_GRID)
+    val (mockupIntensity) = rememberEnumPreference(DecorationIntensityKey, DecorationIntensity.BALANCED)
     NexaMusicTheme(
         darkTheme = useDark,
         pureBlack = pureBlack,
         themeColor = themeColor,
         decorationTheme = decorationTheme,
         paperLightMode = paperLightMode,
+        paperTextureStyle = mockupTexture,
+        decorationIntensity = mockupIntensity,
     ) {
         Card(
             modifier = Modifier
@@ -1129,6 +1231,8 @@ fun ThemeMockupPortrait(
                     spec = previewSpec,
                     ambientEnabled = true,
                     lowEndPerformance = false,
+                    paperTextureStyle = com.nexamusic.music.ui.theme.LocalPaperTextureStyle.current,
+                    intensity = com.nexamusic.music.ui.theme.LocalDecorationIntensity.current,
                 )
             }
         }

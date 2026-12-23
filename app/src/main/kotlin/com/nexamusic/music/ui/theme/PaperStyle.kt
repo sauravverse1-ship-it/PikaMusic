@@ -11,6 +11,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -110,3 +111,40 @@ fun Modifier.paperStampTile(
             style = Stroke(width = 0.7.dp.toPx()),
         )
     }
+
+/**
+ * Tactile stamp-press indent for Paper mode buttons and cards: when [pressed] is true,
+ * the element settles into its flat offset shadow edge (`offsetEdge -> 0.dp`).
+ */
+fun Modifier.paperPressIndent(
+    spec: DecorationPaletteSpec,
+    shape: Shape,
+    fill: Color,
+    cornerRadiusDp: Dp = 12.dp,
+    borderWidth: Dp = 1.2.dp,
+    offsetEdge: Dp = 2.dp,
+    pressed: Boolean = false,
+): Modifier {
+    val activeOffset = if (pressed) 0.dp else offsetEdge
+    val shift = if (pressed) offsetEdge else 0.dp
+    return graphicsLayer {
+        val s = shift.toPx()
+        translationX = s
+        translationY = s
+    }
+        .drawBehind {
+            val px = activeOffset.toPx()
+            val r = cornerRadiusDp.toPx()
+            if (px > 0f) {
+                drawRoundRect(
+                    color = PaperTokens.shadowOffsetColor(spec),
+                    topLeft = Offset(px, px),
+                    size = size,
+                    cornerRadius = CornerRadius(r, r),
+                )
+            }
+        }
+        .clip(shape)
+        .background(fill)
+        .border(borderWidth, spec.borderColor, shape)
+}

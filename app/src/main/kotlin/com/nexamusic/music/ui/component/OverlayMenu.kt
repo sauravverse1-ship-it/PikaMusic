@@ -9,6 +9,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -176,6 +177,8 @@ fun OverlayMenu(
             }
             val shape = IosMenuMaterial.PanelShape
             val glassConfig = LocalGlassEffectConfig.current
+            val paperSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current?.takeIf { it.usesPaperSurface }
+            val decorationSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current
             val useGlass = glass && liquid && isGlassAllowed()
             val darkAppearance = AppTheme.colorScheme.surface.luminance() <= 0.5f
             val menuGlassConfig = if (darkAppearance) {
@@ -183,7 +186,11 @@ fun OverlayMenu(
             } else {
                 glassConfig.copy(blurRadius = 8f)
             }
-            val menuFallbackColor = if (darkAppearance) IosMenuMaterial.DarkPanelFill else AppTheme.colorScheme.surfaceContainerHigh
+            val menuFallbackColor = when {
+                decorationSpec != null -> decorationSpec.cardBackground
+                darkAppearance -> IosMenuMaterial.DarkPanelFill
+                else -> AppTheme.colorScheme.surfaceContainerHigh
+            }
 
             Box(
                 modifier = Modifier
@@ -197,16 +204,30 @@ fun OverlayMenu(
                         this.scaleY = scaleY.value
                         this.alpha = alpha.value
                     }
-                    // Frosted menu material (liquid glass when [liquid]), stretch + bloom, glass rim;
-                    // over the expanded player the fill is laid flat (its backdrop is the page
-                    // under the player, not what is on screen).
+                    // Frosted menu material (liquid glass when [liquid]), matte cardstock in Paper mode,
+                    // flat solid tinted panel in low-end / non-glass mode.
                     .then(
-                        if (useGlass) Modifier.liquidGlass(config = menuGlassConfig, shape = shape, highlightAlpha = 0.20f)
-                        else Modifier.background(menuFallbackColor.copy(alpha = 0.94f), shape),
+                        when {
+                            paperSpec != null -> com.nexamusic.music.ui.theme.paperCardChrome(
+                                spec = paperSpec,
+                                shape = shape,
+                                cornerRadiusDp = 18.dp,
+                                borderWidth = 1.25.dp,
+                                offsetEdge = 2.5.dp,
+                            )
+                            useGlass -> Modifier.liquidGlass(config = menuGlassConfig, shape = shape, highlightAlpha = 0.20f)
+                            else -> Modifier
+                                .background(menuFallbackColor.copy(alpha = 0.96f), shape)
+                                .then(
+                                    if (decorationSpec != null) {
+                                        Modifier.border(1.dp, decorationSpec.borderColor.copy(alpha = 0.65f), shape)
+                                    } else Modifier
+                                )
+                        }
                     )
-                    .then(highlight.modifier)
-                    .then(highlight.gestureModifier)
-                    .menuVibrancy()
+                    .then(if (paperSpec != null) Modifier else highlight.modifier)
+                    .then(if (paperSpec != null) Modifier else highlight.gestureModifier)
+                    .then(if (paperSpec != null) Modifier else Modifier.menuVibrancy())
                     // Swallows taps so a press on the panel does not reach the dismiss layer.
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },

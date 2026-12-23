@@ -269,6 +269,14 @@ internal fun AppRootContent(
         com.nexamusic.music.constants.LowEndPerformanceModeKey,
         defaultValue = false,
     )
+    val paperTextureStyle by rememberEnumPreference(
+        com.nexamusic.music.constants.PaperTextureStyleKey,
+        defaultValue = com.nexamusic.music.ui.theme.PaperTextureStyle.DOT_GRID,
+    )
+    val decorationIntensity by rememberEnumPreference(
+        com.nexamusic.music.constants.DecorationIntensityKey,
+        defaultValue = com.nexamusic.music.ui.theme.DecorationIntensity.BALANCED,
+    )
     val resolvedDecorationSpec: DecorationPaletteSpec? = remember(decorationTheme, useDarkTheme, pureBlack, paperLightMode, themeColor) {
         decorationTheme.paletteSpec(
             darkTheme = useDarkTheme,
@@ -291,6 +299,8 @@ internal fun AppRootContent(
         decorationTheme = decorationTheme,
         paperLightMode = paperLightMode,
         lowEndPerformance = lowEndPerformanceMode,
+        paperTextureStyle = paperTextureStyle,
+        decorationIntensity = decorationIntensity,
     ) {
         val (appBackgroundColorInt) = rememberPreference(AppBackgroundColorKey, defaultValue = 0)
         BoxWithConstraints(
@@ -1452,11 +1462,16 @@ internal fun AppRootContent(
                     )
                 }
                 com.nexamusic.music.ui.player.FullscreenVideoOverlay(fullscreenVideo)
+                val lowRam = com.nexamusic.music.ui.component.isLowRamDevice()
+                val imeVisible = WindowInsets.isImeVisible
                 com.nexamusic.music.ui.theme.AppDecorationOverlay(
                     theme = decorationTheme,
                     spec = resolvedDecorationSpec,
                     ambientEnabled = ambientDecorationsEnabled,
-                    lowEndPerformance = lowEndPerformanceMode,
+                    lowEndPerformance = lowEndPerformanceMode || imeVisible,
+                    paperTextureStyle = paperTextureStyle,
+                    intensity = decorationIntensity,
+                    lowRamDevice = lowRam,
                     modifier = Modifier.zIndex(50f),
                 )
             }

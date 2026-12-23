@@ -128,4 +128,13 @@ class AppDecorationThemeTest {
             .toSet()
         assertEquals(8, signatures.size)
     }
+
+    @Test
+    fun `decoration intensity and paper texture enums provide ordered pacing presets`() {
+        assertEquals(3, PaperTextureStyle.entries.size)
+        assertEquals(3, DecorationIntensity.entries.size)
+        assertTrue(DecorationIntensity.SUBTLE.opacityScale < DecorationIntensity.BALANCED.opacityScale)
+        assertTrue(DecorationIntensity.BALANCED.opacityScale < DecorationIntensity.RICH.opacityScale)
+        assertTrue(DecorationIntensity.SUBTLE.minFrameNanos >= DecorationIntensity.BALANCED.minFrameNanos)
+    }
 }

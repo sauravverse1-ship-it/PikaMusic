@@ -13,6 +13,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -104,8 +105,11 @@ fun BottomSheetPage(
         )
     }
 
+    val decorationSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current
+    val paperSpec = decorationSpec?.takeIf { it.usesPaperSurface }
     val resolvedContainerColor = when {
         background.isSpecified -> background
+        decorationSpec != null -> decorationSpec.elevatedBackground
         isDark -> Color(0xFF141416)
         else -> iosColors.systemGroupedBackground
     }
@@ -144,16 +148,30 @@ fun BottomSheetPage(
                                 .widthIn(max = 620.dp)
                                 .fillMaxHeight(0.88f)
                                 .then(
-                                    if (isGlassAllowed()) {
-                                        val config = LocalGlassEffectConfig.current
-                                        Modifier.liquidGlass(
-                                            config = config,
-                                            shape = ContinuousRoundedRectangle(28.dp),
-                                            blurRadiusDp = if (liquidGlassPlayerMode) 12f else config.blurRadius,
-                                            highlightAlpha = 0.16f,
+                                    when {
+                                        paperSpec != null -> com.nexamusic.music.ui.theme.paperCardChrome(
+                                            spec = paperSpec,
+                                            shape = ContinuousRoundedRectangle(18.dp),
+                                            cornerRadiusDp = 18.dp,
+                                            borderWidth = 1.25.dp,
+                                            offsetEdge = 2.5.dp,
                                         )
-                                    } else {
-                                        Modifier.background(resolvedContainerColor, ContinuousRoundedRectangle(28.dp))
+                                        isGlassAllowed() -> {
+                                            val config = LocalGlassEffectConfig.current
+                                            Modifier.liquidGlass(
+                                                config = config,
+                                                shape = ContinuousRoundedRectangle(28.dp),
+                                                blurRadiusDp = if (liquidGlassPlayerMode) 12f else config.blurRadius,
+                                                highlightAlpha = 0.16f,
+                                            )
+                                        }
+                                        else -> Modifier
+                                            .background(resolvedContainerColor, ContinuousRoundedRectangle(28.dp))
+                                            .then(
+                                                if (decorationSpec != null) {
+                                                    Modifier.border(1.dp, decorationSpec.borderColor.copy(alpha = 0.65f), ContinuousRoundedRectangle(28.dp))
+                                                } else Modifier
+                                            )
                                     },
                                 )
                                 .clickable(interactionSource = null, indication = null, onClick = {}),

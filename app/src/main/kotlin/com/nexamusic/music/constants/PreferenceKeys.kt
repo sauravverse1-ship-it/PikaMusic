@@ -174,6 +174,10 @@ val AppDecorationThemeKey = stringPreferencesKey("appDecorationTheme")
 val AmbientDecorationsEnabledKey = booleanPreferencesKey("ambientDecorationsEnabled")
 /** Uses Warm Ivory paper in light variant (true) or Dark Kraft paper (false) for Pinterest Paper theme. */
 val PaperLightModeKey = booleanPreferencesKey("paperLightMode")
+/** Paper notebook surface style (DOT_GRID, RULED_LINES, BLANK_COTTON). */
+val PaperTextureStyleKey = stringPreferencesKey("paperTextureStyle")
+/** Effect intensity for seasonal overlays and animations (SUBTLE, BALANCED, RICH). */
+val DecorationIntensityKey = stringPreferencesKey("decorationIntensity")
 /** Newline-separated folder paths excluded from local scanning. */
 val LocalExcludedFoldersKey = stringPreferencesKey("localExcludedFolders")
 val ListenBrainzEnabledKey = booleanPreferencesKey("listenbrainz_enabled")

@@ -436,13 +436,22 @@ private fun SearchBar(value: String, onValueChange: (String) -> Unit, modifier: 
         contentAlignment = Alignment.Center,
     ) {
         Row(Modifier.widthIn(max = 680.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            val paperSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current?.takeIf { it.usesPaperSurface }
+            val searchShape = if (paperSpec != null) ContinuousRoundedRectangle(14.dp) else ContinuousCapsule()
             Row(
                 Modifier
                     .weight(1f)
                     .height(52.dp)
-                    .shadow(10.dp, ContinuousCapsule(), clip = false)
-                    .clip(ContinuousCapsule())
-                    .background(colors.secondarySystemGroupedBackground)
+                    .then(
+                        if (paperSpec != null) {
+                            com.nexamusic.music.ui.theme.paperCardChrome(paperSpec, searchShape, cornerRadiusDp = 14.dp)
+                        } else {
+                            Modifier
+                                .shadow(10.dp, searchShape, clip = false)
+                                .clip(searchShape)
+                                .background(colors.secondarySystemGroupedBackground)
+                        }
+                    )
                     // The whole pill focuses the field, not just the line of text inside it.
                     .clickable(interactionSource = null, indication = null) {
                         focusRequester.requestFocus()
