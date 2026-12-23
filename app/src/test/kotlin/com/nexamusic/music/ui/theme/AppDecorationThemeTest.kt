@@ -96,4 +96,36 @@ class AppDecorationThemeTest {
         )
         assertEquals(Color(0xFFF6F1E7), lightScheme.background)
     }
+
+    @Test
+    fun `paper stamp swatches remain deterministic and legible against paper ink`() {
+        val lightSpec = AppDecorationTheme.PINTEREST_PAPER.paletteSpec(darkTheme = false, paperLightMode = true)!!
+        val darkSpec = AppDecorationTheme.PINTEREST_PAPER.paletteSpec(darkTheme = true, paperLightMode = false)!!
+
+        listOf("Appearance", "Playback & Audio", "Player & Lyrics", "Library & Content", "Local-only mode").forEach { key ->
+            val lightFill = PaperTokens.stampFillFor(key, isDark = false)
+            assertEquals(lightFill, PaperTokens.stampFillFor(key, isDark = false))
+            val lightContrast = (maxOf(lightFill.luminance(), lightSpec.primaryText.luminance()) + 0.05f) /
+                (minOf(lightFill.luminance(), lightSpec.primaryText.luminance()) + 0.05f)
+            assertTrue("Expected readable ink contrast on light stamp for $key ($lightContrast)", lightContrast >= 4.5f)
+
+            val darkFill = PaperTokens.stampFillFor(key, isDark = true)
+            assertEquals(darkFill, PaperTokens.stampFillFor(key, isDark = true))
+            val darkContrast = (maxOf(darkFill.luminance(), darkSpec.primaryText.luminance()) + 0.05f) /
+                (minOf(darkFill.luminance(), darkSpec.primaryText.luminance()) + 0.05f)
+            assertTrue("Expected readable ink contrast on dark stamp for $key ($darkContrast)", darkContrast >= 4.5f)
+        }
+    }
+
+    @Test
+    fun `all non-default themes have distinct background or accent identity`() {
+        val signatures = AppDecorationTheme.entries
+            .filter { it != AppDecorationTheme.DEFAULT }
+            .map { theme ->
+                val spec = theme.paletteSpec(darkTheme = true, paperLightMode = true)!!
+                spec.background to spec.accentColor
+            }
+            .toSet()
+        assertEquals(8, signatures.size)
+    }
 }

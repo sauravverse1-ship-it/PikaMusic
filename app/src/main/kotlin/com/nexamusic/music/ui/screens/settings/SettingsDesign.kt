@@ -109,10 +109,28 @@ object SettingsDesign {
     val previewFallback = Color(0xFF1C1C1E)
 
     @Composable
+    fun resolvedTileColor(title: String, fallback: Color = tileColor(title)): Color {
+        val spec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current
+        if (spec?.usesPaperSurface == true) {
+            return com.nexamusic.music.ui.theme.PaperTokens.stampFillFor(title, spec.isDark)
+        }
+        return fallback
+    }
+
+    @Composable
+    fun resolvedIconTint(title: String, fallback: Color = iconTint(title)): Color {
+        val spec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current
+        if (spec?.usesPaperSurface == true) {
+            return spec.primaryText
+        }
+        return fallback
+    }
+
+    @Composable
     fun cardBorder(): Color {
         val spec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current
         if (spec != null) {
-            return spec.borderColor.copy(alpha = if (spec.usesPaperSurface) 0.9f else 0.45f)
+            return spec.borderColor.copy(alpha = if (spec.usesPaperSurface) 0.95f else 0.55f)
         }
         return if (IosTheme.colors.isDark) Color(0x14FFFFFF) else Color(0x0F000000)
     }

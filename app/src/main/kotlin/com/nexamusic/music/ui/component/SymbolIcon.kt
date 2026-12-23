@@ -122,7 +122,10 @@ fun SymbolIcon(
     // Chrome is Apple's vibrant fill: neutral glyphs are drawn light grey and colour-dodged onto the
     // glass, so the backdrop's hue comes through. Dark glass only (dodge washes light glass out);
     // hearts and explicitly coloured glyphs (selected red, destructive) keep their own colour.
-    val chromeStrength = if (chrome > 0f) chrome else if (symbol.name == "chevron.left") MenuIconChrome else 0f
+    val paperSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current?.takeIf { it.usesPaperSurface }
+    val lowEnd = com.nexamusic.music.ui.theme.LocalLowEndPerformanceMode.current
+    val effectiveMode = if (paperSpec != null) SfRenderingMode.Monochrome else mode
+    val chromeStrength = if (paperSpec != null || lowEnd) 0f else if (chrome > 0f) chrome else if (symbol.name == "chevron.left") MenuIconChrome else 0f
     // Light chrome (menus): keep the plain tint and add only a faint additive lift.
     val light = chromeStrength > 0f && chromeStrength <= LightChromeMax
     val vibrant = chromeStrength > LightChromeMax && IosTheme.colors.isDark && !symbol.name.startsWith("heart") &&
@@ -144,15 +147,23 @@ fun SymbolIcon(
             }
         }
     }
+    val resolvedTint = when {
+        paperSpec != null && tint.isSpecified && !symbol.name.startsWith("heart") && tint != paperSpec.accentColor ->
+            if (tint == Color.White || tint == Color.Black) paperSpec.primaryText else tint
+        vibrant -> VibrantIconInk
+        tint.isSpecified -> tint
+        paperSpec != null -> paperSpec.primaryText
+        else -> IosTheme.contentColor
+    }
     SfSymbolIcon(
         symbol = symbol,
         modifier = base,
         size = if (size.isSpecified) size else LocalSymbolIconSize.current,
         weight = weight,
-        mode = mode,
-        tint = if (vibrant) VibrantIconInk else if (tint.isSpecified) tint else IosTheme.contentColor,
+        mode = effectiveMode,
+        tint = resolvedTint,
         variableValue = if (variableValue != null) shownValue else null,
-        effect = effect,
+        effect = if (lowEnd) null else effect,
         trigger = taps,
         transition = SfSymbolTransition.MagicReplace,
         contentDescription = contentDescription,

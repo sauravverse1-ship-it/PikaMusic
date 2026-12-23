@@ -86,23 +86,47 @@ fun <T> ChipsRow(
 ) {
     val isDark = AppTheme.colorScheme.surface.luminance() <= 0.5f
     val ambientColor = LocalAmbientBackgroundColor.current.value
-    val defaultContainerColor = com.nexamusic.music.ui.theme.GlassTintTokens.baseSurfaceColor(isDark).copy(
-        alpha = if (isDark) com.nexamusic.music.ui.theme.GlassTintTokens.NavPillFillOpacityDark else com.nexamusic.music.ui.theme.GlassTintTokens.NavPillFillOpacityLight
+    val decorationSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current
+    val isPaper = decorationSpec?.usesPaperSurface == true
+
+    val defaultContainerColor = when {
+        decorationSpec != null -> if (isPaper) decorationSpec.cardBackground else decorationSpec.cardBackground.copy(alpha = 0.82f)
+        else -> com.nexamusic.music.ui.theme.GlassTintTokens.baseSurfaceColor(isDark).copy(
+            alpha = if (isDark) com.nexamusic.music.ui.theme.GlassTintTokens.NavPillFillOpacityDark else com.nexamusic.music.ui.theme.GlassTintTokens.NavPillFillOpacityLight
+        )
+    }
+    val defaultSelectedContainerColor = when {
+        isPaper && decorationSpec != null -> decorationSpec.accentColor
+        decorationSpec != null -> decorationSpec.accentColor.copy(alpha = 0.24f)
+        else -> com.nexamusic.music.ui.theme.GlassTintTokens.baseSurfaceColor(isDark).copy(
+            alpha = if (isDark) com.nexamusic.music.ui.theme.GlassTintTokens.PillSelectedFillOpacityDark else com.nexamusic.music.ui.theme.GlassTintTokens.PillSelectedFillOpacityLight
+        )
+    }
+    val defaultLabelColor = when {
+        decorationSpec != null -> decorationSpec.primaryText
+        else -> com.nexamusic.music.ui.theme.GlassTintTokens.glassContentColor(
+            isDark = isDark,
+            activeTint = ambientColor,
+            isSelected = false,
+        )
+    }
+    val defaultSelectedLabelColor = when {
+        isPaper -> Color(0xFFFFFDF8)
+        decorationSpec != null -> decorationSpec.primaryText
+        else -> com.nexamusic.music.ui.theme.GlassTintTokens.glassContentColor(
+            isDark = isDark,
+            activeTint = ambientColor,
+            isSelected = false, // Ambient tint for applied filter chip
+        )
+    }
+    val pillBorder = androidx.compose.foundation.BorderStroke(
+        width = if (isPaper) 1.2.dp else 1.dp,
+        color = when {
+            isPaper && decorationSpec != null -> decorationSpec.borderColor
+            decorationSpec != null -> decorationSpec.borderColor.copy(alpha = 0.72f)
+            else -> com.nexamusic.music.ui.theme.GlassTintTokens.borderColor(isDark)
+        },
     )
-    val defaultSelectedContainerColor = com.nexamusic.music.ui.theme.GlassTintTokens.baseSurfaceColor(isDark).copy(
-        alpha = if (isDark) com.nexamusic.music.ui.theme.GlassTintTokens.PillSelectedFillOpacityDark else com.nexamusic.music.ui.theme.GlassTintTokens.PillSelectedFillOpacityLight
-    )
-    val defaultLabelColor = com.nexamusic.music.ui.theme.GlassTintTokens.glassContentColor(
-        isDark = isDark,
-        activeTint = ambientColor,
-        isSelected = false,
-    )
-    val defaultSelectedLabelColor = com.nexamusic.music.ui.theme.GlassTintTokens.glassContentColor(
-        isDark = isDark,
-        activeTint = ambientColor,
-        isSelected = false, // Ambient tint for applied filter chip
-    )
-    val pillBorder = androidx.compose.foundation.BorderStroke(1.dp, com.nexamusic.music.ui.theme.GlassTintTokens.borderColor(isDark))
 
     val effectiveContainerColor = if (containerColor != AppTheme.colorScheme.surfaceContainer) containerColor else defaultContainerColor
     val effectiveSelectedContainerColor = if (selectedContainerColor != AppTheme.colorScheme.secondaryContainer) selectedContainerColor else defaultSelectedContainerColor
@@ -124,8 +148,12 @@ fun <T> ChipsRow(
             val isSelected = currentValue == value
 
             val cornerRadius by animateDpAsState(
-                // Selected chips expand into a full pill.
-                targetValue = if (isSelected) 100.dp else 8.dp,
+                // Paper chips stay crisp stationery index tags; default chips morph to a pill.
+                targetValue = when {
+                    isPaper -> if (isSelected) 10.dp else 7.dp
+                    isSelected -> 100.dp
+                    else -> 8.dp
+                },
                 animationSpec = spring(
                     dampingRatio = Spring.DampingRatioMediumBouncy,
                     stiffness = Spring.StiffnessMedium
@@ -144,7 +172,11 @@ fun <T> ChipsRow(
                 ),
                 onClick = { onValueUpdate(value) },
                 shape = RoundedCornerShape(cornerRadius),
-                border = pillBorder,
+                border = if (isPaper && isSelected && decorationSpec != null) {
+                    androidx.compose.foundation.BorderStroke(1.2.dp, decorationSpec.primaryText)
+                } else {
+                    pillBorder
+                },
                 modifier = Modifier.animateContentSize(
                     animationSpec = spring(
                         dampingRatio = Spring.DampingRatioMediumBouncy,

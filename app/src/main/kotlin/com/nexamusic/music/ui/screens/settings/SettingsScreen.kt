@@ -275,21 +275,42 @@ private fun SearchResults(entries: List<SearchEntry>, query: String, onAction: (
 @Composable
 private fun LocalOnlyRow() {
     val (localOnly, setLocalOnly) = rememberPreference(LocalOnlyModeKey, defaultValue = false)
+    val paperSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current?.takeIf { it.usesPaperSurface }
+    val rowShape = ContinuousRoundedRectangle(if (paperSpec != null) 14.dp else IosMetrics.GroupedCornerRadius)
+    val tileShape = ContinuousRoundedRectangle(if (paperSpec != null) 9.dp else 11.dp)
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(ContinuousRoundedRectangle(IosMetrics.GroupedCornerRadius))
-            .background(IosTheme.colors.secondarySystemGroupedBackground)
+            .then(
+                if (paperSpec != null) {
+                    com.nexamusic.music.ui.theme.paperCardChrome(paperSpec, rowShape)
+                } else {
+                    Modifier.clip(rowShape).background(IosTheme.colors.secondarySystemGroupedBackground)
+                }
+            )
             .clickable { setLocalOnly(!localOnly) }
             .defaultMinSize(minHeight = 76.dp)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(36.dp).clip(ContinuousRoundedRectangle(11.dp)).background(SettingsDesign.tileColor("Local-only mode")),
+            Modifier
+                .size(36.dp)
+                .then(
+                    if (paperSpec != null) {
+                        com.nexamusic.music.ui.theme.paperStampTile(paperSpec, "Local-only mode", tileShape)
+                    } else {
+                        Modifier.clip(tileShape).background(SettingsDesign.tileColor("Local-only mode"))
+                    }
+                ),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(SettingsDesign.iconFor("Local-only mode", R.drawable.music_note)), null, tint = SettingsDesign.iconTint("Local-only mode"), modifier = Modifier.size(20.dp))
+            Icon(
+                painterResource(SettingsDesign.iconFor("Local-only mode", R.drawable.music_note)),
+                null,
+                tint = SettingsDesign.resolvedIconTint("Local-only mode"),
+                modifier = Modifier.size(20.dp),
+            )
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
@@ -307,24 +328,40 @@ private fun LocalOnlyRow() {
 @Composable
 private fun LowEndPerformanceRow() {
     val (lowEnd, setLowEnd) = rememberPreference(LowEndPerformanceModeKey, defaultValue = false)
+    val paperSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current?.takeIf { it.usesPaperSurface }
+    val rowShape = ContinuousRoundedRectangle(if (paperSpec != null) 14.dp else IosMetrics.GroupedCornerRadius)
+    val tileShape = ContinuousRoundedRectangle(if (paperSpec != null) 9.dp else 11.dp)
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(ContinuousRoundedRectangle(IosMetrics.GroupedCornerRadius))
-            .background(IosTheme.colors.secondarySystemGroupedBackground)
+            .then(
+                if (paperSpec != null) {
+                    com.nexamusic.music.ui.theme.paperCardChrome(paperSpec, rowShape)
+                } else {
+                    Modifier.clip(rowShape).background(IosTheme.colors.secondarySystemGroupedBackground)
+                }
+            )
             .clickable { setLowEnd(!lowEnd) }
             .defaultMinSize(minHeight = 76.dp)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(36.dp).clip(ContinuousRoundedRectangle(11.dp)).background(SettingsDesign.tileColor("Low-end device mode")),
+            Modifier
+                .size(36.dp)
+                .then(
+                    if (paperSpec != null) {
+                        com.nexamusic.music.ui.theme.paperStampTile(paperSpec, "Low-end device mode", tileShape)
+                    } else {
+                        Modifier.clip(tileShape).background(SettingsDesign.tileColor("Low-end device mode"))
+                    }
+                ),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 painterResource(SettingsDesign.iconFor("Low-end device mode", R.drawable.speed)),
                 null,
-                tint = SettingsDesign.iconTint("Low-end device mode"),
+                tint = SettingsDesign.resolvedIconTint("Low-end device mode"),
                 modifier = Modifier.size(20.dp),
             )
         }

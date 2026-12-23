@@ -249,8 +249,9 @@ private fun AppFloatingNavBarChrome(
     val combinedBackdropFrozen: () -> Boolean = remember(backdropFrozen) {
         { com.nexamusic.music.ui.player.PlayerMorph.glassFrozen || backdropFrozen() }
     }
-    val tabBarContentModifier = if (useGlass) {
-        Modifier.liquidGlass(
+    val paperSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current?.takeIf { it.usesPaperSurface }
+    val tabBarContentModifier = when {
+        useGlass -> Modifier.liquidGlass(
             config = glassConfig,
             shape = NavBarShape,
             highlightAlpha = navHighlightAlpha,
@@ -258,8 +259,11 @@ private fun AppFloatingNavBarChrome(
             rimTintColor = rimTintColor,
             outerShadow = false,
         )
-    } else {
-        Modifier
+        paperSpec != null -> Modifier
+            .clip(NavBarShape)
+            .background(paperSpec.cardBackground)
+            .border(1.2.dp, paperSpec.borderColor, NavBarShape)
+        else -> Modifier
     }
 
     val searchScreen = navigationItems.firstOrNull { it == Screens.Search }

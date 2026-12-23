@@ -94,10 +94,13 @@ import com.nexamusic.music.ui.ios.compat.Text
 import com.nexamusic.music.ui.ios.compat.TextButton
 import com.nexamusic.music.ui.ios.compat.ripple
 import com.nexamusic.music.ui.component.ColorPickerDialog
+import com.nexamusic.music.ui.theme.AppDecorationOverlay
 import com.nexamusic.music.ui.theme.AppDecorationTheme
 import com.nexamusic.music.ui.theme.AppleTokens
 import com.nexamusic.music.ui.theme.DefaultThemeColor
+import com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec
 import com.nexamusic.music.ui.theme.NexaMusicTheme
+import com.nexamusic.music.ui.theme.ThemeCardEffectPreview
 import com.nexamusic.music.ui.theme.paletteSpec
 import com.nexamusic.music.ui.utils.bounceClick
 import com.nexamusic.music.ui.utils.combinedBounceClick
@@ -390,25 +393,37 @@ private fun DecorationThemeControls(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(46.dp)
-                                .clip(RoundedCornerShape(10.dp))
+                                .height(54.dp)
+                                .clip(RoundedCornerShape(if (candidate == AppDecorationTheme.PINTEREST_PAPER) 8.dp else 10.dp))
                                 .background(cardSurface)
                                 .border(
-                                    width = if (candidate == AppDecorationTheme.PINTEREST_PAPER) 1.dp else 0.75.dp,
-                                    color = (spec?.borderColor ?: cardAccent).copy(alpha = 0.7f),
-                                    shape = RoundedCornerShape(10.dp),
-                                )
-                                .padding(7.dp),
+                                    width = if (candidate == AppDecorationTheme.PINTEREST_PAPER) 1.2.dp else 0.75.dp,
+                                    color = (spec?.borderColor ?: cardAccent).copy(alpha = if (candidate == AppDecorationTheme.PINTEREST_PAPER) 0.95f else 0.7f),
+                                    shape = RoundedCornerShape(if (candidate == AppDecorationTheme.PINTEREST_PAPER) 8.dp else 10.dp),
+                                ),
                         ) {
+                            ThemeCardEffectPreview(
+                                theme = candidate,
+                                spec = spec,
+                                modifier = Modifier.fillMaxSize(),
+                            )
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .align(Alignment.BottomCenter)
+                                    .padding(horizontal = 7.dp, vertical = 6.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(6.dp))
-                                        .background(cardAccent.copy(alpha = if (candidate == AppDecorationTheme.PINTEREST_PAPER) 0.16f else 0.22f))
+                                        .background(cardAccent.copy(alpha = if (candidate == AppDecorationTheme.PINTEREST_PAPER) 0.16f else 0.24f))
+                                        .border(
+                                            width = if (candidate == AppDecorationTheme.PINTEREST_PAPER) 0.8.dp else 0.dp,
+                                            color = if (candidate == AppDecorationTheme.PINTEREST_PAPER) cardAccent.copy(alpha = 0.7f) else Color.Transparent,
+                                            shape = RoundedCornerShape(6.dp),
+                                        )
                                         .padding(horizontal = 6.dp, vertical = 2.dp),
                                 ) {
                                     Text(
@@ -908,26 +923,28 @@ fun ThemeMockup(
             border = BorderStroke(1.dp, AppTheme.colorScheme.outlineVariant),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
-            Column(
-                modifier = Modifier.fillMaxSize()
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(40.dp)
-                        .background(AppTheme.colorScheme.surfaceContainer)
-                        .padding(10.dp),
-                    contentAlignment = Alignment.CenterStart
+            val previewSpec = LocalDecorationPaletteSpec.current
+            Box(modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier.fillMaxSize()
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(40.dp)
+                            .background(AppTheme.colorScheme.surfaceContainer)
+                            .padding(10.dp),
+                        contentAlignment = Alignment.CenterStart
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(18.dp)
-                                .background(AppTheme.colorScheme.primary, CircleShape)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(18.dp)
+                                    .background(AppTheme.colorScheme.primary, CircleShape)
                         )
                         Box(
                             modifier = Modifier
@@ -982,6 +999,13 @@ fun ThemeMockup(
                             .background(AppTheme.colorScheme.primaryContainer, CircleShape)
                     )
                 }
+                }
+                AppDecorationOverlay(
+                    theme = decorationTheme,
+                    spec = previewSpec,
+                    ambientEnabled = true,
+                    lowEndPerformance = false,
+                )
             }
         }
     }
@@ -1019,25 +1043,27 @@ fun ThemeMockupPortrait(
             border = BorderStroke(1.dp, AppTheme.colorScheme.outlineVariant),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
-            Column(
-                modifier = Modifier.fillMaxSize()
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(0.2f)
-                        .background(AppTheme.colorScheme.surfaceContainer)
-                        .padding(6.dp),
-                    contentAlignment = Alignment.CenterStart
+            val previewSpec = LocalDecorationPaletteSpec.current
+            Box(modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier.fillMaxSize()
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(0.2f)
+                            .background(AppTheme.colorScheme.surfaceContainer)
+                            .padding(6.dp),
+                        contentAlignment = Alignment.CenterStart
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(12.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(12.dp)
                                 .background(AppTheme.colorScheme.primary, CircleShape)
                         )
                         Box(
@@ -1097,6 +1123,13 @@ fun ThemeMockupPortrait(
                             .background(AppTheme.colorScheme.primaryContainer, CircleShape)
                     )
                 }
+                }
+                AppDecorationOverlay(
+                    theme = decorationTheme,
+                    spec = previewSpec,
+                    ambientEnabled = true,
+                    lowEndPerformance = false,
+                )
             }
         }
     }

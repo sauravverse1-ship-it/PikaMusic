@@ -6,6 +6,7 @@
 package com.nexamusic.music.ui.ios.foundation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
@@ -107,15 +108,37 @@ fun Modifier.iosGlass(
     // Neutral tint carries its own spec alpha; copy(alpha=1) would go opaque.
     val effectiveTintAlpha = (activeTint.alpha * tintOpacity).coerceIn(0f, 1f)
 
-    if (!isRenderEffectSupported()) {
+    val decorationSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current
+    val lowEndPerformance = com.nexamusic.music.ui.theme.LocalLowEndPerformanceMode.current
+    if (decorationSpec?.usesPaperSurface == true) {
+        val fill = if (style == IosGlassStyle.Prominent) {
+            if (tint.isSpecified) tint else decorationSpec.accentColor
+        } else {
+            decorationSpec.cardBackground
+        }
+        val outline = if (style == IosGlassStyle.Prominent) decorationSpec.primaryText else decorationSpec.borderColor
+        return clip(shape)
+            .background(fill)
+            .background(wash)
+            .border(1.15.dp, outline, shape)
+    }
+
+    if (lowEndPerformance || !isRenderEffectSupported()) {
         if (style == IosGlassStyle.Prominent) {
             val prominent = if (tint.isSpecified) tint else colors.accent
-            return clip(shape).background(prominent.copy(alpha = 0.82f)).background(wash)
+            return clip(shape).background(prominent.copy(alpha = 0.88f)).background(wash)
         }
         return clip(shape)
             .background((baseSurfaceColor.copy(alpha = baseOpacity)))
             .background(activeTint.copy(alpha = effectiveTintAlpha))
             .background(wash)
+            .then(
+                if (decorationSpec != null) {
+                    Modifier.border(0.85.dp, decorationSpec.borderColor.copy(alpha = 0.55f), shape)
+                } else {
+                    Modifier
+                }
+            )
     }
 
     val scope = rememberCoroutineScope()

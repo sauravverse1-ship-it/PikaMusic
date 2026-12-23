@@ -45,19 +45,44 @@ fun GlassSwitch(
 ) {
     val glassConfig = LocalGlassEffectConfig.current
     val useGlass = glassConfig.globalEnabled && isGlassAllowed()
+    val decorationSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current
+    val isPaper = decorationSpec?.usesPaperSurface == true
 
     val thumbProgress by animateFloatAsState(
         targetValue = if (checked) 1f else 0f,
-        animationSpec = tween(200),
+        animationSpec = tween(if (isPaper) 160 else 200),
         label = "glassSwitchThumb",
     )
 
-    val trackShape = RoundedCornerShape(16.dp)
+    val trackShape = RoundedCornerShape(if (isPaper) 10.dp else 16.dp)
     val trackWidth = 51.dp
     val trackHeight = 31.dp
-    val thumbSize = 27.dp
-    val thumbPadding = 2.dp
+    val thumbSize = if (isPaper) 23.dp else 27.dp
+    val thumbPadding = if (isPaper) 4.dp else 2.dp
     val maxTravel = trackWidth - thumbSize - thumbPadding * 2
+
+    val trackFill = when {
+        isPaper && decorationSpec != null -> when {
+            !enabled -> decorationSpec.fillColor.copy(alpha = 0.45f)
+            checked -> decorationSpec.accentColor
+            else -> decorationSpec.cardSecondaryBackground
+        }
+        decorationSpec != null -> when {
+            !enabled -> decorationSpec.fillColor.copy(alpha = 0.4f)
+            checked -> decorationSpec.accentColor
+            else -> decorationSpec.fillColor
+        }
+        !enabled -> Color(0xFF39393D).copy(alpha = 0.4f)
+        checked -> Color(0xFF34C759)
+        else -> Color(0xFF39393D)
+    }
+
+    val thumbShape = if (isPaper) RoundedCornerShape(7.dp) else CircleShape
+    val thumbFill = if (isPaper && decorationSpec != null) {
+        if (checked) Color(0xFFFFFDF8) else decorationSpec.cardBackground
+    } else {
+        Color.White
+    }
 
     // This switch has no attached backdrop to sample, so a solid fill and border
     // provide the same state feedback without allocating a glass effect chain.
@@ -66,23 +91,25 @@ fun GlassSwitch(
             .width(trackWidth)
             .height(trackHeight)
             .clip(trackShape)
-            .background(
-                when {
-                    !enabled -> Color(0xFF39393D).copy(alpha = 0.4f)
-                    checked -> Color(0xFF34C759)
-                    else -> Color(0xFF39393D)
-                }
-            )
+            .background(trackFill)
             .then(
-                if (useGlass && checked && enabled) {
-                    // Adds a subtle highlight to the glass track.
-                    Modifier.border(
+                when {
+                    isPaper && decorationSpec != null -> Modifier.border(
+                        width = 1.25.dp,
+                        color = if (checked) decorationSpec.primaryText else decorationSpec.borderColor,
+                        shape = trackShape,
+                    )
+                    useGlass && checked && enabled -> Modifier.border(
                         width = 0.8.dp,
                         color = Color.White.copy(alpha = 0.35f),
                         shape = trackShape,
                     )
-                } else {
-                    Modifier
+                    decorationSpec != null && enabled -> Modifier.border(
+                        width = 0.9.dp,
+                        color = decorationSpec.borderColor.copy(alpha = 0.6f),
+                        shape = trackShape,
+                    )
+                    else -> Modifier
                 }
             )
             .then(
@@ -98,9 +125,19 @@ fun GlassSwitch(
             modifier = Modifier
                 .offset { IntOffset((thumbPadding + maxTravel * thumbProgress).roundToPx(), 0) }
                 .size(thumbSize)
-                .shadow(3.dp, CircleShape)
-                .clip(CircleShape)
-                .background(Color.White),
+                .then(
+                    if (isPaper && decorationSpec != null) {
+                        Modifier
+                            .clip(thumbShape)
+                            .background(thumbFill)
+                            .border(1.2.dp, decorationSpec.primaryText, thumbShape)
+                    } else {
+                        Modifier
+                            .shadow(3.dp, thumbShape)
+                            .clip(thumbShape)
+                            .background(thumbFill)
+                    }
+                ),
         )
     }
 }

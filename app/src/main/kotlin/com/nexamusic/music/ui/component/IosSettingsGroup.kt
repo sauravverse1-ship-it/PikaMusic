@@ -76,12 +76,22 @@ fun IosSettingsGroup(
             )
         }
 
+        val paperSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current?.takeIf { it.usesPaperSurface }
+        val cardRadius = if (paperSpec != null) 14.dp else if (settingsRedesign) 22.dp else IosMetrics.GroupedCornerRadius
+        val cardShape = ContinuousRoundedRectangle(cardRadius)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(ContinuousRoundedRectangle(if (settingsRedesign) 22.dp else IosMetrics.GroupedCornerRadius))
-                .background(colors.secondarySystemGroupedBackground)
-                .then(if (settingsRedesign) Modifier.border(1.dp, SettingsDesign.cardBorder(), ContinuousRoundedRectangle(22.dp)) else Modifier)
+                .then(
+                    if (paperSpec != null) {
+                        com.nexamusic.music.ui.theme.paperCardChrome(paperSpec, cardShape, cornerRadiusDp = cardRadius)
+                    } else {
+                        Modifier
+                            .clip(cardShape)
+                            .background(colors.secondarySystemGroupedBackground)
+                            .then(if (settingsRedesign) Modifier.border(1.dp, SettingsDesign.cardBorder(), cardShape) else Modifier)
+                    }
+                )
         ) {
             items.forEachIndexed { index, item ->
                 if (index > 0) {
@@ -164,15 +174,24 @@ private fun IosSettingsIconTile(icon: Painter, item: IosSettingsItem, settingsRe
 
     Box(contentAlignment = Alignment.TopEnd) {
         if (item.tintIcon) {
+            val paperSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current?.takeIf { it.usesPaperSurface }
+            val tileShape = item.iconShape ?: ContinuousRoundedRectangle(
+                if (paperSpec != null) 9.dp else if (settingsRedesign) 11.dp else IosMetrics.IconTileRadius
+            )
             Box(
                 modifier = Modifier
                     .size(if (settingsRedesign) 36.dp else IosMetrics.IconTileSize)
-                    .clip(item.iconShape ?: ContinuousRoundedRectangle(if (settingsRedesign) 11.dp else IosMetrics.IconTileRadius))
-                    .background(
-                        if (settingsRedesign) SettingsDesign.appearanceTile else when {
-                            !item.enabled -> colors.systemGray3
-                            item.isHighlighted -> IosTheme.tint
-                            else -> IosTheme.tint.copy(alpha = 0.9f)
+                    .then(
+                        if (paperSpec != null) {
+                            com.nexamusic.music.ui.theme.paperStampTile(paperSpec, icon.toString(), tileShape)
+                        } else {
+                            Modifier.clip(tileShape).background(
+                                if (settingsRedesign) SettingsDesign.appearanceTile else when {
+                                    !item.enabled -> colors.systemGray3
+                                    item.isHighlighted -> IosTheme.tint
+                                    else -> IosTheme.tint.copy(alpha = 0.9f)
+                                }
+                            )
                         }
                     ),
                 contentAlignment = Alignment.Center,
@@ -181,7 +200,13 @@ private fun IosSettingsIconTile(icon: Painter, item: IosSettingsItem, settingsRe
                     painter = icon,
                     contentDescription = null,
                     modifier = Modifier.size(if (settingsRedesign) 20.dp else 18.dp),
-                    colorFilter = ColorFilter.tint(if (settingsRedesign) SettingsDesign.appearanceIcon else Color.White),
+                    colorFilter = ColorFilter.tint(
+                        when {
+                            paperSpec != null -> paperSpec.primaryText
+                            settingsRedesign -> SettingsDesign.appearanceIcon
+                            else -> Color.White
+                        }
+                    ),
                 )
             }
         } else {

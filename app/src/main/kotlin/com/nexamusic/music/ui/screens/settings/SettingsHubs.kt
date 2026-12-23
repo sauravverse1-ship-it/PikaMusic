@@ -338,18 +338,31 @@ fun SettingsLinkCard(
             letterSpacing = 1.3.sp,
             modifier = Modifier.padding(start = 14.dp, end = 20.dp, bottom = 10.dp),
         )
+        val paperSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current?.takeIf { it.usesPaperSurface }
+        val cardShape = ContinuousRoundedRectangle(if (paperSpec != null) 14.dp else 22.dp)
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(ContinuousRoundedRectangle(22.dp))
-                .background(IosTheme.colors.secondarySystemGroupedBackground)
-                .then(Modifier.border(1.dp, SettingsDesign.cardBorder(), ContinuousRoundedRectangle(22.dp))),
+                .then(
+                    if (paperSpec != null) {
+                        com.nexamusic.music.ui.theme.paperCardChrome(
+                            spec = paperSpec,
+                            shape = cardShape,
+                            cornerRadiusDp = 14.dp,
+                        )
+                    } else {
+                        Modifier
+                            .clip(cardShape)
+                            .background(IosTheme.colors.secondarySystemGroupedBackground)
+                            .border(1.dp, SettingsDesign.cardBorder(), cardShape)
+                    }
+                ),
         ) {
             links.forEachIndexed { i, link ->
                 if (i > 0) HorizontalDivider(
                     Modifier.padding(start = 58.dp),
-                    color = IosTheme.colors.separator,
-                    thickness = IosMetrics.SeparatorThickness,
+                    color = if (paperSpec != null) paperSpec.borderColor.copy(alpha = 0.55f) else IosTheme.colors.separator,
+                    thickness = if (paperSpec != null) 1.dp else IosMetrics.SeparatorThickness,
                 )
                 SettingsLinkRow(link, trailing(link), selected == link) { onAction(link.action) }
             }
@@ -368,17 +381,24 @@ fun SettingsLinkRow(link: SettingsLink, trailing: String?, selected: Boolean, on
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val paperSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current?.takeIf { it.usesPaperSurface }
+        val tileShape = ContinuousRoundedRectangle(if (paperSpec != null) 9.dp else 11.dp)
         Box(
             Modifier
                 .size(36.dp)
-                .clip(ContinuousRoundedRectangle(11.dp))
-                .background(link.tint(IosTheme.colors)),
+                .then(
+                    if (paperSpec != null) {
+                        com.nexamusic.music.ui.theme.paperStampTile(paperSpec, link.title, tileShape)
+                    } else {
+                        Modifier.clip(tileShape).background(link.tint(IosTheme.colors))
+                    }
+                ),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 painterResource(SettingsDesign.iconFor(link.title, link.icon)),
                 null,
-                tint = SettingsDesign.iconTint(link.title),
+                tint = SettingsDesign.resolvedIconTint(link.title),
                 modifier = Modifier.size(20.dp),
             )
         }

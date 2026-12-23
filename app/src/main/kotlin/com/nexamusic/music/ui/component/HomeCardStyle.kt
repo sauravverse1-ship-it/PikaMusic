@@ -33,7 +33,12 @@ import com.nexamusic.music.utils.rememberPreference
 @Composable
 fun rememberHomeCardShape(): Shape {
     val (cornerOverride) = rememberPreference(HomeCardCornerRadiusOverrideKey, 0)
-    val corner = if (cornerOverride > 0) cornerOverride.dp else AppleTokens.CardCornerLarge
+    val isPaper = LocalDecorationPaletteSpec.current?.usesPaperSurface == true
+    val corner = when {
+        cornerOverride > 0 -> cornerOverride.dp
+        isPaper -> 12.dp
+        else -> AppleTokens.CardCornerLarge
+    }
     return remember(corner) { ContinuousRoundedRectangle(corner) }
 }
 
@@ -54,10 +59,13 @@ fun Modifier.homeCardRim(shape: Shape): Modifier {
     val spec = LocalDecorationPaletteSpec.current
     val lowEnd = LocalLowEndPerformanceMode.current
     if (spec?.usesPaperSurface == true) {
-        return border(1.dp, spec.borderColor.copy(alpha = 0.9f), shape)
+        return border(1.25.dp, spec.borderColor, shape)
     }
     if (lowEnd) {
-        return border(0.75.dp, (spec?.borderColor ?: AppleTokens.CardSecondary).copy(alpha = 0.45f), shape)
+        return border(0.85.dp, (spec?.borderColor ?: AppleTokens.CardSecondary).copy(alpha = 0.55f), shape)
+    }
+    if (spec != null) {
+        return border(0.9.dp, spec.borderColor.copy(alpha = 0.55f), shape)
     }
     return graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
         .rimLight(shape = shape, strength = 0.28f)

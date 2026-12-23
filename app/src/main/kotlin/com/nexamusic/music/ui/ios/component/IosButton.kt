@@ -8,6 +8,7 @@ package com.nexamusic.music.ui.ios.component
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -135,10 +136,19 @@ fun IosButton(
             if (tint.isSpecified || role == IosButtonRole.Destructive) resolvedTint else colors.label
     }
 
+    val paperSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current?.takeIf { it.usesPaperSurface }
     val surface = when (style) {
         IosButtonStyle.Plain, IosButtonStyle.Borderless -> Modifier
-        IosButtonStyle.Bordered -> Modifier.clip(shape).background(colors.secondarySystemFill)
-        IosButtonStyle.BorderedProminent -> Modifier.clip(shape).background(resolvedTint)
+        IosButtonStyle.Bordered -> if (paperSpec != null) {
+            Modifier.clip(shape).background(paperSpec.cardBackground).border(1.1.dp, paperSpec.borderColor, shape)
+        } else {
+            Modifier.clip(shape).background(colors.secondarySystemFill)
+        }
+        IosButtonStyle.BorderedProminent -> if (paperSpec != null) {
+            Modifier.clip(shape).background(resolvedTint).border(1.2.dp, paperSpec.primaryText, shape)
+        } else {
+            Modifier.clip(shape).background(resolvedTint)
+        }
         IosButtonStyle.Glass -> Modifier.iosGlass(
             shape = shape,
             style = IosGlassStyle.Regular,
