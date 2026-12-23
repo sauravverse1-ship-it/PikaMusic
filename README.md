@@ -3,8 +3,8 @@
   <h1>🎵 Pika Music ✨</h1>
   <p><strong>The All-in-One Open-Source Android Music Player, 12-Preset DSP Audio Lab &amp; Pro Dual-Deck DJ Remix Studio — crafted in Liquid Glass UI.</strong></p>
   <p>
-    <a href="https://sauravverse1-ship-it.github.io/PikaMusic/">
-      <img src="https://img.shields.io/badge/🌐_Website-Pika%20Music-FA2D48?style=for-the-badge" alt="Pika Music Website">
+    <a href="https://t.me/pikamusicgit">
+      <img src="https://img.shields.io/badge/Telegram-Pika%20Music-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Pika Music Telegram">
     </a>
     <a href="https://github.com/sauravverse1-ship-it/PikaMusic/releases/latest">
       <img src="https://img.shields.io/github/v/release/sauravverse1-ship-it/PikaMusic?include_prereleases&display_name=tag&style=for-the-badge&color=0A84FF&logo=android&logoColor=white" alt="Latest Release">
@@ -165,7 +165,7 @@ Every GitHub Release bundles **both APKs in a single release** so you can pick t
 
 - **[⬇️ Download the Latest Pika Music Release](https://github.com/sauravverse1-ship-it/PikaMusic/releases/latest)**
 - **[📚 Browse All Releases](https://github.com/sauravverse1-ship-it/PikaMusic/releases)**
-- **[🌐 Visit the Official App Page](https://sauravverse1-ship-it.github.io/PikaMusic/)**
+- **[📣 Join Pika Music on Telegram](https://t.me/pikamusicgit)**
 
 > **Compatibility:** Android **8.0 (API 26)** or newer • `arm64-v8a` & `x86_64` Universal GMS builds • In-app updater automatically preserves your chosen package (`com.pikamusic.app` ↔ standard, `com.tencent.qqmusic` ↔ Origin Island).
 
@@ -217,6 +217,7 @@ Pika Music is a modular Kotlin + Jetpack Compose + Media3 Android project wired 
 
 ## 🤝 Community, Support & Legal
 
+- 📣 [Telegram Channel](https://t.me/pikamusicgit)
 - 💬 [GitHub Discussions](https://github.com/sauravverse1-ship-it/PikaMusic/discussions)
 - 🐛 [Report an Issue](https://github.com/sauravverse1-ship-it/PikaMusic/issues)
 - 🎧 Companion Auto-DJ Repo: [PikaDJ](https://github.com/sauravverse1-ship-it/PikaDJ)
@@ -237,6 +238,12 @@ Pika Music is an independent open-source project and is not affiliated with, end
 
 ### 💖 Support via UPI
 Support ongoing development directly via UPI: **`Sauravverse@fam`** — [Pay via UPI](upi://pay?pa=Sauravverse%40fam&pn=Saurav%20Verse&cu=INR)
+
+<p align="center">
+  <a href="upi://pay?pa=Sauravverse%40fam&pn=Saurav%20Verse&cu=INR">
+    <img src="assets/upi-qr.jpg" width="280" alt="Scan to pay Sauravverse@fam with any UPI app">
+  </a>
+</p>
 
 ---
 
