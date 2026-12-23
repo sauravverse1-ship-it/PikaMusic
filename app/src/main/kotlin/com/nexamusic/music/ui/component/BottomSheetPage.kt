@@ -42,6 +42,7 @@ import com.nexamusic.music.constants.SheetCornerRadiusKey
 import com.nexamusic.music.ui.component.shapes.ContinuousRoundedRectangle
 import com.nexamusic.music.ui.component.backdrop.Backdrop
 import com.nexamusic.music.ui.ios.foundation.IosTheme
+import com.nexamusic.music.ui.theme.paperCardChrome
 import com.nexamusic.music.utils.rememberPreference
 import kotlinx.coroutines.launch
 import zone.ien.hig.CupertinoModalBottomSheet
@@ -149,7 +150,7 @@ fun BottomSheetPage(
                                 .fillMaxHeight(0.88f)
                                 .then(
                                     when {
-                                        paperSpec != null -> com.nexamusic.music.ui.theme.paperCardChrome(
+                                        paperSpec != null -> Modifier.paperCardChrome(
                                             spec = paperSpec,
                                             shape = ContinuousRoundedRectangle(18.dp),
                                             cornerRadiusDp = 18.dp,

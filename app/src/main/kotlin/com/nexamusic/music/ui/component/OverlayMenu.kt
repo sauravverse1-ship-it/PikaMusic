@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import com.nexamusic.music.ui.ios.foundation.IosMenuMaterial
 import com.nexamusic.music.ui.ios.foundation.IosTheme
 import com.nexamusic.music.ui.ios.foundation.menuVibrancy
+import com.nexamusic.music.ui.theme.paperCardChrome
 import com.nexamusic.music.ui.ios.compat.AppTheme
 import com.nexamusic.music.ui.component.liquidGlass
 import com.nexamusic.music.ui.component.isGlassAllowed
@@ -208,7 +209,7 @@ fun OverlayMenu(
                     // flat solid tinted panel in low-end / non-glass mode.
                     .then(
                         when {
-                            paperSpec != null -> com.nexamusic.music.ui.theme.paperCardChrome(
+                            paperSpec != null -> Modifier.paperCardChrome(
                                 spec = paperSpec,
                                 shape = shape,
                                 cornerRadiusDp = 18.dp,

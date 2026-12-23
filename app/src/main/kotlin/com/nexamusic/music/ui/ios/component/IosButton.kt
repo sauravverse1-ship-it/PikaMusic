@@ -44,6 +44,7 @@ import com.nexamusic.music.ui.ios.foundation.IosTheme
 import com.nexamusic.music.ui.ios.foundation.LocalIosContentColor
 import com.nexamusic.music.ui.ios.foundation.LocalIosTextStyle
 import com.nexamusic.music.ui.ios.foundation.iosGlass
+import com.nexamusic.music.ui.theme.paperPressIndent
 
 /**
  * SwiftUI's ButtonStyle. [Glass] and [GlassProminent] are the iOS 26 materials; the
@@ -140,7 +141,7 @@ fun IosButton(
     val surface = when (style) {
         IosButtonStyle.Plain, IosButtonStyle.Borderless -> Modifier
         IosButtonStyle.Bordered -> if (paperSpec != null) {
-            com.nexamusic.music.ui.theme.paperPressIndent(
+            Modifier.paperPressIndent(
                 spec = paperSpec,
                 shape = shape,
                 fill = paperSpec.cardBackground,
@@ -153,7 +154,7 @@ fun IosButton(
             Modifier.clip(shape).background(colors.secondarySystemFill)
         }
         IosButtonStyle.BorderedProminent -> if (paperSpec != null) {
-            com.nexamusic.music.ui.theme.paperPressIndent(
+            Modifier.paperPressIndent(
                 spec = paperSpec,
                 shape = shape,
                 fill = resolvedTint,

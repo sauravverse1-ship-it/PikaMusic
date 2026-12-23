@@ -23,6 +23,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import com.nexamusic.music.ui.theme.paperCardChrome
+import com.nexamusic.music.ui.theme.paperStampTile
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -345,7 +347,7 @@ fun SettingsLinkCard(
                 .fillMaxWidth()
                 .then(
                     if (paperSpec != null) {
-                        com.nexamusic.music.ui.theme.paperCardChrome(
+                        Modifier.paperCardChrome(
                             spec = paperSpec,
                             shape = cardShape,
                             cornerRadiusDp = 14.dp,
@@ -388,7 +390,7 @@ fun SettingsLinkRow(link: SettingsLink, trailing: String?, selected: Boolean, on
                 .size(36.dp)
                 .then(
                     if (paperSpec != null) {
-                        com.nexamusic.music.ui.theme.paperStampTile(paperSpec, link.title, tileShape)
+                        Modifier.paperStampTile(paperSpec, link.title, tileShape)
                     } else {
                         Modifier.clip(tileShape).background(link.tint(IosTheme.colors))
                     }

@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
@@ -59,6 +60,9 @@ private val ChristmasLightColors = listOf(
     Color(0xFF2ED573), // emerald
     Color(0xFFFFF3CC), // champagne white
 )
+
+private const val COS60 = 0.5f
+private const val SIN60 = 0.8660254f
 
 private val PaperDashEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
 private val WireStrokeColor = Color(0xFF1A3A2C)
@@ -94,7 +98,7 @@ fun AppDecorationOverlay(
         !lowEndPerformance &&
         theme != AppDecorationTheme.PINTEREST_PAPER &&
         theme != AppDecorationTheme.AMOLED_ONYX
-    val minFrameNanos = if (lowRamDevice) maxOf(intensity.minFrameNanos, 66_000_000L) else intensity.minFrameNanos
+    val minFrameNanos = if (lowRamDevice) maxOf(intensity.minFrameNanos, 33_000_000L) else intensity.minFrameNanos
     val alphaScale = intensity.opacityScale
     val sizeScale = intensity.sizeScale
 
@@ -107,8 +111,8 @@ fun AppDecorationOverlay(
             while (true) {
                 withFrameNanos { frameNanos ->
                     if (originNanos == 0L) originNanos = frameNanos
-                    // Adaptive pacing: ~30 fps Balanced/Rich, ~20 fps Subtle, ~15 fps on low-RAM devices.
-                    if (frameNanos - lastTickNanos >= minFrameNanos) {
+                    // Unlocked native display VSync (60 / 90 / 120+ FPS) on normal devices; ~30 fps cap only on low-RAM devices.
+                    if (minFrameNanos == 0L || frameNanos - lastTickNanos >= minFrameNanos) {
                         lastTickNanos = frameNanos
                         clockState.floatValue = ((frameNanos - originNanos) / 1_000_000_000.0).mod(600.0).toFloat()
                     }
@@ -289,39 +293,70 @@ fun AppDecorationOverlay(
                 }
             }
     ) {
-        // Layer 2: lightweight draw-phase-only animated elements scaled by [intensity] (0% CPU when static/low-end).
+        // Layer 2: zero-allocation 120 FPS draw-phase animated elements scaled by [intensity] (0% CPU when static/low-end).
         if (particlesAnimated) {
-            Canvas(modifier = Modifier.fillMaxSize().graphicsLayer(alpha = alphaScale.coerceIn(0.45f, 1f))) {
-                val t = clockState.floatValue
-                when (theme) {
-                    AppDecorationTheme.COLD_WINTER -> {
-                        drawArcticAurora(t, spec.accentColor, spec.particleSecondary)
-                        drawFallingSnow(pool, t, spec.particlePrimary, spec.particleSecondary, withCrystals = true, sizeScale = sizeScale)
-                    }
-                    AppDecorationTheme.CHRISTMAS -> {
-                        drawSideStarlightCurtain(t)
-                        drawChristmasBulbs(t)
-                        drawFallingSnow(pool, t, spec.particlePrimary, spec.particleSecondary, withCrystals = true, sizeScale = sizeScale)
-                    }
-                    AppDecorationTheme.SAKURA_SPRING -> {
-                        drawSakuraPetals(pool, t, spec.particlePrimary, spec.particleSecondary, sizeScale = sizeScale)
-                    }
-                    AppDecorationTheme.GOLDEN_FESTIVE -> {
-                        drawFestiveLanterns(t, spec.accentColor, spec.particlePrimary)
-                        drawRisingBokeh(pool, t, spec.particlePrimary, spec.particleSecondary, ringStyle = true, sizeScale = sizeScale)
-                    }
-                    AppDecorationTheme.MONSOON_RAIN -> {
-                        drawMonsoonLightningSheen(t, spec.particlePrimary)
-                        drawRainStreaks(pool, t, spec.particlePrimary, spec.particleSecondary)
-                        drawRainRipples(t, spec.particlePrimary)
-                    }
-                    AppDecorationTheme.VINYL_LOFI -> {
-                        drawVinylVuShimmer(t, spec.accentColor, spec.particlePrimary)
-                        drawRisingBokeh(pool, t, spec.particlePrimary, spec.particleSecondary, ringStyle = false, sizeScale = sizeScale)
-                    }
-                    else -> Unit
-                }
-            }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer(alpha = alphaScale.coerceIn(0.45f, 1f))
+                    .drawWithCache {
+                        val bandH = size.height * 0.16f
+                        val auroraBrush1 = if (theme == AppDecorationTheme.COLD_WINTER) {
+                            Brush.radialGradient(
+                                listOf(spec.accentColor.copy(alpha = 0.24f), Color.Transparent),
+                                center = Offset(size.width * 0.30f, bandH * 0.15f),
+                                radius = size.width * 0.55f,
+                            )
+                        } else null
+                        val auroraBrush2 = if (theme == AppDecorationTheme.COLD_WINTER) {
+                            Brush.radialGradient(
+                                listOf(spec.particleSecondary.copy(alpha = 0.20f), Color.Transparent),
+                                center = Offset(size.width * 0.72f, bandH * 0.20f),
+                                radius = size.width * 0.50f,
+                            )
+                        } else null
+                        onDrawBehind {
+                            val t = clockState.floatValue
+                            when (theme) {
+                                AppDecorationTheme.COLD_WINTER -> {
+                                    if (auroraBrush1 != null && auroraBrush2 != null) {
+                                        val shift1 = sin(t * 0.55f) * size.width * 0.14f
+                                        val shift2 = cos(t * 0.42f) * size.width * 0.16f
+                                        translate(left = shift1) {
+                                            drawOval(auroraBrush1, Offset(-size.width * 0.25f, -bandH * 0.65f), Size(size.width * 1.1f, bandH * 1.6f))
+                                        }
+                                        translate(left = shift2) {
+                                            drawOval(auroraBrush2, Offset(size.width * 0.22f, -bandH * 0.55f), Size(size.width * 1.0f, bandH * 1.5f))
+                                        }
+                                    }
+                                    drawFallingSnow(pool, t, spec.particlePrimary, spec.particleSecondary, withCrystals = true, sizeScale = sizeScale)
+                                }
+                                AppDecorationTheme.CHRISTMAS -> {
+                                    drawSideStarlightCurtain(t)
+                                    drawChristmasBulbs(t)
+                                    drawFallingSnow(pool, t, spec.particlePrimary, spec.particleSecondary, withCrystals = true, sizeScale = sizeScale)
+                                }
+                                AppDecorationTheme.SAKURA_SPRING -> {
+                                    drawSakuraPetals(pool, t, spec.particlePrimary, spec.particleSecondary, sizeScale = sizeScale)
+                                }
+                                AppDecorationTheme.GOLDEN_FESTIVE -> {
+                                    drawFestiveLanterns(t, spec.accentColor, spec.particlePrimary)
+                                    drawRisingBokeh(pool, t, spec.particlePrimary, spec.particleSecondary, ringStyle = true, sizeScale = sizeScale)
+                                }
+                                AppDecorationTheme.MONSOON_RAIN -> {
+                                    drawMonsoonLightningSheen(t, spec.particlePrimary)
+                                    drawRainStreaks(pool, t, spec.particlePrimary, spec.particleSecondary)
+                                    drawRainRipples(t, spec.particlePrimary)
+                                }
+                                AppDecorationTheme.VINYL_LOFI -> {
+                                    drawVinylVuShimmer(t, spec.accentColor, spec.particlePrimary)
+                                    drawRisingBokeh(pool, t, spec.particlePrimary, spec.particleSecondary, ringStyle = false, sizeScale = sizeScale)
+                                }
+                                else -> Unit
+                            }
+                        }
+                    },
+            )
         }
     }
 }
@@ -518,99 +553,96 @@ private fun DrawScope.drawSakuraBranchBlossoms(width: Float) {
 
 private fun DrawScope.drawChristmasBulbs(t: Float) {
     val count = 11
+    val d = density
     val step = size.width / (count + 1)
-    val baseY = 16.dp.toPx() * 0.85f
-    val haloRadius = 14.dp.toPx()
-    val coreRadius = 3.2.dp.toPx()
+    val baseY = 13.6f * d
+    val haloRadius = 14f * d
+    val coreRadius = 3.2f * d
+    val glintRadius = coreRadius * 0.4f
+    val twoPi = (2.0 * PI).toFloat()
     for (i in 0 until count) {
         val norm = (i + 1).toFloat() / (count + 1)
-        val sag = abs(sin(norm * 2f * PI.toFloat())) * 18f
-        val center = Offset(step * (i + 1), baseY + sag)
+        val sag = abs(sin(norm * twoPi)) * 18f
+        val cx = step * (i + 1)
+        val cy = baseY + sag
+        val center = Offset(cx, cy)
         val pulse = 0.50f + 0.50f * ((sin(t * 2.3f + i * 1.15f) + 1f) * 0.5f)
         val c = ChristmasLightColors[i % ChristmasLightColors.size]
-        drawCircle(c.copy(alpha = 0.28f * pulse), haloRadius, center)
-        drawCircle(c.copy(alpha = 0.95f * pulse), coreRadius, center)
-        drawCircle(Color.White.copy(alpha = 0.7f * pulse), coreRadius * 0.4f, Offset(center.x - 0.7f, center.y - 0.7f))
+        drawCircle(c, haloRadius, center, alpha = 0.28f * pulse)
+        drawCircle(c, coreRadius, center, alpha = 0.95f * pulse)
+        drawCircle(Color.White, glintRadius, Offset(cx - 0.7f, cy - 0.7f), alpha = 0.7f * pulse)
     }
 }
 
-private fun DrawScope.drawArcticAurora(t: Float, accent: Color, secondary: Color) {
-    val bandH = size.height * 0.16f
-    val shift1 = sin(t * 0.55f) * size.width * 0.14f
-    val shift2 = cos(t * 0.42f) * size.width * 0.16f
-    drawOval(
-        brush = Brush.radialGradient(
-            listOf(accent.copy(alpha = 0.24f), Color.Transparent),
-            center = Offset(size.width * 0.30f + shift1, bandH * 0.15f),
-            radius = size.width * 0.55f,
-        ),
-        topLeft = Offset(-size.width * 0.25f + shift1, -bandH * 0.65f),
-        size = Size(size.width * 1.1f, bandH * 1.6f),
-    )
-    drawOval(
-        brush = Brush.radialGradient(
-            listOf(secondary.copy(alpha = 0.20f), Color.Transparent),
-            center = Offset(size.width * 0.72f + shift2, bandH * 0.20f),
-            radius = size.width * 0.50f,
-        ),
-        topLeft = Offset(size.width * 0.22f + shift2, -bandH * 0.55f),
-        size = Size(size.width * 1.0f, bandH * 1.5f),
-    )
-}
-
 private fun DrawScope.drawSideStarlightCurtain(t: Float) {
-    val edgeInset = 10.dp.toPx()
+    val d = density
+    val edgeInset = 10f * d
     val strandHeight = size.height * 0.28f
+    val wireStroke = 0.9f * d
+    val haloR = 7f * d
+    val coreR = 2.1f * d
+    val wireColor = Color(0xFFFDE68A)
+    val haloColor = Color(0xFFFBBF24)
+    val coreColor = Color(0xFFFFFBEB)
     for (side in 0..1) {
         val x = if (side == 0) edgeInset else size.width - edgeInset
-        drawLine(
-            color = Color(0xFFFDE68A).copy(alpha = 0.24f),
-            start = Offset(x, 0f),
-            end = Offset(x, strandHeight),
-            strokeWidth = 0.9.dp.toPx(),
-        )
+        drawLine(wireColor, Offset(x, 0f), Offset(x, strandHeight), strokeWidth = wireStroke, alpha = 0.24f)
         for (i in 1..4) {
-            val y = strandHeight * (i / 4f)
+            val y = strandHeight * (i * 0.25f)
             val pulse = 0.45f + 0.55f * ((sin(t * 2.8f + i * 1.4f + side * 2.1f) + 1f) * 0.5f)
-            drawCircle(Color(0xFFFBBF24).copy(alpha = 0.24f * pulse), 7.dp.toPx(), Offset(x, y))
-            drawCircle(Color(0xFFFFFBEB).copy(alpha = 0.92f * pulse), 2.1.dp.toPx(), Offset(x, y))
+            val pt = Offset(x, y)
+            drawCircle(haloColor, haloR, pt, alpha = 0.24f * pulse)
+            drawCircle(coreColor, coreR, pt, alpha = 0.92f * pulse)
         }
     }
 }
 
 private fun DrawScope.drawVinylVuShimmer(t: Float, accent: Color, glow: Color) {
+    val d = density
     val bars = 12
-    val bottomY = size.height - 4.dp.toPx()
+    val bottomY = size.height - 4f * d
     val step = size.width / (bars + 1)
-    val barW = 5.dp.toPx()
+    val barW = 5f * d
+    val halfW = barW * 0.5f
+    val radius = CornerRadius(2f * d, 2f * d)
     for (i in 0 until bars) {
         val level = 0.25f + 0.75f * abs(sin(t * (1.8f + (i % 3) * 0.7f) + i * 0.8f))
-        val h = (6f + level * 16f).dp.toPx()
-        val x = step * (i + 1) - barW / 2f
+        val h = (6f + level * 16f) * d
+        val x = step * (i + 1) - halfW
         drawRoundRect(
-            color = (if (i % 2 == 0) accent else glow).copy(alpha = 0.16f + 0.14f * level),
+            color = if (i % 2 == 0) accent else glow,
             topLeft = Offset(x, bottomY - h),
             size = Size(barW, h),
-            cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()),
+            cornerRadius = radius,
+            alpha = 0.16f + 0.14f * level,
         )
     }
 }
 
 private fun DrawScope.drawFestiveLanterns(t: Float, accent: Color, glow: Color) {
+    val d = density
     val positions = floatArrayOf(0.10f, 0.30f, 0.50f, 0.70f, 0.90f)
-    val topY = 8.dp.toPx()
+    val topY = 8f * d
+    val bodyW = 13f * d
+    val bodyH = 17f * d
+    val halfBodyW = bodyW * 0.5f
+    val halfBodyH = bodyH * 0.5f
+    val haloR = 26f * d
+    val coreR = 3.2f * d
+    val coreColor = Color(0xFFFFFBEB)
     for (i in positions.indices) {
         val x = size.width * positions[i]
-        val drop = if (i % 2 == 0) 28.dp.toPx() else 18.dp.toPx()
-        val sway = sin(t * 1.15f + i * 1.4f) * 5.dp.toPx()
+        val drop = (if (i % 2 == 0) 28f else 18f) * d
+        val sway = sin(t * 1.15f + i * 1.4f) * (5f * d)
+        val cx = x + sway
         val cy = topY + drop
-        val center = Offset(x + sway, cy)
+        val center = Offset(cx, cy)
         val pulse = 0.72f + 0.28f * sin(t * 2.0f + i * 1.1f)
-        drawLine(accent.copy(alpha = 0.70f), Offset(x, 0f), Offset(center.x, cy - 9.dp.toPx()), strokeWidth = 1.dp.toPx())
-        drawCircle(glow.copy(alpha = 0.28f * pulse), 26.dp.toPx(), center)
-        drawOval(accent.copy(alpha = 0.84f * pulse), Offset(center.x - 6.5.dp.toPx(), cy - 8.5.dp.toPx()), Size(13.dp.toPx(), 17.dp.toPx()))
-        drawCircle(Color(0xFFFFFBEB).copy(alpha = 0.92f * pulse), 3.2.dp.toPx(), center)
-        drawLine(glow.copy(alpha = 0.65f * pulse), Offset(center.x, cy + 8.dp.toPx()), Offset(center.x, cy + 15.dp.toPx()), strokeWidth = 1.1.dp.toPx())
+        drawLine(accent, Offset(x, 0f), Offset(cx, cy - 9f * d), strokeWidth = d, alpha = 0.70f)
+        drawCircle(glow, haloR, center, alpha = 0.28f * pulse)
+        drawOval(accent, Offset(cx - halfBodyW, cy - halfBodyH), Size(bodyW, bodyH), alpha = 0.84f * pulse)
+        drawCircle(coreColor, coreR, center, alpha = 0.92f * pulse)
+        drawLine(glow, Offset(cx, cy + 8f * d), Offset(cx, cy + 15f * d), strokeWidth = 1.1f * d, alpha = 0.65f * pulse)
     }
 }
 
@@ -624,34 +656,34 @@ private fun DrawScope.drawFallingSnow(
 ) {
     val w = size.width
     val h = size.height
+    val d = density * sizeScale
+    val crystalStroke = density
     for (i in 0 until pool.count) {
         val y = ((pool.seedY[i] + t * pool.speed[i] * 0.055f) % 1.08f) * h - 10f
         val x = ((pool.seedX[i] + sin(t * pool.drift[i] + pool.phase[i]) * 0.04f) * w)
             .let { ((it % w) + w) % w }
-        val r = pool.radiusDp[i].dp.toPx() * sizeScale
+        val r = pool.radiusDp[i] * d
         val base = if (pool.isPrimary[i]) primary else secondary
         if (withCrystals && pool.isCrystal[i]) {
-            drawSnowflakeStar(Offset(x, y), r * 1.8f, base.copy(alpha = 0.72f))
+            drawSnowflakeStar(Offset(x, y), r * 1.8f, base, alpha = 0.72f, strokeWidth = crystalStroke)
         } else {
-            drawCircle(base.copy(alpha = 0.62f), r, Offset(x, y))
+            drawCircle(base, r, Offset(x, y), alpha = 0.62f)
         }
     }
 }
 
-private fun DrawScope.drawSnowflakeStar(center: Offset, radius: Float, color: Color) {
-    val stroke = 1.dp.toPx()
-    for (a in 0 until 3) {
-        val angle = a * (PI / 3.0)
-        val dx = cos(angle).toFloat() * radius
-        val dy = sin(angle).toFloat() * radius
-        drawLine(
-            color = color,
-            start = Offset(center.x - dx, center.y - dy),
-            end = Offset(center.x + dx, center.y + dy),
-            strokeWidth = stroke,
-            cap = StrokeCap.Round,
-        )
-    }
+private fun DrawScope.drawSnowflakeStar(
+    center: Offset,
+    radius: Float,
+    color: Color,
+    alpha: Float = 1f,
+    strokeWidth: Float = density,
+) {
+    val dx = COS60 * radius
+    val dy = SIN60 * radius
+    drawLine(color, Offset(center.x - radius, center.y), Offset(center.x + radius, center.y), strokeWidth = strokeWidth, cap = StrokeCap.Round, alpha = alpha)
+    drawLine(color, Offset(center.x - dx, center.y - dy), Offset(center.x + dx, center.y + dy), strokeWidth = strokeWidth, cap = StrokeCap.Round, alpha = alpha)
+    drawLine(color, Offset(center.x + dx, center.y - dy), Offset(center.x - dx, center.y + dy), strokeWidth = strokeWidth, cap = StrokeCap.Round, alpha = alpha)
 }
 
 private fun DrawScope.drawSakuraPetals(
@@ -663,17 +695,19 @@ private fun DrawScope.drawSakuraPetals(
 ) {
     val w = size.width
     val h = size.height
+    val d = density * sizeScale
     for (i in 0 until pool.count) {
         val y = ((pool.seedY[i] + t * pool.speed[i] * 0.052f) % 1.08f) * h - 14f
         val x = ((pool.seedX[i] - t * 0.018f + sin(t * pool.drift[i] + pool.phase[i]) * 0.045f) * w)
             .let { ((it % w) + w) % w }
         val flutter = 0.55f + 0.45f * abs(sin(t * 2.1f + pool.phase[i]))
-        val pw = pool.radiusDp[i].dp.toPx() * 2.7f * flutter * sizeScale
-        val ph = pool.radiusDp[i].dp.toPx() * 1.45f * sizeScale
+        val r = pool.radiusDp[i] * d
+        val pw = r * 2.7f * flutter
+        val ph = r * 1.45f
         val angle = (t * 36f * pool.speed[i] + pool.phase[i] * 57f) % 360f
         val base = if (pool.isPrimary[i]) primary else secondary
         rotate(degrees = angle, pivot = Offset(x, y)) {
-            drawOval(base.copy(alpha = 0.66f), Offset(x - pw / 2f, y - ph / 2f), Size(pw, ph))
+            drawOval(base, Offset(x - pw * 0.5f, y - ph * 0.5f), Size(pw, ph), alpha = 0.66f)
         }
     }
 }
@@ -688,17 +722,19 @@ private fun DrawScope.drawRisingBokeh(
 ) {
     val w = size.width
     val h = size.height
+    val d = density * sizeScale * (if (ringStyle) 2.2f else 1.5f)
+    val ringStroke = Stroke(1.2f * density)
     for (i in 0 until pool.count) {
         val y = (1.06f - ((pool.seedY[i] + t * pool.speed[i] * 0.038f) % 1.12f)) * h
         val x = ((pool.seedX[i] + sin(t * pool.drift[i] + pool.phase[i]) * 0.03f) * w)
             .let { ((it % w) + w) % w }
-        val r = pool.radiusDp[i].dp.toPx() * (if (ringStyle) 2.2f else 1.5f) * sizeScale
+        val r = pool.radiusDp[i] * d
         val pulse = 0.45f + 0.55f * ((sin(t * 1.5f + pool.phase[i]) + 1f) * 0.5f)
         val base = if (pool.isPrimary[i]) primary else secondary
         if (ringStyle && pool.isCrystal[i]) {
-            drawCircle(base.copy(alpha = 0.34f * pulse), r * 1.3f, Offset(x, y), style = Stroke(1.2.dp.toPx()))
+            drawCircle(base, r * 1.3f, Offset(x, y), alpha = 0.34f * pulse, style = ringStroke)
         } else {
-            drawCircle(base.copy(alpha = 0.32f * pulse), r, Offset(x, y))
+            drawCircle(base, r, Offset(x, y), alpha = 0.32f * pulse)
         }
     }
 }
@@ -711,7 +747,7 @@ private fun DrawScope.drawMonsoonLightningSheen(t: Float, color: Color) {
         else -> 0f
     }
     if (flash > 0.005f) {
-        drawRect(color.copy(alpha = flash))
+        drawRect(color, alpha = flash)
     }
 }
 
@@ -723,10 +759,11 @@ private fun DrawScope.drawRainStreaks(
 ) {
     val w = size.width
     val h = size.height
-    val lenNear = 20.dp.toPx()
-    val lenFar = 12.dp.toPx()
-    val strokeNear = 1.3.dp.toPx()
-    val strokeFar = 0.85.dp.toPx()
+    val d = density
+    val lenNear = 20f * d
+    val lenFar = 12f * d
+    val strokeNear = 1.3f * d
+    val strokeFar = 0.85f * d
     for (i in 0 until pool.count) {
         val near = pool.isCrystal[i]
         val y = ((pool.seedY[i] + t * pool.speed[i] * (if (near) 0.52f else 0.34f)) % 1.08f) * h - 20f
@@ -735,27 +772,31 @@ private fun DrawScope.drawRainStreaks(
         val len = if (near) lenNear else lenFar
         val base = if (pool.isPrimary[i]) primary else secondary
         drawLine(
-            color = base.copy(alpha = if (near) 0.42f else 0.24f),
+            color = base,
             start = Offset(x, y),
             end = Offset(x - len * 0.26f, y + len),
             strokeWidth = if (near) strokeNear else strokeFar,
             cap = StrokeCap.Round,
+            alpha = if (near) 0.42f else 0.24f,
         )
     }
 }
 
 private fun DrawScope.drawRainRipples(t: Float, color: Color) {
+    val d = density
+    val rippleStroke = Stroke(width = d)
     for (i in 0 until 4) {
         val p = ((t * 0.55f + i * 0.27f) % 1f)
         val cx = size.width * (0.18f + i * 0.22f)
         val cy = size.height * (0.86f + (i % 2) * 0.05f)
-        val rx = (6f + p * 26f).dp.toPx()
+        val rx = (6f + p * 26f) * d
         val ry = rx * 0.35f
         drawOval(
-            color = color.copy(alpha = (1f - p) * 0.30f),
-            topLeft = Offset(cx - rx / 2f, cy - ry / 2f),
+            color = color,
+            topLeft = Offset(cx - rx * 0.5f, cy - ry * 0.5f),
             size = Size(rx, ry),
-            style = Stroke(width = 1.dp.toPx()),
+            alpha = (1f - p) * 0.30f,
+            style = rippleStroke,
         )
     }
 }

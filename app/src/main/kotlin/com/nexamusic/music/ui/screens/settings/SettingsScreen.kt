@@ -75,6 +75,8 @@ import com.nexamusic.music.ui.component.shapes.ContinuousCapsule
 import com.nexamusic.music.ui.component.shapes.ContinuousRoundedRectangle
 import com.nexamusic.music.ui.ios.compat.Text
 import com.nexamusic.music.ui.ios.foundation.IosTheme
+import com.nexamusic.music.ui.theme.paperCardChrome
+import com.nexamusic.music.ui.theme.paperStampTile
 import com.nexamusic.music.ui.ios.foundation.iosRowPress
 import com.nexamusic.music.ui.ios.foundation.IosMetrics
 import com.nexamusic.music.constants.LocalOnlyModeKey
@@ -283,7 +285,7 @@ private fun LocalOnlyRow() {
             .fillMaxWidth()
             .then(
                 if (paperSpec != null) {
-                    com.nexamusic.music.ui.theme.paperCardChrome(paperSpec, rowShape)
+                    Modifier.paperCardChrome(paperSpec, rowShape)
                 } else {
                     Modifier.clip(rowShape).background(IosTheme.colors.secondarySystemGroupedBackground)
                 }
@@ -298,7 +300,7 @@ private fun LocalOnlyRow() {
                 .size(36.dp)
                 .then(
                     if (paperSpec != null) {
-                        com.nexamusic.music.ui.theme.paperStampTile(paperSpec, "Local-only mode", tileShape)
+                        Modifier.paperStampTile(paperSpec, "Local-only mode", tileShape)
                     } else {
                         Modifier.clip(tileShape).background(SettingsDesign.tileColor("Local-only mode"))
                     }
@@ -336,7 +338,7 @@ private fun LowEndPerformanceRow() {
             .fillMaxWidth()
             .then(
                 if (paperSpec != null) {
-                    com.nexamusic.music.ui.theme.paperCardChrome(paperSpec, rowShape)
+                    Modifier.paperCardChrome(paperSpec, rowShape)
                 } else {
                     Modifier.clip(rowShape).background(IosTheme.colors.secondarySystemGroupedBackground)
                 }
@@ -351,7 +353,7 @@ private fun LowEndPerformanceRow() {
                 .size(36.dp)
                 .then(
                     if (paperSpec != null) {
-                        com.nexamusic.music.ui.theme.paperStampTile(paperSpec, "Low-end device mode", tileShape)
+                        Modifier.paperStampTile(paperSpec, "Low-end device mode", tileShape)
                     } else {
                         Modifier.clip(tileShape).background(SettingsDesign.tileColor("Low-end device mode"))
                     }
@@ -444,7 +446,7 @@ private fun SearchBar(value: String, onValueChange: (String) -> Unit, modifier: 
                     .height(52.dp)
                     .then(
                         if (paperSpec != null) {
-                            com.nexamusic.music.ui.theme.paperCardChrome(paperSpec, searchShape, cornerRadiusDp = 14.dp)
+                            Modifier.paperCardChrome(paperSpec, searchShape, cornerRadiusDp = 14.dp)
                         } else {
                             Modifier
                                 .shadow(10.dp, searchShape, clip = false)

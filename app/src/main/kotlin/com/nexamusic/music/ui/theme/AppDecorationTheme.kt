@@ -101,16 +101,16 @@ enum class PaperTextureStyle(val label: String) {
     BLANK_COTTON("Cotton"),
 }
 
-/** Visual density & pacing preset for ambient seasonal overlays. */
+/** Visual density & pacing preset for ambient seasonal overlays (runs at native display VSync up to 120+ FPS). */
 enum class DecorationIntensity(
     val label: String,
     val opacityScale: Float,
     val sizeScale: Float,
     val minFrameNanos: Long,
 ) {
-    SUBTLE("Subtle", opacityScale = 0.62f, sizeScale = 0.88f, minFrameNanos = 50_000_000L), // ~20 fps
-    BALANCED("Balanced", opacityScale = 1.0f, sizeScale = 1.0f, minFrameNanos = 33_000_000L), // ~30 fps
-    RICH("Rich", opacityScale = 1.32f, sizeScale = 1.15f, minFrameNanos = 33_000_000L), // ~30 fps
+    SUBTLE("Subtle", opacityScale = 0.62f, sizeScale = 0.88f, minFrameNanos = 0L), // native VSync (60-120 fps)
+    BALANCED("Balanced", opacityScale = 1.0f, sizeScale = 1.0f, minFrameNanos = 0L), // native VSync (60-120 fps)
+    RICH("Rich", opacityScale = 1.32f, sizeScale = 1.15f, minFrameNanos = 0L), // native VSync (60-120 fps)
 }
 
 fun AppDecorationTheme.paletteSpec(

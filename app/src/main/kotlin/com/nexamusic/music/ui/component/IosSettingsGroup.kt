@@ -44,6 +44,8 @@ import com.nexamusic.music.ui.ios.foundation.iosRowPress
 import com.nexamusic.music.ui.ios.foundation.LocalIosContentColor
 import com.nexamusic.music.ui.ios.foundation.LocalIosTextStyle
 import com.nexamusic.music.ui.screens.settings.SettingsDesign
+import com.nexamusic.music.ui.theme.paperCardChrome
+import com.nexamusic.music.ui.theme.paperStampTile
 
 /**
  * An iOS inset-grouped settings section: a sentence-case header over one rounded card
@@ -84,7 +86,7 @@ fun IosSettingsGroup(
                 .fillMaxWidth()
                 .then(
                     if (paperSpec != null) {
-                        com.nexamusic.music.ui.theme.paperCardChrome(paperSpec, cardShape, cornerRadiusDp = cardRadius)
+                        Modifier.paperCardChrome(paperSpec, cardShape, cornerRadiusDp = cardRadius)
                     } else {
                         Modifier
                             .clip(cardShape)
@@ -183,7 +185,7 @@ private fun IosSettingsIconTile(icon: Painter, item: IosSettingsItem, settingsRe
                     .size(if (settingsRedesign) 36.dp else IosMetrics.IconTileSize)
                     .then(
                         if (paperSpec != null) {
-                            com.nexamusic.music.ui.theme.paperStampTile(paperSpec, icon.toString(), tileShape)
+                            Modifier.paperStampTile(paperSpec, icon.toString(), tileShape)
                         } else {
                             Modifier.clip(tileShape).background(
                                 if (settingsRedesign) SettingsDesign.appearanceTile else when {
