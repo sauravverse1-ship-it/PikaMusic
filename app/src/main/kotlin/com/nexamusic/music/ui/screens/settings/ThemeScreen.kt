@@ -128,7 +128,7 @@ fun ThemeScreen(
     val (_, onDynamicThemeChange) = rememberPreference(DynamicThemeKey, defaultValue = true)
     val (decorationTheme, onDecorationThemeChange) = rememberEnumPreference(
         AppDecorationThemeKey,
-        AppDecorationTheme.DEFAULT,
+        AppDecorationTheme.CHRISTMAS,
     )
     val (ambientDecorationsEnabled, onAmbientDecorationsChange) = rememberPreference(
         AmbientDecorationsEnabledKey,

@@ -255,7 +255,7 @@ internal fun AppRootContent(
     val themeColor = Color(selectedThemeColorInt)
     val decorationTheme by rememberEnumPreference(
         com.nexamusic.music.constants.AppDecorationThemeKey,
-        defaultValue = AppDecorationTheme.DEFAULT,
+        defaultValue = AppDecorationTheme.CHRISTMAS,
     )
     val (ambientDecorationsEnabled) = rememberPreference(
         com.nexamusic.music.constants.AmbientDecorationsEnabledKey,
