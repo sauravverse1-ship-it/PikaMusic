@@ -49,7 +49,7 @@ private fun introIconPaths(name: String): List<String> = when (name) {
     "note", "music-note" -> NexaIntroIconPaths.Note
     "star" -> NexaIntroIconPaths.Star
     "chat" -> NexaIntroIconPaths.Chat
-    else -> error("Unknown Nexa intro line icon: $name")
+    else -> error("Unknown Pika Music intro line icon: $name")
 }.split('|')
 
 /**
@@ -83,7 +83,7 @@ fun AnimatedLineIcon(
             durationMillis = if (reduceMotion) 0 else NexaIntroIconPaths.DrawDurationMs,
             easing = FastOutSlowInEasing,
         ),
-        label = "nexa-line-icon-draw",
+        label = "pika-line-icon-draw",
     )
     val paths = remember(name) {
         introIconPaths(name).map { d -> PathParser().parsePathString(d).toPath() }

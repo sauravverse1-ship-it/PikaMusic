@@ -1,12 +1,12 @@
-# NexaMusic branding migration
+# Pika Music Branding & Package IDs
 
-This branch replaces app-owned NexaMusic identifiers with NexaMusic across the Android application and supporting modules.
+This repository is **Pika Music** (`https://github.com/sauravverse1-ship-it/PikaMusic`), maintained by **Saurav Verse**.
 
-- Kotlin package roots and source directories were renamed to `com.nexamusic`.
-- App-owned class, resource, directory, and filename identifiers were renamed.
-- Room schema history was moved from `com.nexamusic.music.db.InternalDatabase` to `com.nexamusic.music.db.InternalDatabase`; schema versions and definitions were retained.
-- The installed application ID remains `com.nexamusic.music` to preserve update compatibility.
-- `LICENSE` and `NOTICE` contents remain unchanged to preserve required attribution.
-- GitHub workflow definitions were left untouched by the bulk rename because the connected GitHub integration does not have workflow-file write permission.
+- **Display App Name:** `Pika Music` (`@string/app_name`)
+- **Gradle Root Project Name:** `PikaMusic` (`settings.gradle.kts`)
+- **Standard Release Package ID:** `com.pikamusic.app` (`pikamusic-<version>.apk`)
+- **Origin Island Release Package ID:** `com.tencent.qqmusic` (`pikamusic-<version>-origin-island.apk`, built with `-PcustomApplicationId=com.tencent.qqmusic`)
+- **Official Icon:** `assets/pikamusic-icon.png`
+- **Official Channel:** https://t.me/pikamusicgit
 
-The cleanup job's verification reported zero remaining NexaMusic paths and zero remaining non-legal text references outside the preserved GitHub workflow files.
+> Internal Kotlin package roots (`com.nexamusic.music`), Room schema namespaces, and native library names (`nexamusic_analysis`) are retained internally solely for database/upgrade compatibility and third-party add-on support.

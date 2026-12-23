@@ -15,7 +15,7 @@ import com.nexamusic.music.constants.BrandFontEnabledKey
 import com.nexamusic.music.utils.rememberPreference
 
 /** The product wordmark, always set in caps. */
-const val BrandName = "NEXAMUSIC"
+const val BrandName = "PIKA MUSIC"
 
 /** Chillax — the display face used for the wordmark and artist names. */
 val ChillaxFontFamily = FontFamily(

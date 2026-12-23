@@ -508,7 +508,7 @@ fun ContentAdvancedSettings(
                     onClick = {
                         clientProbeOutput?.let { text ->
                             val clipboard = context.getSystemService(ClipboardManager::class.java)
-                            clipboard?.setPrimaryClip(ClipData.newPlainText("NexaMusic client probe", text))
+                            clipboard?.setPrimaryClip(ClipData.newPlainText("Pika Music client probe", text))
                         }
                         showClientProbeDialog = false
                     },

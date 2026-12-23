@@ -337,7 +337,7 @@ private fun UpdateScreenLegacy(navController: NavHostController) {
                                                 ContextCompat.startActivity(context, installIntent, null)
                                             }
                                         } else {
-                                            val urlToDownload = currentStatus.apkUrl ?: "https://github.com/sauravverse1-ship-it/PikaMusic/releases/download/${currentStatus.version}/nexamusic-${currentStatus.version}.apk"
+                                            val urlToDownload = currentStatus.apkUrl ?: "https://github.com/sauravverse1-ship-it/PikaMusic/releases/download/${currentStatus.version}/pikamusic-${currentStatus.version}.apk"
                                             val downloadRequest = OneTimeWorkRequestBuilder<UpdateDownloadWorker>()
                                                 .setInputData(workDataOf("apk_url" to urlToDownload, "version" to currentStatus.version, "file_size" to currentStatus.size))
                                                 .addTag("update_download")

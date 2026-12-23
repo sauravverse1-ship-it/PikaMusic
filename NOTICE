@@ -1,4 +1,4 @@
-NexaMusic includes source adapted from and bundled with third-party open-source projects.
+Pika Music includes source adapted from and bundled with third-party open-source projects.
 
 ## Lyrics providers
 
@@ -34,6 +34,6 @@ Official music video matching is adapted from Square
 
 ## Base project
 
-NexaMusic began as a fork of Convx, an Android music player originally built on an open-source
-GPL-3.0 music player. NexaMusic has since been independently developed and substantially
-modified. This project remains licensed under the GNU General Public License v3.0 (see LICENSE).
+Pika Music is independently developed by Saurav Verse and evolved from NexaMusic / Convx, an Android
+music player originally built on an open-source GPL-3.0 music player. This project remains licensed
+under the GNU General Public License v3.0 (see LICENSE).

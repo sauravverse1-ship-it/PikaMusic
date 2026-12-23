@@ -980,7 +980,7 @@ private fun enqueueUpdateDownload(
     release: NexaMusicUpdateStatus.Available
 ) {
     val url = release.apkUrl
-        ?: "https://github.com/sauravverse1-ship-it/PikaMusic/releases/download/${release.version}/nexamusic-${release.version}.apk"
+        ?: "https://github.com/sauravverse1-ship-it/PikaMusic/releases/download/${release.version}/pikamusic-${release.version}.apk"
     val request = OneTimeWorkRequestBuilder<UpdateDownloadWorker>()
         .setInputData(
             workDataOf(
