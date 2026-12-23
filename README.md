@@ -25,6 +25,11 @@
     </a>
   </p>
   <p>
+    <a href="upi://pay?pa=Sauravverse%40fam&pn=Saurav%20Verse&cu=INR">
+      <img src="assets/upi-qr.jpg" width="210" alt="Scan to pay Sauravverse@fam with any UPI app">
+    </a>
+  </p>
+  <p>
     <sub>Built with <b>Kotlin</b> • <b>Jetpack Compose</b> • <b>Media3</b> • <b>Material 3</b> • <b>Cupertino Liquid Glass (<code>hig/</code>)</b> • <b>Android 8.0+ (API 26+)</b></sub>
   </p>
 </div>
