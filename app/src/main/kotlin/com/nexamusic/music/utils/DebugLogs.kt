@@ -136,7 +136,7 @@ object DebugLogs {
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(Intent.EXTRA_SUBJECT, "nexamusic debug log")
+                putExtra(Intent.EXTRA_SUBJECT, "Pika Music debug log")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             context.startActivity(Intent.createChooser(intent, "Share debug log"))
@@ -144,7 +144,7 @@ object DebugLogs {
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_TEXT, body)
-                putExtra(Intent.EXTRA_SUBJECT, "nexamusic debug log")
+                putExtra(Intent.EXTRA_SUBJECT, "Pika Music debug log")
             }
             context.startActivity(Intent.createChooser(intent, "Share debug log"))
         }

@@ -244,6 +244,16 @@ fun AppDecorationOverlay(
                             }
                         }
 
+                        AppDecorationTheme.REZERO_SPIRIT -> {
+                            if (ambientEnabled) {
+                                drawRect(
+                                    color = Color(0xFFBBD7FF).copy(alpha = 0.35f),
+                                    topLeft = Offset.Zero,
+                                    size = Size(size.width, 2.dp.toPx()),
+                                )
+                            }
+                        }
+
                         AppDecorationTheme.SLAYER_BLADE -> {
                             if (ambientEnabled) {
                                 // Iconic subtle emerald/obsidian haori checkerboard strip along top edge.

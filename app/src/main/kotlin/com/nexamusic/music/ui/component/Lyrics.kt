@@ -1547,12 +1547,18 @@ fun Lyrics(
                                 )
                                 buildAnnotatedString {
                                     withStyle(
-                                        SpanStyle(
-                                            brush = if (isActiveLine) lineBrush else null,
-                                            color = if (isActiveLine) Color.Unspecified else expressiveAccent.copy(alpha = if (!isSynced) 0.92f else 0.40f),
-                                            fontWeight = if (isActiveLine) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                            shadow = if (isActiveLine) Shadow(expressiveAccent.copy(alpha = 0.35f), Offset.Zero, 12f) else null
-                                        )
+                                        if (isActiveLine) {
+                                            SpanStyle(
+                                                brush = lineBrush,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                shadow = Shadow(expressiveAccent.copy(alpha = 0.35f), Offset.Zero, 12f)
+                                            )
+                                        } else {
+                                            SpanStyle(
+                                                color = expressiveAccent.copy(alpha = if (!isSynced) 0.92f else 0.40f),
+                                                fontWeight = FontWeight.SemiBold,
+                                            )
+                                        }
                                     ) { append(mainText) }
                                 }
                             }
@@ -1638,12 +1644,18 @@ fun Lyrics(
                                 )
                                 buildAnnotatedString {
                                     withStyle(
-                                        SpanStyle(
-                                            brush = if (isActiveLine) lineBrush else null,
-                                            color = if (isActiveLine) Color.Unspecified else expressiveAccent.copy(alpha = if (!isSynced) 0.92f else 0.38f),
-                                            fontWeight = if (isActiveLine) FontWeight.ExtraBold else FontWeight.Medium,
-                                            shadow = if (isActiveLine && lyricsGlowEffect) Shadow(expressiveAccent.copy(alpha = 0.35f), Offset.Zero, 14f) else null
-                                        )
+                                        if (isActiveLine) {
+                                            SpanStyle(
+                                                brush = lineBrush,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                shadow = if (lyricsGlowEffect) Shadow(expressiveAccent.copy(alpha = 0.35f), Offset.Zero, 14f) else null
+                                            )
+                                        } else {
+                                            SpanStyle(
+                                                color = expressiveAccent.copy(alpha = if (!isSynced) 0.92f else 0.38f),
+                                                fontWeight = FontWeight.Medium,
+                                            )
+                                        }
                                     ) { append(mainText) }
                                 }
                             }
