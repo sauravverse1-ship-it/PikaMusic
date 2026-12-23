@@ -100,7 +100,7 @@ fun AppleMusicV3Lyrics(
     // every frame for karaoke, but the list only needs to react when the active line changes.
     val activeIndex by remember(lines) {
         androidx.compose.runtime.derivedStateOf {
-            lines.indexOfLast { it.time <= framePosition }.coerceAtLeast(0)
+            lines.indexOfLast { it.time <= framePosition }
         }
     }
     val lyricRubber = rememberLyricRubber(listState)
@@ -150,7 +150,8 @@ fun AppleMusicV3Lyrics(
                 } * if (isBackground) 0.88f else 1f
                 val alpha by animateFloatAsState(targetAlpha, spring(dampingRatio = 0.82f, stiffness = 260f), label = "appleV3Alpha")
                 val scale by animateFloatAsState(targetScale, spring(dampingRatio = 0.78f, stiffness = 230f), label = "appleV3Scale")
-                val blurRadius = if (distance >= 2) (distance - 1) * 1.1f else 0f
+                val targetBlur = if (distance >= 2) ((distance - 1) * 1.1f).coerceAtMost(5.5f) else 0f
+                val blurRadius by animateFloatAsState(targetBlur, tween(320), label = "appleV3Blur")
                 val translation by entry.translatedTextFlow.collectAsStateWithLifecycle()
                 val romanized by entry.romanizedTextFlow.collectAsStateWithLifecycle()
 
@@ -183,19 +184,23 @@ fun AppleMusicV3Lyrics(
                         ),
                     horizontalAlignment = lineAlignment,
                 ) {
-                    val words = remember(entry) {
+                    val nextLineTimeForWords = lines.getOrNull(index + 1)?.time
+                    val words = remember(entry, nextLineTimeForWords) {
                         val timed = entry.words.orEmpty()
                         if (timed.isNotEmpty()) {
+                            val wordsAreAbsolute = entry.time > 0L && timed.any { (it.startTime * 1000.0).toLong() >= (entry.time - 500L) }
+                            val offsetMs = if (wordsAreAbsolute) 0L else entry.time
                             timed.map { word ->
+                                val ws = (word.startTime * 1000.0).toLong() + offsetMs
                                 Triple(
                                     word.text,
-                                    (word.startTime * 1000.0).toLong(),
-                                    (word.endTime * 1000.0).toLong().coerceAtLeast((word.startTime * 1000.0).toLong() + 1L),
+                                    ws,
+                                    ((word.endTime * 1000.0).toLong() + offsetMs).coerceAtLeast(ws + 1L),
                                 )
                             }
                         } else {
                             val tokens = entry.text.split(Regex("(?<=\\s)|(?=\\s)")).filter { it.isNotEmpty() }
-                            val nextTime = lines.getOrNull(index + 1)?.time ?: (entry.time + 4000L)
+                            val nextTime = nextLineTimeForWords ?: (entry.time + 4000L)
                             val duration = (nextTime - entry.time).coerceAtLeast(800L)
                             val totalWeight = tokens.sumOf { it.length.coerceAtLeast(1) }.coerceAtLeast(1)
                             var cursor = entry.time
@@ -254,7 +259,9 @@ fun AppleMusicV3Lyrics(
                                 }
                             }
                             if (sourceCursor < entry.text.length) {
-                                append(entry.text.substring(sourceCursor))
+                                withStyle(SpanStyle(color = textColor.copy(alpha = if (isActive) 0.40f else 0.86f), fontWeight = FontWeight.Bold)) {
+                                    append(entry.text.substring(sourceCursor))
+                                }
                             }
                         }
                     }
@@ -270,8 +277,8 @@ fun AppleMusicV3Lyrics(
                         lineHeight = (fontSize * lineSpacing.coerceIn(1.12f, 1.45f)).sp,
                         style = TextStyle(
                             shadow = if (isActive) {
-                                Shadow(color = accentColor.copy(alpha = 0.18f), blurRadius = 12f)
-                            } else Shadow(Color.Transparent, blurRadius = 0f)
+                                Shadow(color = accentColor.copy(alpha = 0.22f), blurRadius = 12f)
+                            } else null
                         ),
                     )
 

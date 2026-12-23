@@ -150,20 +150,6 @@ fun AppearanceSettings(
     activity: Activity,
     snackbarHostState: SnackbarHostState,
 ) {
-    var showAppIconAvailableSoon by rememberSaveable { mutableStateOf(false) }
-    if (showAppIconAvailableSoon) {
-        AlertDialog(
-            onDismissRequest = { showAppIconAvailableSoon = false },
-            title = { Text(stringResource(R.string.app_icon)) },
-            text = { Text(stringResource(R.string.app_icon_available_soon_message)) },
-            confirmButton = {
-                TextButton(onClick = { showAppIconAvailableSoon = false }) {
-                    Text(stringResource(android.R.string.ok))
-                }
-            },
-        )
-    }
-
     val (_, _) = rememberPreference(UseNewMiniPlayerDesignKey, defaultValue = true)
     val (_, _) = rememberPreference(DynamicThemeKey, defaultValue = true)
     val (useNewPlayerDesign, _) = rememberPreference(UseNewPlayerDesignKey, defaultValue = false)
@@ -408,7 +394,7 @@ fun AppearanceSettings(
                     title = { Text(stringResource(R.string.app_icon)) },
                     description = { Text(stringResource(R.string.app_icon_desc)) },
                     tintIcon = false,
-                    onClick = { showAppIconAvailableSoon = true }
+                    onClick = { navController.navigate("settings/appearance/appicon") }
                 )
             )
         )

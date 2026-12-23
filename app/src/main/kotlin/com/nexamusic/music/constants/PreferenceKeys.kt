@@ -136,7 +136,13 @@ enum class SliderStyle {
     DEFAULT,
     WAVY,
     SLIM,
-    WAVEFORM
+    WAVEFORM,
+    REZERO_CLOCK,
+    SLAYER_BLADE,
+    LIQUID_GLASS,
+    NEO_PAPER,
+    NEON_PULSE,
+    VINYL_NEEDLE,
 }
 
 const val SYSTEM_DEFAULT = "SYSTEM_DEFAULT"

@@ -641,6 +641,12 @@ private fun sliderLabel(style: SliderStyle) = when (style) {
     SliderStyle.WAVY -> stringResource(R.string.wavy)
     SliderStyle.SLIM -> stringResource(R.string.slim)
     SliderStyle.WAVEFORM -> stringResource(R.string.waveform)
+    SliderStyle.REZERO_CLOCK -> "Silver Astral"
+    SliderStyle.SLAYER_BLADE -> "Hinokami Blade"
+    SliderStyle.LIQUID_GLASS -> "Liquid Glass"
+    SliderStyle.NEO_PAPER -> "Neo Paper"
+    SliderStyle.NEON_PULSE -> "Neon Pulse"
+    SliderStyle.VINYL_NEEDLE -> "Vinyl Needle"
 }
 
 @Composable
@@ -1046,6 +1052,19 @@ private fun SeekBarPreview(style: SliderStyle, color: Color, progress: Float = 0
                 )
             }
         }
+
+        SliderStyle.REZERO_CLOCK,
+        SliderStyle.SLAYER_BLADE,
+        SliderStyle.LIQUID_GLASS,
+        SliderStyle.NEO_PAPER,
+        SliderStyle.NEON_PULSE,
+        SliderStyle.VINYL_NEEDLE -> com.nexamusic.music.ui.component.ThemedSeekBarCanvas(
+            style = style,
+            fraction = boundedProgress,
+            activeColor = color,
+            inactiveColor = color.copy(alpha = 0.3f),
+            modifier = Modifier.fillMaxWidth().height(18.dp),
+        )
     }
 }
 

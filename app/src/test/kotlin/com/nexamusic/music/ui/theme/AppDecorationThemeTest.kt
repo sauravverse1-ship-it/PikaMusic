@@ -23,7 +23,7 @@ class AppDecorationThemeTest {
     @Test
     fun `all non-default decoration themes provide non-null specs with readable contrast`() {
         val nonDefault = AppDecorationTheme.entries.filter { it != AppDecorationTheme.DEFAULT }
-        assertEquals(8, nonDefault.size)
+        assertEquals(11, nonDefault.size)
 
         nonDefault.forEach { theme ->
             listOf(true, false).forEach { dark ->
@@ -126,7 +126,38 @@ class AppDecorationThemeTest {
                 spec.background to spec.accentColor
             }
             .toSet()
-        assertEquals(8, signatures.size)
+        assertEquals(11, signatures.size)
+    }
+
+    @Test
+    fun `neo paper theme and audio pipeline verdict behave as expected`() {
+        val neoLight = AppDecorationTheme.NEO_PAPER.paletteSpec(darkTheme = false, paperLightMode = true)!!
+        assertFalse(neoLight.isDark)
+        assertTrue(neoLight.usesPaperSurface)
+        assertEquals(Color(0xFFF5F0E6), neoLight.background)
+        assertEquals(Color(0xFF171717), neoLight.borderColor)
+
+        val neoDark = AppDecorationTheme.NEO_PAPER.paletteSpec(darkTheme = true, paperLightMode = false)!!
+        assertTrue(neoDark.isDark)
+        assertTrue(neoDark.usesPaperSurface)
+        assertEquals(Color(0xFFF5D547), neoDark.accentColor)
+
+        val (bpExact, _) = com.nexamusic.music.ui.screens.settings.computeBitExactVerdict(
+            bitPerfectEnabled = true,
+            audioEffectStyle = "EIGHT_D",
+            spatialAudio = true,
+            vocalSuppression = 0.5f,
+        )
+        assertTrue(bpExact)
+
+        val (dspExact, dspText) = com.nexamusic.music.ui.screens.settings.computeBitExactVerdict(
+            bitPerfectEnabled = false,
+            audioEffectStyle = "SLOWED_REVERB",
+            spatialAudio = false,
+            vocalSuppression = 0f,
+        )
+        assertFalse(dspExact)
+        assertTrue(dspText.contains("SLOWED_REVERB"))
     }
 
     @Test

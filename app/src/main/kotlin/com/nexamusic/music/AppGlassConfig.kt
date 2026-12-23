@@ -67,7 +67,8 @@ fun rememberGlassConfigState(artworkChromeDark: Boolean): GlassConfigState {
     val lowEndPerformance = LocalLowEndPerformanceMode.current
     val decorationTheme = LocalAppDecorationTheme.current
     val decorationSpec: DecorationPaletteSpec? = LocalDecorationPaletteSpec.current
-    val isPaperMode = decorationTheme == AppDecorationTheme.PINTEREST_PAPER && decorationSpec != null
+    val isPaperMode = (decorationTheme == AppDecorationTheme.PINTEREST_PAPER || decorationTheme == AppDecorationTheme.NEO_PAPER) &&
+        decorationSpec != null
     val (liquidGlassGlobalEnabled) = rememberPreference(LiquidGlassGlobalEnabledKey, defaultValue = true)
     val (liquidGlassVibrancy) = rememberPreference(LiquidGlassVibrancyKey, defaultValue = 2.0f)
     val (liquidGlassBlurRadius) = rememberPreference(LiquidGlassBlurRadiusKey, defaultValue = 3f)

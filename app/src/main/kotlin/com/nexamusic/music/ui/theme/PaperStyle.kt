@@ -40,8 +40,32 @@ object PaperTokens {
         Color(0xFF352F28), // warm kraft
     )
 
-    fun stampFillFor(key: String, isDark: Boolean): Color {
-        val list = if (isDark) darkStampSwatches else lightStampSwatches
+    /** Tactile Neo-Brutalist 3D paper stamp fills inspired by Music Paglu (GPL-3.0). */
+    private val neoLightSwatches = listOf(
+        Color(0xFFF5D547), // acid honey yellow
+        Color(0xFFFF705F), // coral red
+        Color(0xFF70C98B), // emerald mint
+        Color(0xFF3155E7), // cobalt
+        Color(0xFFF6E3DC), // warm blush
+        Color(0xFFECE5D6), // sunk cream
+    )
+
+    private val neoDarkSwatches = listOf(
+        Color(0xFF3D3418), // muted gold ink
+        Color(0xFF42231F), // muted coral ink
+        Color(0xFF1D3827), // deep emerald ink
+        Color(0xFF1E294D), // deep cobalt ink
+        Color(0xFF2B2B2B), // elevated charcoal
+        Color(0xFF242424), // paper charcoal
+    )
+
+    fun stampFillFor(key: String, isDark: Boolean, neoBrutalist: Boolean = false): Color {
+        val list = when {
+            neoBrutalist && isDark -> neoDarkSwatches
+            neoBrutalist -> neoLightSwatches
+            isDark -> darkStampSwatches
+            else -> lightStampSwatches
+        }
         val idx = (key.hashCode() and 0x7FFFFFFF) % list.size
         return list[idx]
     }
@@ -55,9 +79,11 @@ object PaperTokens {
 }
 
 @Composable
-fun isPaperDecorationTheme(): Boolean =
-    LocalAppDecorationTheme.current == AppDecorationTheme.PINTEREST_PAPER &&
+fun isPaperDecorationTheme(): Boolean {
+    val theme = LocalAppDecorationTheme.current
+    return (theme == AppDecorationTheme.PINTEREST_PAPER || theme == AppDecorationTheme.NEO_PAPER) &&
         LocalDecorationPaletteSpec.current != null
+}
 
 /**
  * Tactile matte paper card modifier: zero blur, crisp ink outline, and a flat bottom-right
@@ -67,14 +93,14 @@ fun Modifier.paperCardChrome(
     spec: DecorationPaletteSpec,
     shape: Shape,
     cornerRadiusDp: Dp = 14.dp,
-    borderWidth: Dp = 1.2.dp,
-    offsetEdge: Dp = 2.dp,
+    borderWidth: Dp = if (spec.theme == AppDecorationTheme.NEO_PAPER) 1.6.dp else 1.2.dp,
+    offsetEdge: Dp = if (spec.theme == AppDecorationTheme.NEO_PAPER) 3.dp else 2.dp,
 ): Modifier = drawBehind {
     val px = offsetEdge.toPx()
     val r = cornerRadiusDp.toPx()
     if (px > 0f) {
         drawRoundRect(
-            color = PaperTokens.shadowOffsetColor(spec),
+            color = if (spec.theme == AppDecorationTheme.NEO_PAPER) spec.borderColor else PaperTokens.shadowOffsetColor(spec),
             topLeft = Offset(px, px),
             size = size,
             cornerRadius = CornerRadius(r, r),
@@ -94,23 +120,28 @@ fun Modifier.paperStampTile(
     key: String,
     shape: Shape,
     cornerRadiusDp: Dp = 9.dp,
-): Modifier = clip(shape)
-    .background(PaperTokens.stampFillFor(key, spec.isDark))
-    .border(1.1.dp, spec.borderColor, shape)
-    .drawBehind {
-        val inset = 2.6.dp.toPx()
-        val r = (cornerRadiusDp - 2.dp).coerceAtLeast(2.dp).toPx()
-        drawRoundRect(
-            color = spec.borderColor.copy(alpha = 0.55f),
-            topLeft = Offset(inset, inset),
-            size = androidx.compose.ui.geometry.Size(
-                (size.width - inset * 2f).coerceAtLeast(0f),
-                (size.height - inset * 2f).coerceAtLeast(0f),
-            ),
-            cornerRadius = CornerRadius(r, r),
-            style = Stroke(width = 0.7.dp.toPx()),
-        )
-    }
+): Modifier {
+    val isNeo = spec.theme == AppDecorationTheme.NEO_PAPER
+    return clip(shape)
+        .background(PaperTokens.stampFillFor(key, spec.isDark, neoBrutalist = isNeo))
+        .border(if (isNeo) 1.5.dp else 1.1.dp, spec.borderColor, shape)
+        .drawBehind {
+            if (!isNeo) {
+                val inset = 2.6.dp.toPx()
+                val r = (cornerRadiusDp - 2.dp).coerceAtLeast(2.dp).toPx()
+                drawRoundRect(
+                    color = spec.borderColor.copy(alpha = 0.55f),
+                    topLeft = Offset(inset, inset),
+                    size = androidx.compose.ui.geometry.Size(
+                        (size.width - inset * 2f).coerceAtLeast(0f),
+                        (size.height - inset * 2f).coerceAtLeast(0f),
+                    ),
+                    cornerRadius = CornerRadius(r, r),
+                    style = Stroke(width = 0.7.dp.toPx()),
+                )
+            }
+        }
+}
 
 /**
  * Tactile stamp-press indent for Paper mode buttons and cards: when [pressed] is true,

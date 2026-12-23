@@ -38,6 +38,9 @@ object Motion {
     /** Symmetric easing that keeps lyrics near rest at the start and end of a line transition. */
     val LyricEasing = CubicBezierEasing(0.75f, 0f, 0.25f, 1f)
 
+    /** Silky ease-out curve for smooth focus, alpha, and depth transitions across lyrics styles. */
+    val SmoothLyricEasing = CubicBezierEasing(0.25f, 0.10f, 0.20f, 1f)
+
     /** Stiffness for the shared-element container morph. */
     const val MorphStiffness = 950f
 

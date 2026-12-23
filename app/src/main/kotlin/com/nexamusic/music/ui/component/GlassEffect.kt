@@ -184,7 +184,8 @@ fun isGlassAllowed(): Boolean =
     isGlassSupported() &&
         !isLowRamDevice() &&
         !com.nexamusic.music.ui.theme.LocalLowEndPerformanceMode.current &&
-        com.nexamusic.music.ui.theme.LocalAppDecorationTheme.current != com.nexamusic.music.ui.theme.AppDecorationTheme.PINTEREST_PAPER
+        com.nexamusic.music.ui.theme.LocalAppDecorationTheme.current != com.nexamusic.music.ui.theme.AppDecorationTheme.PINTEREST_PAPER &&
+        com.nexamusic.music.ui.theme.LocalAppDecorationTheme.current != com.nexamusic.music.ui.theme.AppDecorationTheme.NEO_PAPER
 
 /** Maps the 0..2 vibrancy preference to a saturation multiplier. */
 fun glassSaturation(vibrancy: Float): Float = 1f + 0.5f * vibrancy.coerceIn(0f, 2f)

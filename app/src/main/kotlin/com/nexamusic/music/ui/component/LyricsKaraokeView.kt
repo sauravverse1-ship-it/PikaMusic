@@ -198,7 +198,10 @@ private fun LyricsEntry.toLine(
 
     val start = syllables.first().start
     val end = syllables.last().end
-    if (end <= start) return null
+    if (end <= start) {
+        if (text.isBlank()) return null
+        return SyncedLine(content = text, translation = null, start = time.toInt(), end = endMs.coerceAtLeast(time.toInt() + 1))
+    }
 
     val accompaniment = background.mapNotNull { entry ->
         val bg = entry.wordsWithSpacing().takeIf { it.isNotEmpty() }?.toSyllables() ?: return@mapNotNull null

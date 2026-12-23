@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -77,6 +78,30 @@ import com.nexamusic.music.ui.player.customize.DiyPlayerMockup
 import com.nexamusic.music.ui.player.customize.rememberDiyLayout
 import com.nexamusic.music.ui.utils.appTopBarWindowInsets
 import com.nexamusic.music.ui.utils.backToMain
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import androidx.datastore.preferences.core.edit
+import com.nexamusic.music.constants.AmbientDecorationsEnabledKey
+import com.nexamusic.music.constants.AppDecorationThemeKey
+import com.nexamusic.music.constants.DecorationIntensityKey
+import com.nexamusic.music.constants.LiquidGlassGlobalEnabledKey
+import com.nexamusic.music.constants.LowEndPerformanceModeKey
+import com.nexamusic.music.constants.LyricsAnimationStyle
+import com.nexamusic.music.constants.LyricsAnimationStyleKey
+import com.nexamusic.music.constants.PaperLightModeKey
+import com.nexamusic.music.constants.PaperTextureStyleKey
+import com.nexamusic.music.constants.SliderStyle
+import com.nexamusic.music.constants.SliderStyleKey
+import com.nexamusic.music.ui.theme.AppDecorationTheme
+import com.nexamusic.music.ui.theme.DecorationIntensity
+import com.nexamusic.music.ui.theme.PaperTextureStyle
+import com.nexamusic.music.utils.dataStore
 import com.nexamusic.music.utils.preset.PresetStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -263,20 +288,6 @@ fun PresetsScreen(
             )
         },
     ) { padding ->
-        if (presets.isEmpty()) {
-            Box(
-                Modifier.padding(padding).fillMaxSize().padding(32.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = stringResource(R.string.preset_empty),
-                    style = AppTheme.typography.bodyMedium,
-                    color = AppTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            return@Scaffold
-        }
-
         LazyVerticalGrid(
             columns = GridCells.Adaptive(150.dp),
             modifier = chrome.contentModifier().padding(padding).fillMaxSize(),
@@ -284,15 +295,249 @@ fun PresetsScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(presets, key = { it.id }) { meta ->
-                PresetCard(
-                    meta = meta,
-                    onClick = { pendingApply = meta },
-                    onLongClick = { pendingMenu = meta },
+            item(span = { GridItemSpan(maxLineSpan) }, key = "featured_header") {
+                Text(
+                    text = "Signature Presets",
+                    style = AppTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = AppTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 2.dp),
                 )
+            }
+            items(BUILT_IN_PRESETS, key = { "builtin_${it.id}" }) { preset ->
+                BuiltInPresetCard(
+                    preset = preset,
+                    onClick = {
+                        scope.launch {
+                            applyBuiltInPreset(context, preset)
+                            message = "${preset.name} applied"
+                        }
+                    },
+                )
+            }
+            item(span = { GridItemSpan(maxLineSpan) }, key = "saved_header") {
+                Text(
+                    text = "Saved Presets",
+                    style = AppTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = AppTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(top = 14.dp, bottom = 2.dp),
+                )
+            }
+            if (presets.isEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }, key = "saved_empty") {
+                    Text(
+                        text = stringResource(R.string.preset_empty),
+                        style = AppTheme.typography.bodyMedium,
+                        color = AppTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 20.dp),
+                    )
+                }
+            } else {
+                items(presets, key = { it.id }) { meta ->
+                    PresetCard(
+                        meta = meta,
+                        onClick = { pendingApply = meta },
+                        onLongClick = { pendingMenu = meta },
+                    )
+                }
             }
         }
     }
+    }
+}
+
+private data class BuiltInLookPreset(
+    val id: String,
+    val name: String,
+    val subtitle: String,
+    val theme: AppDecorationTheme,
+    val slider: SliderStyle,
+    val lyrics: LyricsAnimationStyle,
+    val colors: List<Color>,
+    val accent: Color,
+    val glassEnabled: Boolean,
+    val paperLight: Boolean = true,
+    val paperTexture: PaperTextureStyle = PaperTextureStyle.DOT_GRID,
+    val intensity: DecorationIntensity = DecorationIntensity.RICH,
+)
+
+private val BUILT_IN_PRESETS = listOf(
+    BuiltInLookPreset(
+        id = "rezero_astral",
+        name = "Silver Astral",
+        subtitle = "Frost · Clockwork",
+        theme = AppDecorationTheme.REZERO_SPIRIT,
+        slider = SliderStyle.REZERO_CLOCK,
+        lyrics = LyricsAnimationStyle.APPLE_V3,
+        colors = listOf(Color(0xFF141126), Color(0xFF28204F), Color(0xFF6B8AFF)),
+        accent = Color(0xFFE6F0FF),
+        glassEnabled = true,
+    ),
+    BuiltInLookPreset(
+        id = "hinokami_blade",
+        name = "Hinokami Blade",
+        subtitle = "Flame · Emerald",
+        theme = AppDecorationTheme.SLAYER_BLADE,
+        slider = SliderStyle.SLAYER_BLADE,
+        lyrics = LyricsAnimationStyle.GLOW,
+        colors = listOf(Color(0xFF0B1410), Color(0xFF0F7A53), Color(0xFFFF6B2B)),
+        accent = Color(0xFFFFD166),
+        glassEnabled = true,
+    ),
+    BuiltInLookPreset(
+        id = "neo_zine",
+        name = "Neo-Brutalist",
+        subtitle = "3D Paper · Bold Ink",
+        theme = AppDecorationTheme.NEO_PAPER,
+        slider = SliderStyle.NEO_PAPER,
+        lyrics = LyricsAnimationStyle.LYRICS_V2,
+        colors = listOf(Color(0xFFF5D547), Color(0xFFFF705F), Color(0xFF3155E7)),
+        accent = Color(0xFF141210),
+        glassEnabled = false,
+        paperLight = true,
+        paperTexture = PaperTextureStyle.DOT_GRID,
+    ),
+    BuiltInLookPreset(
+        id = "pinterest_ivory",
+        name = "Pinterest Ivory",
+        subtitle = "Ruled · Minimal",
+        theme = AppDecorationTheme.PINTEREST_PAPER,
+        slider = SliderStyle.VINYL_NEEDLE,
+        lyrics = LyricsAnimationStyle.APPLE_V2,
+        colors = listOf(Color(0xFFF6F1E7), Color(0xFFE8DED0), Color(0xFFCBBBA2)),
+        accent = Color(0xFF2A2520),
+        glassEnabled = false,
+        paperLight = true,
+        paperTexture = PaperTextureStyle.RULED_LINES,
+    ),
+    BuiltInLookPreset(
+        id = "winter_glass",
+        name = "Liquid Frost",
+        subtitle = "Ice · Glass Bar",
+        theme = AppDecorationTheme.COLD_WINTER,
+        slider = SliderStyle.LIQUID_GLASS,
+        lyrics = LyricsAnimationStyle.APPLE_V3,
+        colors = listOf(Color(0xFF0A1929), Color(0xFF1B4F72), Color(0xFF7FD8FF)),
+        accent = Color(0xFFE8F7FF),
+        glassEnabled = true,
+    ),
+    BuiltInLookPreset(
+        id = "sakura_cyber",
+        name = "Sakura Cyber",
+        subtitle = "Petals · Neon Pulse",
+        theme = AppDecorationTheme.SAKURA_SPRING,
+        slider = SliderStyle.NEON_PULSE,
+        lyrics = LyricsAnimationStyle.KARAOKE,
+        colors = listOf(Color(0xFF1E0B1A), Color(0xFF9C2760), Color(0xFFFF9EC7)),
+        accent = Color(0xFFFFE4F0),
+        glassEnabled = true,
+    ),
+    BuiltInLookPreset(
+        id = "christmas_glow",
+        name = "Christmas Glow",
+        subtitle = "Lights · Warm Snow",
+        theme = AppDecorationTheme.CHRISTMAS,
+        slider = SliderStyle.WAVY,
+        lyrics = LyricsAnimationStyle.GLOW,
+        colors = listOf(Color(0xFF1A0709), Color(0xFF8E0E1F), Color(0xFF1B5E20)),
+        accent = Color(0xFFFFD54F),
+        glassEnabled = true,
+    ),
+    BuiltInLookPreset(
+        id = "amoled_vinyl",
+        name = "AMOLED Vinyl",
+        subtitle = "Pure Black · Needle",
+        theme = AppDecorationTheme.AMOLED_ONYX,
+        slider = SliderStyle.VINYL_NEEDLE,
+        lyrics = LyricsAnimationStyle.FISHEYE,
+        colors = listOf(Color(0xFF000000), Color(0xFF121216), Color(0xFF2C2C34)),
+        accent = Color(0xFFFFFFFF),
+        glassEnabled = false,
+    ),
+)
+
+private suspend fun applyBuiltInPreset(
+    context: android.content.Context,
+    preset: BuiltInLookPreset,
+) {
+    context.dataStore.edit { prefs ->
+        prefs[AppDecorationThemeKey] = preset.theme.name
+        prefs[SliderStyleKey] = preset.slider.name
+        prefs[LyricsAnimationStyleKey] = preset.lyrics.name
+        prefs[AmbientDecorationsEnabledKey] = true
+        prefs[DecorationIntensityKey] = preset.intensity.name
+        prefs[PaperLightModeKey] = preset.paperLight
+        prefs[PaperTextureStyleKey] = preset.paperTexture.name
+        prefs[LiquidGlassGlobalEnabledKey] = preset.glassEnabled
+        prefs[LowEndPerformanceModeKey] = false
+    }
+}
+
+@Composable
+private fun BuiltInPresetCard(
+    preset: BuiltInLookPreset,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(AppTheme.colorScheme.surfaceContainer)
+            .border(1.dp, preset.accent.copy(alpha = 0.22f), RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(10.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(82.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(Brush.linearGradient(preset.colors))
+                .padding(10.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(20.dp)
+                    .align(Alignment.TopEnd)
+                    .clip(CircleShape)
+                    .background(preset.accent.copy(alpha = 0.85f)),
+            )
+            Column(
+                modifier = Modifier.align(Alignment.BottomStart),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Box(
+                    Modifier
+                        .width(64.dp)
+                        .height(5.dp)
+                        .clip(CircleShape)
+                        .background(preset.accent.copy(alpha = 0.9f)),
+                )
+                Box(
+                    Modifier
+                        .width(42.dp)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(preset.accent.copy(alpha = 0.45f)),
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = preset.name,
+            style = AppTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = AppTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = preset.subtitle,
+            fontSize = 11.sp,
+            color = AppTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

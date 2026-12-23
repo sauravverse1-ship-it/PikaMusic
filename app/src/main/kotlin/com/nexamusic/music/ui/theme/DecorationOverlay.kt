@@ -97,8 +97,12 @@ fun AppDecorationOverlay(
     val particlesAnimated = ambientEnabled &&
         !lowEndPerformance &&
         theme != AppDecorationTheme.PINTEREST_PAPER &&
+        theme != AppDecorationTheme.NEO_PAPER &&
         theme != AppDecorationTheme.AMOLED_ONYX
-    val minFrameNanos = if (lowRamDevice) maxOf(intensity.minFrameNanos, 33_000_000L) else intensity.minFrameNanos
+    val minFrameNanos = com.nexamusic.music.utils.ThermalGuard.frameIntervalNanos(
+        baseMinFrameNanos = intensity.minFrameNanos,
+        lowRamDevice = lowRamDevice,
+    )
     val alphaScale = intensity.opacityScale
     val sizeScale = intensity.sizeScale
 
@@ -122,9 +126,9 @@ fun AppDecorationOverlay(
     }
 
     val paperTile = remember(theme, spec.isDark) {
-        if (theme == AppDecorationTheme.PINTEREST_PAPER || theme == AppDecorationTheme.VINYL_LOFI) {
+        if (theme == AppDecorationTheme.PINTEREST_PAPER || theme == AppDecorationTheme.NEO_PAPER || theme == AppDecorationTheme.VINYL_LOFI) {
             buildGrainTile(
-                isPaper = theme == AppDecorationTheme.PINTEREST_PAPER,
+                isPaper = theme == AppDecorationTheme.PINTEREST_PAPER || theme == AppDecorationTheme.NEO_PAPER,
                 isDark = spec.isDark,
             )
         } else null
@@ -154,7 +158,7 @@ fun AppDecorationOverlay(
                         radius = size.maxDimension * 0.72f,
                     )
                 } else null
-                val frostPath = if (theme == AppDecorationTheme.COLD_WINTER) buildFrostCornersPath(size) else null
+                val frostPath = if (theme == AppDecorationTheme.COLD_WINTER || theme == AppDecorationTheme.REZERO_SPIRIT) buildFrostCornersPath(size) else null
                 val garlandPath = if (theme == AppDecorationTheme.CHRISTMAS) buildGarlandWirePath(size.width, 16.dp.toPx()) else null
                 val sakuraBranch = if (theme == AppDecorationTheme.SAKURA_SPRING) buildSakuraBranchPath(size.width) else null
                 val toranPath = if (theme == AppDecorationTheme.GOLDEN_FESTIVE) buildToranBuntingPath(size.width) else null
@@ -181,6 +185,16 @@ fun AppDecorationOverlay(
                     vignetteBrush?.let { drawRect(it) }
 
                     when (theme) {
+                        AppDecorationTheme.NEO_PAPER -> {
+                            grainBrush?.let { drawRect(brush = it, alpha = if (spec.isDark) 0.08f else 0.07f) }
+                            if (ambientEnabled) {
+                                // Bold Neo-Brutalist top acid-yellow ribbon + crisp 2dp ink divider.
+                                val ribbonH = 5.dp.toPx()
+                                drawRect(Color(0xFFF5D547), Offset.Zero, Size(size.width, ribbonH))
+                                drawRect(spec.borderColor, Offset(0f, ribbonH), Size(size.width, 2.dp.toPx()))
+                            }
+                        }
+
                         AppDecorationTheme.PINTEREST_PAPER -> {
                             // Tactile cotton paper fiber texture + configurable notebook pattern (dot-grid / ruled / cotton).
                             grainBrush?.let { drawRect(brush = it, alpha = (if (spec.isDark) 0.14f else 0.13f) * alphaScale.coerceAtMost(1.3f)) }
@@ -227,6 +241,26 @@ fun AppDecorationOverlay(
                                 rotate(degrees = 18f, pivot = Offset(size.width - 18.dp.toPx(), 10.dp.toPx())) {
                                     drawRoundRect(tapeColor, Offset(size.width - 18.dp.toPx() - tapeW / 2f, 4.dp.toPx()), Size(tapeW, tapeH), CornerRadius(2f, 2f))
                                 }
+                            }
+                        }
+
+                        AppDecorationTheme.SLAYER_BLADE -> {
+                            if (ambientEnabled) {
+                                // Iconic subtle emerald/obsidian haori checkerboard strip along top edge.
+                                val sq = 12.dp.toPx()
+                                val cols = (size.width / sq).toInt() + 1
+                                for (c in 0 until cols) {
+                                    drawRect(
+                                        color = if (c % 2 == 0) Color(0xFF10B981).copy(alpha = 0.72f) else Color(0xFF0A0F12).copy(alpha = 0.85f),
+                                        topLeft = Offset(c * sq, 0f),
+                                        size = Size(sq, 5.dp.toPx()),
+                                    )
+                                }
+                                drawRect(
+                                    color = Color(0xFFFF6B2C).copy(alpha = 0.65f),
+                                    topLeft = Offset(0f, 5.dp.toPx()),
+                                    size = Size(size.width, 1.2.dp.toPx()),
+                                )
                             }
                         }
 
@@ -315,9 +349,27 @@ fun AppDecorationOverlay(
                                 radius = size.width * 0.50f,
                             )
                         } else null
+                        val miasmaBrush = if (theme == AppDecorationTheme.REZERO_SPIRIT) {
+                            Brush.verticalGradient(
+                                listOf(Color.Transparent, Color(0xFF7E22CE).copy(alpha = 0.22f), Color(0xFFBE123C).copy(alpha = 0.14f)),
+                                startY = size.height * 0.68f,
+                                endY = size.height,
+                            )
+                        } else null
                         onDrawBehind {
                             val t = clockState.floatValue
                             when (theme) {
+                                AppDecorationTheme.REZERO_SPIRIT -> {
+                                    miasmaBrush?.let { drawRect(it) }
+                                    drawReZeroMoonShafts(t, spec.particlePrimary, spec.accentColor)
+                                    drawAstrolabeCircle(t, spec.accentColor, spec.particlePrimary)
+                                    drawReZeroReturnPulse(t)
+                                    drawSpiritDiamonds(pool, t, spec.particlePrimary, spec.particleSecondary, sizeScale = sizeScale)
+                                }
+                                AppDecorationTheme.SLAYER_BLADE -> {
+                                    drawSlayerBreathingArcs(t, spec.accentColor, spec.particleSecondary)
+                                    drawRisingBokeh(pool, t, spec.particlePrimary, spec.particleSecondary, ringStyle = false, sizeScale = sizeScale)
+                                }
                                 AppDecorationTheme.COLD_WINTER -> {
                                     if (auroraBrush1 != null && auroraBrush2 != null) {
                                         val shift1 = sin(t * 0.55f) * size.width * 0.14f
@@ -402,6 +454,16 @@ fun ThemeCardEffectPreview(
                 drawCircle(Color.White.copy(alpha = 0.75f), 1.6.dp.toPx(), Offset(size.width * 0.25f, size.height * 0.74f))
                 drawCircle(Color.White.copy(alpha = 0.65f), 1.3.dp.toPx(), Offset(size.width * 0.68f, size.height * 0.62f))
             }
+            AppDecorationTheme.NEO_PAPER -> {
+                val ink = spec?.borderColor ?: Color(0xFF171717)
+                // Mini Neo-Brutalist 3D blocks in Acid Yellow, Coral Red & Mint with hard offset shadow.
+                drawRect(Color(0xFFF5D547), Offset.Zero, Size(size.width, 4.dp.toPx()))
+                drawRect(ink, Offset(0f, 4.dp.toPx()), Size(size.width, 1.5.dp.toPx()))
+                drawRect(ink, Offset(size.width * 0.16f + 2.dp.toPx(), size.height * 0.28f + 2.dp.toPx()), Size(size.width * 0.28f, size.height * 0.34f))
+                drawRect(Color(0xFFFF705F), Offset(size.width * 0.16f, size.height * 0.28f), Size(size.width * 0.28f, size.height * 0.34f))
+                drawRect(ink, Offset(size.width * 0.54f + 2.dp.toPx(), size.height * 0.28f + 2.dp.toPx()), Size(size.width * 0.28f, size.height * 0.34f))
+                drawRect(Color(0xFF70C98B), Offset(size.width * 0.54f, size.height * 0.28f), Size(size.width * 0.28f, size.height * 0.34f))
+            }
             AppDecorationTheme.PINTEREST_PAPER -> {
                 val border = spec?.borderColor ?: Color(0xFFD7CBB8)
                 // Mini editorial crimson ribbon + notebook dot grid + postage stamp square.
@@ -416,6 +478,25 @@ fun ThemeCardEffectPreview(
                     }
                     y += step
                 }
+            }
+            AppDecorationTheme.SLAYER_BLADE -> {
+                val sq = 7.dp.toPx()
+                for (i in 0 until ((size.width / sq).toInt() + 1)) {
+                    drawRect(
+                        color = if (i % 2 == 0) Color(0xFF10B981) else Color(0xFF0A0F12),
+                        topLeft = Offset(i * sq, 0f),
+                        size = Size(sq, 4.dp.toPx()),
+                    )
+                }
+                drawLine(p2.copy(alpha = 0.8f), Offset(0f, size.height * 0.78f), Offset(size.width * 0.88f, size.height * 0.20f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(accent.copy(alpha = 0.9f), Offset(size.width * 0.14f, size.height * 0.86f), Offset(size.width * 0.95f, size.height * 0.34f), strokeWidth = 1.6.dp.toPx(), cap = StrokeCap.Round)
+            }
+            AppDecorationTheme.REZERO_SPIRIT -> {
+                val c = Offset(size.width * 0.78f, size.height * 0.42f)
+                drawCircle(accent.copy(alpha = 0.42f), 16.dp.toPx(), c, style = Stroke(1.dp.toPx()))
+                drawCircle(p1.copy(alpha = 0.65f), 9.dp.toPx(), c, style = Stroke(0.9.dp.toPx()))
+                drawCircle(p1, 2.6.dp.toPx(), Offset(size.width * 0.25f, size.height * 0.36f))
+                drawCircle(p2.copy(alpha = 0.8f), 1.9.dp.toPx(), Offset(size.width * 0.45f, size.height * 0.64f))
             }
             AppDecorationTheme.SAKURA_SPRING -> {
                 val branch = Path().apply {
@@ -460,7 +541,7 @@ fun ThemeCardEffectPreview(
 }
 
 private fun buildTopWashBrush(theme: AppDecorationTheme, spec: DecorationPaletteSpec, height: Float): Brush? {
-    if (theme == AppDecorationTheme.PINTEREST_PAPER || theme == AppDecorationTheme.AMOLED_ONYX) return null
+    if (theme == AppDecorationTheme.PINTEREST_PAPER || theme == AppDecorationTheme.NEO_PAPER || theme == AppDecorationTheme.AMOLED_ONYX) return null
     val end = height * when (theme) {
         AppDecorationTheme.COLD_WINTER -> 0.30f
         AppDecorationTheme.CHRISTMAS -> 0.28f
@@ -646,6 +727,143 @@ private fun DrawScope.drawFestiveLanterns(t: Float, accent: Color, glow: Color) 
     }
 }
 
+private fun DrawScope.drawReZeroMoonShafts(t: Float, silver: Color, accent: Color) {
+    val d = density
+    val drift = sin(t * 0.45f) * 24f * d
+    val w = size.width
+    val h = size.height
+    drawLine(silver, Offset(w * 0.96f + drift, -10f), Offset(w * 0.16f + drift, h * 0.62f), strokeWidth = 38f * d, alpha = 0.045f)
+    drawLine(accent, Offset(w * 0.78f - drift * 0.6f, -10f), Offset(w * 0.02f - drift * 0.6f, h * 0.48f), strokeWidth = 24f * d, alpha = 0.05f)
+}
+
+private fun DrawScope.drawReZeroReturnPulse(t: Float) {
+    val d = density
+    val cycle = (t % 7.0f) / 7.0f
+    if (cycle < 0.42f) {
+        val p = cycle / 0.42f
+        val radius = (36f + p * 180f) * d
+        val alpha = (1f - p) * 0.34f
+        val center = Offset(size.width * 0.86f, size.height * 0.16f)
+        drawCircle(Color(0xFFFB7185), radius, center, alpha = alpha, style = Stroke(width = 1.6f * d))
+        drawCircle(Color(0xFFC084FC), radius * 0.76f, center, alpha = alpha * 0.75f, style = Stroke(width = 1.1f * d))
+    }
+}
+
+private fun DrawScope.drawSlayerBreathingArcs(t: Float, flame: Color, water: Color) {
+    val d = density
+    val w = size.width
+    val h = size.height
+    val sway = sin(t * 1.4f) * 18f * d
+    val arcStroke = Stroke(width = 2.8f * d, cap = StrokeCap.Round)
+    drawArc(
+        color = water,
+        startAngle = 195f,
+        sweepAngle = 130f,
+        useCenter = false,
+        topLeft = Offset(-w * 0.15f + sway, h * 0.76f),
+        size = Size(w * 1.2f, h * 0.36f),
+        alpha = 0.24f,
+        style = arcStroke,
+    )
+    drawArc(
+        color = flame,
+        startAngle = 210f,
+        sweepAngle = 115f,
+        useCenter = false,
+        topLeft = Offset(w * 0.05f - sway * 0.8f, h * 0.72f),
+        size = Size(w * 1.1f, h * 0.38f),
+        alpha = 0.22f,
+        style = arcStroke,
+    )
+    // Periodic diagonal katana breathing slash flash every ~6.5 seconds.
+    val slashCycle = (t % 6.5f)
+    if (slashCycle < 0.45f) {
+        val p = slashCycle / 0.45f
+        val fade = (1f - p) * 0.58f
+        val endX = w * p * 1.15f
+        val startY = h * 0.58f
+        val endY = startY - h * 0.36f * p
+        drawLine(water, Offset(-20f, startY), Offset(endX, endY), strokeWidth = 5.5f * d, cap = StrokeCap.Round, alpha = fade * 0.55f)
+        drawLine(flame, Offset(-20f, startY + 8f * d), Offset(endX, endY + 8f * d), strokeWidth = 2.8f * d, cap = StrokeCap.Round, alpha = fade)
+    }
+}
+
+private fun DrawScope.drawAstrolabeCircle(t: Float, accent: Color, silver: Color) {
+    val d = density
+    val cx = size.width * 0.86f
+    val cy = size.height * 0.16f
+    val center = Offset(cx, cy)
+    val outerR = 92f * d
+    val midR = 66f * d
+    val innerR = 38f * d
+    val spinOuter = (t * 12f) % 360f
+    val spinInner = (-t * 24f) % 360f
+    drawCircle(accent, outerR * 1.12f, center, alpha = 0.08f)
+    drawCircle(accent, outerR, center, alpha = 0.24f, style = Stroke(width = 1.3f * d))
+    drawCircle(silver, midR, center, alpha = 0.26f, style = Stroke(width = 1.0f * d, pathEffect = PaperDashEffect))
+    drawCircle(accent, innerR, center, alpha = 0.34f, style = Stroke(width = 1.2f * d))
+    rotate(degrees = spinOuter, pivot = center) {
+        for (k in 0 until 12) {
+            rotate(degrees = k * 30f, pivot = center) {
+                val len = if (k % 3 == 0) 10f * d else 5.5f * d
+                drawLine(
+                    color = if (k % 3 == 0) silver else accent,
+                    start = Offset(cx, cy - outerR),
+                    end = Offset(cx, cy - outerR + len),
+                    strokeWidth = if (k % 3 == 0) 1.5f * d else 1.0f * d,
+                    alpha = if (k % 3 == 0) 0.72f else 0.42f,
+                    cap = StrokeCap.Round,
+                )
+            }
+        }
+        val nodeR = 3.2f * d
+        drawCircle(silver, nodeR, Offset(cx + outerR, cy), alpha = 0.82f)
+        drawCircle(silver, nodeR, Offset(cx - outerR, cy), alpha = 0.82f)
+        drawCircle(Color(0xFFFB7185), nodeR * 1.2f, Offset(cx, cy + outerR), alpha = 0.85f)
+        drawCircle(silver, nodeR * 1.15f, Offset(cx, cy - outerR), alpha = 0.82f)
+    }
+    rotate(degrees = spinInner, pivot = center) {
+        val h = innerR * 0.78f
+        val dS = midR * 0.92f
+        drawLine(silver, Offset(cx, cy), Offset(cx, cy - h), strokeWidth = 1.5f * d, alpha = 0.52f, cap = StrokeCap.Round)
+        drawLine(accent, Offset(cx, cy), Offset(cx + h * 0.65f, cy), strokeWidth = 1.2f * d, alpha = 0.48f, cap = StrokeCap.Round)
+        drawLine(silver, Offset(cx - dS, cy), Offset(cx + dS, cy), strokeWidth = 0.75f * d, alpha = 0.20f)
+        drawLine(silver, Offset(cx, cy - dS), Offset(cx, cy + dS), strokeWidth = 0.75f * d, alpha = 0.20f)
+        rotate(degrees = 45f, pivot = center) {
+            val sq = innerR * 1.15f
+            drawRect(silver, Offset(cx - sq * 0.5f, cy - sq * 0.5f), Size(sq, sq), alpha = 0.20f, style = Stroke(width = 0.9f * d))
+        }
+    }
+}
+
+private fun DrawScope.drawSpiritDiamonds(
+    pool: ParticlePool,
+    t: Float,
+    primary: Color,
+    secondary: Color,
+    sizeScale: Float = 1f,
+) {
+    val w = size.width
+    val h = size.height
+    val d = density * sizeScale
+    for (i in 0 until pool.count) {
+        val y = (1.06f - ((pool.seedY[i] + t * pool.speed[i] * 0.042f) % 1.12f)) * h
+        val x = ((pool.seedX[i] + sin(t * pool.drift[i] + pool.phase[i]) * 0.04f) * w)
+            .let { ((it % w) + w) % w }
+        val r = pool.radiusDp[i] * d * 1.45f
+        val pulse = 0.45f + 0.55f * ((sin(t * 2.4f + pool.phase[i]) + 1f) * 0.5f)
+        val base = if (pool.isPrimary[i]) primary else secondary
+        if (pool.isCrystal[i]) {
+            drawSnowflakeStar(Offset(x, y), r * 1.65f, base, alpha = 0.78f * pulse, strokeWidth = density)
+        } else {
+            val s = r * 1.3f
+            rotate(degrees = 45f, pivot = Offset(x, y)) {
+                drawRect(base, Offset(x - s * 0.5f, y - s * 0.5f), Size(s, s), alpha = 0.52f * pulse)
+            }
+        }
+    }
+}
+
 private fun DrawScope.drawFallingSnow(
     pool: ParticlePool,
     t: Float,
@@ -806,6 +1024,8 @@ private fun buildParticlePool(theme: AppDecorationTheme): ParticlePool {
         AppDecorationTheme.COLD_WINTER -> 32
         AppDecorationTheme.CHRISTMAS -> 26
         AppDecorationTheme.SAKURA_SPRING -> 22
+        AppDecorationTheme.REZERO_SPIRIT -> 28
+        AppDecorationTheme.SLAYER_BLADE -> 28
         AppDecorationTheme.GOLDEN_FESTIVE -> 22
         AppDecorationTheme.MONSOON_RAIN -> 34
         AppDecorationTheme.VINYL_LOFI -> 18

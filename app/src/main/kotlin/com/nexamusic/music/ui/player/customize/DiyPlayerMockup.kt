@@ -427,6 +427,18 @@ private fun MockSeekBar(style: MockupStyle) {
             when (style.slider) {
                 SliderStyle.WAVY -> MockSquiggle(progress, track, filled)
                 SliderStyle.WAVEFORM -> MockWaveform(progress, track, filled)
+                SliderStyle.REZERO_CLOCK,
+                SliderStyle.SLAYER_BLADE,
+                SliderStyle.LIQUID_GLASS,
+                SliderStyle.NEO_PAPER,
+                SliderStyle.NEON_PULSE,
+                SliderStyle.VINYL_NEEDLE -> com.nexamusic.music.ui.component.ThemedSeekBarCanvas(
+                    style = style.slider,
+                    fraction = progress,
+                    activeColor = filled,
+                    inactiveColor = track,
+                    modifier = Modifier.fillMaxWidth().height(18.dp),
+                )
                 SliderStyle.SLIM, SliderStyle.DEFAULT -> {
                     val height = if (style.slider == SliderStyle.SLIM) 3.dp else 6.dp
                     Box(

@@ -372,10 +372,13 @@ internal fun AppRootContent(
             val glassConfigState = rememberGlassConfigState(artworkChromeDark)
             val glassEffectConfig = glassConfigState.config
             val darkGlassEffectConfig = rememberGlassConfigState(artworkChromeDark = true).config
-            // Gate backdrop capture once for devices that cannot render glass, low-end performance mode, or solid paper mode.
+            val thermalPaused by com.nexamusic.music.utils.ThermalGuard.pauseDecorative.collectAsStateWithLifecycle()
+            // Gate backdrop capture once for devices that cannot render glass, low-end performance mode, thermal throttling, or solid paper mode.
             val glassAllowed = isGlassAllowed() &&
                 !lowEndPerformanceMode &&
-                decorationTheme != com.nexamusic.music.ui.theme.AppDecorationTheme.PINTEREST_PAPER
+                !thermalPaused &&
+                decorationTheme != AppDecorationTheme.PINTEREST_PAPER &&
+                decorationTheme != AppDecorationTheme.NEO_PAPER
 
             // Share one blurred backdrop across glass surfaces to avoid duplicate effect passes.
             val glassPoolBackdrop = rememberGlassPool()
@@ -1468,7 +1471,7 @@ internal fun AppRootContent(
                     theme = decorationTheme,
                     spec = resolvedDecorationSpec,
                     ambientEnabled = ambientDecorationsEnabled,
-                    lowEndPerformance = lowEndPerformanceMode || imeVisible,
+                    lowEndPerformance = lowEndPerformanceMode || imeVisible || thermalPaused,
                     paperTextureStyle = paperTextureStyle,
                     intensity = decorationIntensity,
                     lowRamDevice = lowRam,

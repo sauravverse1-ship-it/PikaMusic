@@ -90,6 +90,7 @@ import com.nexamusic.music.ui.component.BlurredBackdropImage
 import com.nexamusic.music.ui.component.ScrollingWaveformSeekBar
 import com.nexamusic.music.ui.component.WavySlider
 import com.nexamusic.music.ui.component.PlayerSliderTrack
+import com.nexamusic.music.ui.component.ThemedSeekBarCanvas
 import com.nexamusic.music.ui.component.heroFadeOutBrush
 import com.nexamusic.music.ui.ios.compat.AppTheme
 import com.nexamusic.music.ui.theme.PlayerColorExtractor
@@ -419,6 +420,18 @@ private fun SeekBar(
             totalBars = 160,
             visibleBars = 44,
             modifier = modifier.height(40.dp),
+        )
+        SliderStyle.REZERO_CLOCK,
+        SliderStyle.SLAYER_BLADE,
+        SliderStyle.LIQUID_GLASS,
+        SliderStyle.NEO_PAPER,
+        SliderStyle.NEON_PULSE,
+        SliderStyle.VINYL_NEEDLE -> ThemedSeekBarCanvas(
+            style = style,
+            fraction = fraction,
+            activeColor = colors.activeTrackColor,
+            inactiveColor = colors.inactiveTrackColor,
+            modifier = modifier.height(26.dp),
         )
     }
 }

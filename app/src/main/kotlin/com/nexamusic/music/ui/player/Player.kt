@@ -242,6 +242,7 @@ import com.nexamusic.music.ui.component.Lyrics
 import com.nexamusic.music.ui.component.HookPlaySummaryPill
 import com.nexamusic.music.ui.component.HookWindowRailOverlay
 import com.nexamusic.music.ui.component.PlayerSliderTrack
+import com.nexamusic.music.ui.component.ThemedPlayerSlider
 import com.nexamusic.music.ui.component.ResizableIconButton
 import com.nexamusic.music.ui.utils.resize
 import com.nexamusic.music.ui.utils.Motion
@@ -1241,8 +1242,8 @@ fun BottomSheetPlayer(
                                     ) { frostModel ->
                                         BlurredBackdropImage(
                                             model = frostModel,
-                                            screenBlurRadiusDp = 150f,
-                                            decodeSize = 48,
+                                            screenBlurRadiusDp = 88f,
+                                            decodeSize = 64,
                                             modifier = Modifier.fillMaxSize(),
                                         )
                                     }
@@ -2494,6 +2495,48 @@ fun BottomSheetPlayer(
                             .fillMaxWidth()
                             .padding(horizontal = PlayerHorizontalPadding)
                             .height(40.dp)
+                            .flamingoChrome(additiveChrome)
+                            .graphicsLayer { if (additiveChrome) alpha = AdditiveChromeContentAlpha },
+                    )
+                }
+
+                SliderStyle.REZERO_CLOCK,
+                SliderStyle.SLAYER_BLADE,
+                SliderStyle.LIQUID_GLASS,
+                SliderStyle.NEO_PAPER,
+                SliderStyle.NEON_PULSE,
+                SliderStyle.VINYL_NEEDLE -> {
+                    val styledColors = PlayerSliderColors.getSliderColors(
+                        activeColor = if (useNewPlayerDesign) seekBarActiveColor else seekBarActiveColor.copy(alpha = 0.85f),
+                        inactiveAlpha = if (additiveChrome) 0.12f else 0.3f,
+                    )
+                    ThemedPlayerSlider(
+                        style = sliderStyle,
+                        value = (sliderPosition ?: effectivePosition).toFloat(),
+                        valueRange = 0f..(if (duration == C.TIME_UNSET) 0f else duration.toFloat()),
+                        onValueChange = {
+                            if (!isListenTogetherGuest) sliderPosition = it.toLong()
+                        },
+                        onValueChangeFinished = {
+                            if (!isListenTogetherGuest) {
+                                sliderPosition?.let {
+                                    if (isCasting) {
+                                        castHandler?.seekTo(it)
+                                        lastManualSeekTime = System.currentTimeMillis()
+                                    } else {
+                                        playerConnection.player.seekTo(it)
+                                    }
+                                    position = it
+                                }
+                                sliderPosition = null
+                            }
+                        },
+                        enabled = !isListenTogetherGuest,
+                        activeColor = styledColors.activeTrackColor,
+                        inactiveColor = styledColors.inactiveTrackColor,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = PlayerHorizontalPadding)
                             .flamingoChrome(additiveChrome)
                             .graphicsLayer { if (additiveChrome) alpha = AdditiveChromeContentAlpha },
                     )

@@ -94,7 +94,7 @@ fun StarCrawlLyrics(
             if (index < 0) continue
             val start = lines[index].time
             val span = (lines.getOrNull(index + 1)?.time ?: start) - start
-            val fraction = if (span > 0) (positionMs() - start).toFloat() / span.coerceAtMost(CRAWL_SPAN_CAP_MS) else 0f
+            val fraction = if (span > 0) ((positionMs() - start).toFloat() / span.coerceAtMost(CRAWL_SPAN_CAP_MS)).coerceIn(0f, 1f) else 0f
             val distance = listState.crawlDistance(index, fraction)
             if (distance == null) listState.followLyricLine(index, animate = false)
             else if (abs(distance) > 0.5f) listState.scrollBy(distance)
@@ -140,7 +140,8 @@ fun StarCrawlLyrics(
                     label = "crawl_line_alpha",
                 )
                 val isActive = isSynced && index == current.intValue
-                val words = remember(line, lines) { if (isSynced) crawlWords(line, lines.getOrNull(index + 1)?.time) else emptyList() }
+                val nextLineMs = lines.getOrNull(index + 1)?.time
+                val words = remember(line, nextLineMs) { if (isSynced) crawlWords(line, nextLineMs) else emptyList() }
                 val text = remember(line, words) { if (words.isEmpty()) line.text else words.joinToString("") { it.text } }
                 var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
                 BasicText(
@@ -154,7 +155,7 @@ fun StarCrawlLyrics(
                         color = if (isActive) CrawlInk.copy(alpha = UNSUNG_ALPHA) else CrawlInk,
                         textAlign = TextAlign.Center,
                         lineBreak = LineBreak.Heading,
-                        shadow = Shadow(CrawlInk.copy(alpha = 0.5f), blurRadius = if (isActive) 18f else 0f),
+                        shadow = if (isActive) Shadow(CrawlInk.copy(alpha = 0.5f), blurRadius = 18f) else null,
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -163,7 +164,7 @@ fun StarCrawlLyrics(
                             onSeek(line.time.toInt())
                         }
                         .padding(horizontal = 36.dp, vertical = 10.dp)
-                        .then(if (isActive) Modifier.litWords(words, { layout }, { frameMs.longValue }) else Modifier),
+                        .then(if (isActive) Modifier.litWords(words, layout, { frameMs.longValue }) else Modifier),
                 )
             }
         }
@@ -201,9 +202,8 @@ internal fun wordProgress(word: CrawlWord, positionMs: Long): Float =
  * Brightens each word as the playhead passes through it by drawing the laid-out line again, clipped
  * to the word. Only the draw pass reads the playhead, so the text is never laid out again while it plays.
  */
-private fun Modifier.litWords(words: List<CrawlWord>, layout: () -> TextLayoutResult?, positionMs: () -> Long): Modifier =
+private fun Modifier.litWords(words: List<CrawlWord>, text: TextLayoutResult?, positionMs: () -> Long): Modifier =
     drawWithCache {
-        val text = layout()
         var offset = 0
         val shapes = if (text == null) emptyList() else words.map { word ->
             text.getPathForRange(offset, (offset + word.text.length).coerceAtMost(text.layoutInput.text.length)).also { offset += word.text.length }
@@ -215,7 +215,7 @@ private fun Modifier.litWords(words: List<CrawlWord>, layout: () -> TextLayoutRe
             words.forEachIndexed { i, word ->
                 val progress = wordProgress(word, now)
                 // Painting the full ink at alpha p over the unsung ink lands on UNSUNG + (1 - UNSUNG) * p.
-                if (progress > 0f) clipPath(shapes[i]) { drawText(text, color = CrawlInk.copy(alpha = progress), shadow = Shadow.None) }
+                if (progress > 0f && i < shapes.size) clipPath(shapes[i]) { drawText(text, color = CrawlInk.copy(alpha = progress), shadow = Shadow.None) }
             }
         }
     }

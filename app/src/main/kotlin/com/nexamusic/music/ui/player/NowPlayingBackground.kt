@@ -5,9 +5,11 @@
 
 package com.nexamusic.music.ui.player
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -16,9 +18,14 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.request.allowHardware
 import coil3.toBitmap
+import com.nexamusic.music.constants.LowEndPerformanceModeKey
+import com.nexamusic.music.ui.component.BlurredBackdropImage
 import com.nexamusic.music.ui.utils.resize
+import com.nexamusic.music.utils.ThermalGuard
+import com.nexamusic.music.utils.rememberPreference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -148,9 +155,53 @@ fun NowPlayingBackground(
         tween(transitionMillis),
         label = "nowPlayingBottom",
     )
+    val (lowEndMode) = rememberPreference(LowEndPerformanceModeKey, false)
+    val thermalPaused by ThermalGuard.pauseDecorative.collectAsStateWithLifecycle()
+    val blurModel = videoLook?.representative ?: artworkUrl
+    val useArtworkBlur = blurModel != null && !lowEndMode && !thermalPaused
+
     // Colours read in the draw phase: a track change redraws, never recomposes.
-    Box(modifier.drawBehind {
-        drawRect(if (hero) Brush.verticalGradient(0f to top, 0.62f to top, 1f to bottom)
-            else Brush.verticalGradient(0f to top, 0.606f to top, 1f to bottom))
-    })
+    Box(
+        modifier.drawBehind {
+            drawRect(
+                if (hero) Brush.verticalGradient(0f to top, 0.62f to top, 1f to bottom)
+                else Brush.verticalGradient(0f to top, 0.606f to top, 1f to bottom)
+            )
+        }
+    ) {
+        if (useArtworkBlur) {
+            // Preserve the artwork's real colour pools behind the controls (e.g. warm highlights
+            // under the play button, deep edges on the sides) instead of flattening them into a
+            // solid dark gradient. BlurredBackdropImage bakes and caches a 64px bitmap once per
+            // track, so drawing it has zero per-frame blur overhead.
+            Crossfade(
+                targetState = blurModel,
+                animationSpec = tween(transitionMillis),
+                label = "nowPlayingArtworkBlur",
+            ) { target ->
+                BlurredBackdropImage(
+                    model = target,
+                    screenBlurRadiusDp = if (hero) 82f else 110f,
+                    decodeSize = 64,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            // Light translucent scrim keeps white transport controls legible while letting the
+            // blurred artwork bleed through clearly from top to bottom.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .drawBehind {
+                        drawRect(
+                            Brush.verticalGradient(
+                                0.0f to Color.Transparent,
+                                0.42f to top.copy(alpha = if (hero) 0.14f else 0.22f),
+                                0.72f to bottom.copy(alpha = if (hero) 0.28f else 0.36f),
+                                1.0f to bottom.copy(alpha = if (hero) 0.42f else 0.50f),
+                            )
+                        )
+                    }
+            )
+        }
+    }
 }

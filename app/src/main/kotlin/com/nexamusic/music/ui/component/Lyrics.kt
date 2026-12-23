@@ -1060,7 +1060,6 @@ fun Lyrics(
                                     currentLineIndex = index
                                     isAutoScrollEnabled = true
                                     lastPreviewTime = 0L
-                                    lastPreviewTime = 0L
                                 }
                             },
                             onLongClick = {
@@ -1129,7 +1128,6 @@ fun Lyrics(
                                     currentLineIndex = index
                                     isAutoScrollEnabled = true
                                     lastPreviewTime = 0L
-                                    lastPreviewTime = 0L
                                 }
                             },
                             onLongClick = {
@@ -1172,7 +1170,6 @@ fun Lyrics(
                                     currentLineIndex = index
                                     isAutoScrollEnabled = true
                                     lastPreviewTime = 0L
-                                    lastPreviewTime = 0L
                                 }
                             },
                             onLongClick = {
@@ -1207,13 +1204,13 @@ fun Lyrics(
                         targetValue = when {
                             !isSynced || (isSelectionModeActive && isSelected) -> 1f
                             isActiveByIndex || isActiveByTime -> 1f
-                            else -> 0.5f
+                            else -> 0.42f
                         },
-                        animationSpec = tween(durationMillis = 400)
+                        animationSpec = tween(durationMillis = 360, easing = Motion.SmoothLyricEasing)
                     )
                     val scale by animateFloatAsState(
-                        targetValue = if (isActiveByIndex || isActiveByTime) 1.05f else 1f,
-                        animationSpec = tween(durationMillis = 400)
+                        targetValue = if (isActiveByIndex || isActiveByTime) 1.045f else 0.97f,
+                        animationSpec = tween(durationMillis = 380, easing = Motion.SmoothLyricEasing)
                     )
 
                     // Blur inactive lines by their distance from the active line.
@@ -1227,7 +1224,7 @@ fun Lyrics(
 
                     val blurRadius by animateFloatAsState(
                         targetValue = targetBlur,
-                        animationSpec = tween(durationMillis = 300, easing = Motion.LyricEasing),
+                        animationSpec = tween(durationMillis = 320, easing = Motion.SmoothLyricEasing),
                         label = "standard_blur"
                     )
 
@@ -1271,340 +1268,485 @@ fun Lyrics(
                         
                         val hasWordTimings = if (romanizeAsMain && isRomanizedAvailable) false else item.words?.isNotEmpty() == true
                         
-                        // Word-by-word animation styles
-                        if (hasWordTimings && lyricsAnimationStyle == LyricsAnimationStyle.NONE) {
-                            val styledText = buildAnnotatedString {
-                                item.words?.forEachIndexed { wordIndex, word ->
-                                    val wordStartMs = (word.startTime * 1000).toLong()
-                                    val wordEndMs = (word.endTime * 1000).toLong()
-                                    val wordDuration = wordEndMs - wordStartMs
+                        // Estimated line progress for line-synced songs without word timings.
+                        val nextLineTime = lines.getOrNull(index + 1)?.time
+                        val lineDurationMs = ((nextLineTime?.minus(item.time)) ?: 4000L).coerceIn(400L, 12_000L)
+                        val lineProgress = if (isActiveLine) {
+                            ((effectivePlaybackPosition - item.time).toFloat() / (lineDurationMs * 0.92f).coerceAtLeast(1f))
+                                .coerceIn(0f, 1f)
+                        } else if (index < displayedCurrentLineIndex && isSynced) {
+                            1f
+                        } else {
+                            0f
+                        }
 
-                                    val isWordActive = isActiveLine && effectivePlaybackPosition >= wordStartMs && effectivePlaybackPosition <= wordEndMs
-                                    val hasWordPassed = isActiveLine && effectivePlaybackPosition > wordEndMs
+                        // Word-by-word and line-fallback animation styles
+                        if (lyricsAnimationStyle == LyricsAnimationStyle.NONE) {
+                            if (hasWordTimings) {
+                                val styledText = buildAnnotatedString {
+                                    item.words?.forEachIndexed { wordIndex, word ->
+                                        val wordStartMs = (word.startTime * 1000).toLong()
+                                        val wordEndMs = (word.endTime * 1000).toLong().coerceAtLeast(wordStartMs + 1L)
+                                        val wordDuration = (wordEndMs - wordStartMs).coerceAtLeast(1L)
 
-                                    val transitionProgress = when {
-                                        !isActiveLine -> 0f
-                                        hasWordPassed -> 1f
-                                        isWordActive && wordDuration > 0 -> {
-                                            val elapsed = effectivePlaybackPosition - wordStartMs
-                                            val linear = (elapsed.toFloat() / wordDuration).coerceIn(0f, 1f)
+                                        val isWordActive = isActiveLine && effectivePlaybackPosition in wordStartMs..wordEndMs
+                                        val hasWordPassed = isActiveLine && effectivePlaybackPosition > wordEndMs
+
+                                        val transitionProgress = when {
+                                            !isActiveLine -> 0f
+                                            hasWordPassed -> 1f
+                                            isWordActive -> {
+                                                val linear = ((effectivePlaybackPosition - wordStartMs).toFloat() / wordDuration).coerceIn(0f, 1f)
+                                                linear * linear * (3f - 2f * linear)
+                                            }
+                                            else -> 0f
+                                        }
+
+                                        val wordAlpha = when {
+                                            !isActiveLine -> 0.48f
+                                            hasWordPassed -> 1f
+                                            isWordActive -> 0.55f + (0.45f * transitionProgress)
+                                            else -> 0.35f
+                                        }
+
+                                        val wordWeight = when {
+                                            !isActiveLine -> FontWeight.Medium
+                                            hasWordPassed -> FontWeight.Bold
+                                            isWordActive -> FontWeight.ExtraBold
+                                            else -> FontWeight.Medium
+                                        }
+
+                                        withStyle(style = SpanStyle(color = expressiveAccent.copy(alpha = wordAlpha), fontWeight = wordWeight)) {
+                                            append(word.text)
+                                        }
+                                        if (wordIndex < item.words.size - 1) append(" ")
+                                    }
+                                }
+                                Text(
+                                    fontFamily = lyricsFontFamily,
+                                    text = styledText,
+                                    fontSize = lyricsTextSize.sp,
+                                    textAlign = alignment,
+                                    lineHeight = (lyricsTextSize * lyricsLineSpacing.coerceAtMost(1.3f)).sp
+                                )
+                            } else {
+                                Text(
+                                    fontFamily = lyricsFontFamily,
+                                    text = mainText,
+                                    fontSize = lyricsTextSize.sp,
+                                    color = expressiveAccent.copy(alpha = if (isActiveLine) 1f else if (!isSynced) 0.92f else 0.42f),
+                                    fontWeight = if (isActiveLine) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                    textAlign = alignment,
+                                    lineHeight = (lyricsTextSize * lyricsLineSpacing.coerceAtMost(1.3f)).sp
+                                )
+                            }
+                        } else if (lyricsAnimationStyle == LyricsAnimationStyle.FADE) {
+                            if (hasWordTimings) {
+                                val styledText = buildAnnotatedString {
+                                    item.words?.forEachIndexed { wordIndex, word ->
+                                        val wordStartMs = (word.startTime * 1000).toLong()
+                                        val wordEndMs = (word.endTime * 1000).toLong().coerceAtLeast(wordStartMs + 1L)
+                                        val wordDuration = (wordEndMs - wordStartMs).coerceAtLeast(1L)
+
+                                        val isWordActive = isActiveLine && effectivePlaybackPosition in wordStartMs..wordEndMs
+                                        val hasWordPassed = isActiveLine && effectivePlaybackPosition > wordEndMs
+
+                                        val fadeProgress = if (isWordActive) {
+                                            val linear = ((effectivePlaybackPosition - wordStartMs).toFloat() / wordDuration.toFloat()).coerceIn(0f, 1f)
                                             linear * linear * (3f - 2f * linear)
+                                        } else if (hasWordPassed) 1f else 0f
+
+                                        val wordAlpha = when {
+                                            !isActiveLine -> 0.44f
+                                            hasWordPassed -> 1f
+                                            isWordActive -> 0.38f + (0.62f * fadeProgress)
+                                            else -> 0.34f
                                         }
-                                        else -> 0f
-                                    }
+                                        val wordColor = expressiveAccent.copy(alpha = wordAlpha)
+                                        val wordWeight = when {
+                                            !isActiveLine -> FontWeight.Medium
+                                            hasWordPassed -> FontWeight.Bold
+                                            isWordActive -> FontWeight.ExtraBold
+                                            else -> FontWeight.Medium
+                                        }
+                                        val wordShadow = when {
+                                            isWordActive && fadeProgress > 0.2f -> Shadow(
+                                                color = expressiveAccent.copy(alpha = 0.35f * fadeProgress),
+                                                offset = Offset.Zero,
+                                                blurRadius = 10f * fadeProgress
+                                            )
+                                            hasWordPassed -> Shadow(
+                                                color = expressiveAccent.copy(alpha = 0.15f),
+                                                offset = Offset.Zero,
+                                                blurRadius = 6f
+                                            )
+                                            else -> null
+                                        }
 
-                                    val wordAlpha = when {
-                                        !isActiveLine -> 0.7f
-                                        hasWordPassed -> 1f
-                                        isWordActive -> 0.5f + (0.5f * transitionProgress)
-                                        else -> 0.35f
-                                    }
-
-                                    val wordColor = expressiveAccent.copy(alpha = wordAlpha)
-                                    val wordWeight = when {
-                                        !isActiveLine -> FontWeight.Bold
-                                        hasWordPassed -> FontWeight.Bold
-                                        isWordActive -> FontWeight.ExtraBold
-                                        else -> FontWeight.Medium
-                                    }
-
-                                    withStyle(style = SpanStyle(color = wordColor, fontWeight = wordWeight)) {
-                                        append(word.text)
-                                    }
-                                    if (wordIndex < (item.words.size) - 1) append(" ")
-                                }
-                            }
-                            Text(
-                    fontFamily = lyricsFontFamily,
-                                text = styledText,
-                                fontSize = lyricsTextSize.sp,
-                                textAlign = alignment,
-                                lineHeight = (lyricsTextSize * lyricsLineSpacing.coerceAtMost(1.3f)).sp
-                            )
-                        } else if (hasWordTimings && lyricsAnimationStyle == LyricsAnimationStyle.FADE) {
-                            val styledText = buildAnnotatedString {
-                                item.words?.forEachIndexed { wordIndex, word ->
-                                    val wordStartMs = (word.startTime * 1000).toLong()
-                                    val wordEndMs = (word.endTime * 1000).toLong()
-                                    val wordDuration = wordEndMs - wordStartMs
-
-                                    val isWordActive = isActiveLine && effectivePlaybackPosition >= wordStartMs && effectivePlaybackPosition <= wordEndMs
-                                    val hasWordPassed = isActiveLine && effectivePlaybackPosition > wordEndMs
-
-                                    val fadeProgress = if (isWordActive && wordDuration > 0) {
-                                        val timeElapsed = effectivePlaybackPosition - wordStartMs
-                                        val linear = (timeElapsed.toFloat() / wordDuration.toFloat()).coerceIn(0f, 1f)
-                                        linear * linear * (3f - 2f * linear)
-                                    } else if (hasWordPassed) 1f else 0f
-
-                                    val wordAlpha = when {
-                                        !isActiveLine -> 0.55f
-                                        hasWordPassed -> 1f
-                                        isWordActive -> 0.4f + (0.6f * fadeProgress)
-                                        else -> 0.4f
-                                    }
-                                    val wordColor = expressiveAccent.copy(alpha = wordAlpha)
-                                    val wordWeight = when {
-                                        !isActiveLine -> FontWeight.Bold
-                                        hasWordPassed -> FontWeight.Bold
-                                        isWordActive -> FontWeight.ExtraBold
-                                        else -> FontWeight.Medium
-                                    }
-                                    val wordShadow = when {
-                                        isWordActive && fadeProgress > 0.2f -> Shadow(
-                                            color = expressiveAccent.copy(alpha = 0.35f * fadeProgress),
-                                            offset = Offset.Zero,
-                                            blurRadius = 10f * fadeProgress
-                                        )
-                                        hasWordPassed -> Shadow(
-                                            color = expressiveAccent.copy(alpha = 0.15f),
-                                            offset = Offset.Zero,
-                                            blurRadius = 6f
-                                        )
-                                        else -> null
-                                    }
-
-                                    withStyle(style = SpanStyle(color = wordColor, fontWeight = wordWeight, shadow = wordShadow)) {
-                                        append(word.text)
-                                    }
-                                    if (wordIndex < (item.words.size) - 1) append(" ")
-                                }
-                            }
-                            Text(
-                    fontFamily = lyricsFontFamily,
-                                text = styledText,
-                                fontSize = lyricsTextSize.sp,
-                                textAlign = alignment,
-                                lineHeight = (lyricsTextSize * lyricsLineSpacing.coerceAtMost(1.3f)).sp
-                            )
-                        } else if (hasWordTimings && lyricsAnimationStyle == LyricsAnimationStyle.GLOW) {
-                            val styledText = buildAnnotatedString {
-                                item.words?.forEachIndexed { wordIndex, word ->
-                                    val wordStartMs = (word.startTime * 1000).toLong()
-                                    val wordEndMs = (word.endTime * 1000).toLong()
-                                    val wordDuration = wordEndMs - wordStartMs
-
-                                    val isWordActive = isActiveLine && effectivePlaybackPosition in wordStartMs..wordEndMs
-                                    val hasWordPassed = isActiveLine && effectivePlaybackPosition > wordEndMs
-
-                                    val fillProgress = if (isWordActive && wordDuration > 0) {
-                                        val linear = ((effectivePlaybackPosition - wordStartMs).toFloat() / wordDuration).coerceIn(0f, 1f)
-                                        linear * linear * (3f - 2f * linear)
-                                    } else if (hasWordPassed) 1f else 0f
-
-                                    val glowIntensity = fillProgress * fillProgress
-                                    val brightness = 0.45f + (0.55f * fillProgress)
-
-                                    val wordColor = when {
-                                        !isActiveLine -> expressiveAccent.copy(alpha = 0.5f)
-                                        isWordActive || hasWordPassed -> expressiveAccent.copy(alpha = brightness)
-                                        else -> expressiveAccent.copy(alpha = 0.35f)
-                                    }
-                                    val wordWeight = when {
-                                        !isActiveLine -> FontWeight.Bold
-                                        isWordActive -> FontWeight.ExtraBold
-                                        hasWordPassed -> FontWeight.Bold
-                                        else -> FontWeight.Medium
-                                    }
-                                    val wordShadow = if (isWordActive && glowIntensity > 0.05f) {
-                                        Shadow(color = expressiveAccent.copy(alpha = 0.5f + (0.3f * glowIntensity)), offset = Offset.Zero, blurRadius = 16f + (12f * glowIntensity))
-                                    } else if (hasWordPassed) {
-                                        Shadow(color = expressiveAccent.copy(alpha = 0.25f), offset = Offset.Zero, blurRadius = 8f)
-                                    } else null
-
-                                    withStyle(style = SpanStyle(color = wordColor, fontWeight = wordWeight, shadow = wordShadow)) {
-                                        append(word.text)
-                                    }
-                                    if (wordIndex < (item.words.size) - 1) append(" ")
-                                }
-                            }
-                            Text(
-                    fontFamily = lyricsFontFamily,
-                                text = styledText,
-                                fontSize = lyricsTextSize.sp,
-                                textAlign = alignment,
-                                lineHeight = (lyricsTextSize * lyricsLineSpacing.coerceAtMost(1.3f)).sp
-                            )
-                        } else if (hasWordTimings && lyricsAnimationStyle == LyricsAnimationStyle.SLIDE) {
-                            val styledText = buildAnnotatedString {
-                                item.words?.forEachIndexed { wordIndex, word ->
-                                    val wordStartMs = (word.startTime * 1000).toLong()
-                                    val wordEndMs = (word.endTime * 1000).toLong()
-                                    val wordDuration = wordEndMs - wordStartMs
-
-                                    val isWordActive = isActiveLine && effectivePlaybackPosition >= wordStartMs && effectivePlaybackPosition < wordEndMs
-                                    val hasWordPassed = (isActiveLine && effectivePlaybackPosition >= wordEndMs) || (!isActiveLine && index < displayedCurrentLineIndex)
-
-                                    if (isWordActive && wordDuration > 0) {
-                                        val timeElapsed = effectivePlaybackPosition - wordStartMs
-                                        val fillProgress = (timeElapsed.toFloat() / wordDuration.toFloat()).coerceIn(0f, 1f)
-                                        val breatheValue = (timeElapsed % 3000) / 3000.0
-                                        val breatheEffect = (kotlin.math.sin(breatheValue * Math.PI * 2.0) * 0.03).toFloat().coerceIn(0f, 0.03f)
-                                        val glowIntensity = (0.3f + fillProgress * 0.7f + breatheEffect).coerceIn(0f, 1.1f)
-
-                                        val slideBrush = Brush.horizontalGradient(
-                                            0.0f to expressiveAccent,
-                                            (fillProgress * 0.95f).coerceIn(0f, 1f) to expressiveAccent,
-                                            fillProgress to expressiveAccent.copy(alpha = 0.9f),
-                                            (fillProgress + 0.02f).coerceIn(0f, 1f) to expressiveAccent.copy(alpha = 0.5f),
-                                            (fillProgress + 0.08f).coerceIn(0f, 1f) to expressiveAccent.copy(alpha = 0.35f),
-                                            1.0f to expressiveAccent.copy(alpha = 0.35f)
-                                        )
-
-                                        withStyle(style = SpanStyle(
-                                            brush = slideBrush,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            shadow = Shadow(color = expressiveAccent.copy(alpha = (0.4f * glowIntensity).coerceIn(0f, 1f)), offset = Offset(0f, 0f), blurRadius = 14f + (4f * fillProgress))
-                                        )) {
+                                        withStyle(style = SpanStyle(color = wordColor, fontWeight = wordWeight, shadow = wordShadow)) {
                                             append(word.text)
                                         }
-                                    } else if (hasWordPassed && isActiveLine) {
-                                        withStyle(style = SpanStyle(
-                                            color = expressiveAccent,
-                                            fontWeight = FontWeight.Bold,
-                                            shadow = Shadow(color = expressiveAccent.copy(alpha = 0.4f), offset = Offset(0f, 0f), blurRadius = 12f)
-                                        )) {
-                                            append(word.text)
-                                        }
-                                    } else {
-                                        val wordColor = if (!isActiveLine) lineColor else expressiveAccent.copy(alpha = 0.35f)
-                                        withStyle(style = SpanStyle(color = wordColor, fontWeight = FontWeight.Medium)) {
-                                            append(word.text)
-                                        }
+                                        if (wordIndex < item.words.size - 1) append(" ")
                                     }
-                                    if (wordIndex < (item.words.size) - 1) append(" ")
                                 }
-                            }
-                            Text(text = styledText, fontSize = lyricsTextSize.sp, textAlign = alignment, lineHeight = (lyricsTextSize * lyricsLineSpacing).sp)
-                        } else if (hasWordTimings && lyricsAnimationStyle == LyricsAnimationStyle.KARAOKE) {
-                            val styledText = buildAnnotatedString {
-                                item.words?.forEachIndexed { wordIndex, word ->
-                                    val wordStartMs = (word.startTime * 1000).toLong()
-                                    val wordEndMs = (word.endTime * 1000).toLong()
-                                    val wordDuration = wordEndMs - wordStartMs
-
-                                    val isWordActive = isActiveLine && effectivePlaybackPosition >= wordStartMs && effectivePlaybackPosition < wordEndMs
-                                    val hasWordPassed = (isActiveLine && effectivePlaybackPosition >= wordEndMs) || (!isActiveLine && index < displayedCurrentLineIndex)
-
-                                    if (isWordActive && wordDuration > 0) {
-                                        val timeElapsed = effectivePlaybackPosition - wordStartMs
-                                        val linearProgress = (timeElapsed.toFloat() / wordDuration.toFloat()).coerceIn(0f, 1f)
-                                        val fillProgress = linearProgress * linearProgress * (3f - 2f * linearProgress)
-                                        
-                                        val glowIntensity = fillProgress * fillProgress
-
-                                        val wordBrush = Brush.horizontalGradient(
-                                            0.0f to expressiveAccent.copy(alpha = 0.4f),
-                                            (fillProgress * 0.6f).coerceIn(0f, 1f) to expressiveAccent.copy(alpha = 0.75f),
-                                            (fillProgress * 0.85f).coerceIn(0f, 1f) to expressiveAccent.copy(alpha = 0.95f),
-                                            fillProgress to expressiveAccent,
-                                            (fillProgress + 0.03f).coerceIn(0f, 1f) to expressiveAccent.copy(alpha = 0.85f),
-                                            (fillProgress + 0.1f).coerceIn(0f, 1f) to expressiveAccent.copy(alpha = 0.5f),
-                                            1.0f to expressiveAccent.copy(alpha = if (fillProgress >= 0.9f) 0.95f else 0.4f)
-                                        )
-
-                                        val wordShadow = if (lyricsGlowEffect) Shadow(
-                                            color = expressiveAccent.copy(alpha = 0.5f + (0.3f * glowIntensity)),
+                                Text(
+                                    fontFamily = lyricsFontFamily,
+                                    text = styledText,
+                                    fontSize = lyricsTextSize.sp,
+                                    textAlign = alignment,
+                                    lineHeight = (lyricsTextSize * lyricsLineSpacing.coerceAtMost(1.3f)).sp
+                                )
+                            } else {
+                                val smoothFade = lineProgress * lineProgress * (3f - 2f * lineProgress)
+                                Text(
+                                    fontFamily = lyricsFontFamily,
+                                    text = mainText,
+                                    fontSize = lyricsTextSize.sp,
+                                    color = expressiveAccent.copy(alpha = if (isActiveLine) 0.55f + 0.45f * smoothFade else if (!isSynced) 0.92f else 0.38f),
+                                    fontWeight = if (isActiveLine) FontWeight.ExtraBold else FontWeight.Medium,
+                                    textAlign = alignment,
+                                    lineHeight = (lyricsTextSize * lyricsLineSpacing.coerceAtMost(1.3f)).sp,
+                                    style = TextStyle(
+                                        shadow = if (isActiveLine && smoothFade > 0.15f) Shadow(
+                                            color = expressiveAccent.copy(alpha = 0.28f * smoothFade),
                                             offset = Offset.Zero,
-                                            blurRadius = 16f + (12f * glowIntensity)
+                                            blurRadius = 10f * smoothFade
                                         ) else null
+                                    )
+                                )
+                            }
+                        } else if (lyricsAnimationStyle == LyricsAnimationStyle.GLOW) {
+                            if (hasWordTimings) {
+                                val styledText = buildAnnotatedString {
+                                    item.words?.forEachIndexed { wordIndex, word ->
+                                        val wordStartMs = (word.startTime * 1000).toLong()
+                                        val wordEndMs = (word.endTime * 1000).toLong().coerceAtLeast(wordStartMs + 1L)
+                                        val wordDuration = (wordEndMs - wordStartMs).coerceAtLeast(1L)
 
-                                        withStyle(style = SpanStyle(
-                                            brush = wordBrush,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            shadow = wordShadow
-                                        )) {
+                                        val isWordActive = isActiveLine && effectivePlaybackPosition in wordStartMs..wordEndMs
+                                        val hasWordPassed = isActiveLine && effectivePlaybackPosition > wordEndMs
+
+                                        val fillProgress = if (isWordActive) {
+                                            val linear = ((effectivePlaybackPosition - wordStartMs).toFloat() / wordDuration).coerceIn(0f, 1f)
+                                            linear * linear * (3f - 2f * linear)
+                                        } else if (hasWordPassed) 1f else 0f
+
+                                        val glowIntensity = fillProgress * fillProgress
+                                        val brightness = 0.45f + (0.55f * fillProgress)
+
+                                        val wordColor = when {
+                                            !isActiveLine -> expressiveAccent.copy(alpha = 0.44f)
+                                            isWordActive || hasWordPassed -> expressiveAccent.copy(alpha = brightness)
+                                            else -> expressiveAccent.copy(alpha = 0.32f)
+                                        }
+                                        val wordWeight = when {
+                                            !isActiveLine -> FontWeight.Medium
+                                            isWordActive -> FontWeight.ExtraBold
+                                            hasWordPassed -> FontWeight.Bold
+                                            else -> FontWeight.Medium
+                                        }
+                                        val wordShadow = if (isWordActive && glowIntensity > 0.05f) {
+                                            Shadow(color = expressiveAccent.copy(alpha = 0.5f + (0.3f * glowIntensity)), offset = Offset.Zero, blurRadius = 16f + (12f * glowIntensity))
+                                        } else if (hasWordPassed) {
+                                            Shadow(color = expressiveAccent.copy(alpha = 0.25f), offset = Offset.Zero, blurRadius = 8f)
+                                        } else null
+
+                                        withStyle(style = SpanStyle(color = wordColor, fontWeight = wordWeight, shadow = wordShadow)) {
                                             append(word.text)
                                         }
-                                    } else if (hasWordPassed && isActiveLine) {
-                                        withStyle(style = SpanStyle(
-                                            color = expressiveAccent,
-                                            fontWeight = FontWeight.Bold,
-                                            shadow = if (lyricsGlowEffect) Shadow(
-                                                color = expressiveAccent.copy(alpha = 0.25f),
+                                        if (wordIndex < item.words.size - 1) append(" ")
+                                    }
+                                }
+                                Text(
+                                    fontFamily = lyricsFontFamily,
+                                    text = styledText,
+                                    fontSize = lyricsTextSize.sp,
+                                    textAlign = alignment,
+                                    lineHeight = (lyricsTextSize * lyricsLineSpacing.coerceAtMost(1.3f)).sp
+                                )
+                            } else {
+                                val smoothGlow = lineProgress * lineProgress * (3f - 2f * lineProgress)
+                                Text(
+                                    fontFamily = lyricsFontFamily,
+                                    text = mainText,
+                                    fontSize = lyricsTextSize.sp,
+                                    color = expressiveAccent.copy(alpha = if (isActiveLine) 1f else if (!isSynced) 0.92f else 0.40f),
+                                    fontWeight = if (isActiveLine) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                    textAlign = alignment,
+                                    lineHeight = (lyricsTextSize * lyricsLineSpacing.coerceAtMost(1.3f)).sp,
+                                    style = TextStyle(
+                                        shadow = if (isActiveLine) Shadow(
+                                            color = expressiveAccent.copy(alpha = 0.55f + 0.30f * smoothGlow),
+                                            offset = Offset.Zero,
+                                            blurRadius = 18f + 10f * smoothGlow
+                                        ) else null
+                                    )
+                                )
+                            }
+                        } else if (lyricsAnimationStyle == LyricsAnimationStyle.SLIDE) {
+                            val styledText = if (hasWordTimings) {
+                                buildAnnotatedString {
+                                    item.words?.forEachIndexed { wordIndex, word ->
+                                        val wordStartMs = (word.startTime * 1000).toLong()
+                                        val wordEndMs = (word.endTime * 1000).toLong().coerceAtLeast(wordStartMs + 1L)
+                                        val wordDuration = (wordEndMs - wordStartMs).coerceAtLeast(1L)
+
+                                        val isWordActive = isActiveLine && effectivePlaybackPosition >= wordStartMs && effectivePlaybackPosition < wordEndMs
+                                        val hasWordPassed = isActiveLine && effectivePlaybackPosition >= wordEndMs
+
+                                        if (isWordActive) {
+                                            val timeElapsed = effectivePlaybackPosition - wordStartMs
+                                            val fillProgress = (timeElapsed.toFloat() / wordDuration.toFloat()).coerceIn(0f, 1f)
+                                            val s1 = (fillProgress * 0.92f).coerceIn(0f, 0.96f)
+                                            val s2 = fillProgress.coerceIn(s1 + 0.001f, 0.975f)
+                                            val s3 = (fillProgress + 0.02f).coerceIn(s2 + 0.001f, 0.985f)
+                                            val s4 = (fillProgress + 0.08f).coerceIn(s3 + 0.001f, 0.995f)
+                                            val slideBrush = Brush.horizontalGradient(
+                                                0.0f to expressiveAccent,
+                                                s1 to expressiveAccent,
+                                                s2 to expressiveAccent.copy(alpha = 0.9f),
+                                                s3 to expressiveAccent.copy(alpha = 0.5f),
+                                                s4 to expressiveAccent.copy(alpha = 0.35f),
+                                                1.0f to expressiveAccent.copy(alpha = if (fillProgress >= 0.96f) 0.9f else 0.35f)
+                                            )
+
+                                            withStyle(style = SpanStyle(
+                                                brush = slideBrush,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                shadow = Shadow(color = expressiveAccent.copy(alpha = (0.35f + 0.35f * fillProgress).coerceIn(0f, 1f)), offset = Offset.Zero, blurRadius = 14f + (4f * fillProgress))
+                                            )) {
+                                                append(word.text)
+                                            }
+                                        } else if (hasWordPassed) {
+                                            withStyle(style = SpanStyle(
+                                                color = expressiveAccent,
+                                                fontWeight = FontWeight.Bold,
+                                                shadow = Shadow(color = expressiveAccent.copy(alpha = 0.35f), offset = Offset.Zero, blurRadius = 10f)
+                                            )) {
+                                                append(word.text)
+                                            }
+                                        } else {
+                                            val wordColor = if (!isActiveLine) expressiveAccent.copy(alpha = 0.42f) else expressiveAccent.copy(alpha = 0.35f)
+                                            withStyle(style = SpanStyle(color = wordColor, fontWeight = FontWeight.Medium)) {
+                                                append(word.text)
+                                            }
+                                        }
+                                        if (wordIndex < item.words.size - 1) append(" ")
+                                    }
+                                }
+                            } else {
+                                val s1 = (lineProgress * 0.90f).coerceIn(0f, 0.96f)
+                                val s2 = lineProgress.coerceIn(s1 + 0.001f, 0.98f)
+                                val s3 = (lineProgress + 0.08f).coerceIn(s2 + 0.001f, 0.995f)
+                                val lineBrush = Brush.horizontalGradient(
+                                    0.0f to expressiveAccent,
+                                    s1 to expressiveAccent,
+                                    s2 to expressiveAccent.copy(alpha = 0.85f),
+                                    s3 to expressiveAccent.copy(alpha = 0.35f),
+                                    1.0f to expressiveAccent.copy(alpha = if (lineProgress >= 0.96f) 0.95f else 0.35f)
+                                )
+                                buildAnnotatedString {
+                                    withStyle(
+                                        SpanStyle(
+                                            brush = if (isActiveLine) lineBrush else null,
+                                            color = if (isActiveLine) Color.Unspecified else expressiveAccent.copy(alpha = if (!isSynced) 0.92f else 0.40f),
+                                            fontWeight = if (isActiveLine) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                            shadow = if (isActiveLine) Shadow(expressiveAccent.copy(alpha = 0.35f), Offset.Zero, 12f) else null
+                                        )
+                                    ) { append(mainText) }
+                                }
+                            }
+                            Text(
+                                fontFamily = lyricsFontFamily,
+                                text = styledText,
+                                fontSize = lyricsTextSize.sp,
+                                textAlign = alignment,
+                                lineHeight = (lyricsTextSize * lyricsLineSpacing.coerceAtMost(1.3f)).sp
+                            )
+                        } else if (lyricsAnimationStyle == LyricsAnimationStyle.KARAOKE) {
+                            val styledText = if (hasWordTimings) {
+                                buildAnnotatedString {
+                                    item.words?.forEachIndexed { wordIndex, word ->
+                                        val wordStartMs = (word.startTime * 1000).toLong()
+                                        val wordEndMs = (word.endTime * 1000).toLong().coerceAtLeast(wordStartMs + 1L)
+                                        val wordDuration = (wordEndMs - wordStartMs).coerceAtLeast(1L)
+
+                                        val isWordActive = isActiveLine && effectivePlaybackPosition >= wordStartMs && effectivePlaybackPosition < wordEndMs
+                                        val hasWordPassed = isActiveLine && effectivePlaybackPosition >= wordEndMs
+
+                                        if (isWordActive) {
+                                            val linearProgress = ((effectivePlaybackPosition - wordStartMs).toFloat() / wordDuration.toFloat()).coerceIn(0f, 1f)
+                                            val fillProgress = linearProgress * linearProgress * (3f - 2f * linearProgress)
+                                            val glowIntensity = fillProgress * fillProgress
+                                            val s1 = (fillProgress * 0.72f).coerceIn(0f, 0.94f)
+                                            val s2 = fillProgress.coerceIn(s1 + 0.001f, 0.97f)
+                                            val s3 = (fillProgress + 0.06f).coerceIn(s2 + 0.001f, 0.995f)
+
+                                            val wordBrush = Brush.horizontalGradient(
+                                                0.0f to expressiveAccent,
+                                                s1 to expressiveAccent,
+                                                s2 to expressiveAccent.copy(alpha = 0.92f),
+                                                s3 to expressiveAccent.copy(alpha = 0.38f),
+                                                1.0f to expressiveAccent.copy(alpha = if (fillProgress >= 0.95f) 0.95f else 0.38f)
+                                            )
+
+                                            val wordShadow = if (lyricsGlowEffect) Shadow(
+                                                color = expressiveAccent.copy(alpha = 0.45f + (0.3f * glowIntensity)),
+                                                offset = Offset.Zero,
+                                                blurRadius = 14f + (10f * glowIntensity)
+                                            ) else null
+
+                                            withStyle(style = SpanStyle(
+                                                brush = wordBrush,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                shadow = wordShadow
+                                            )) {
+                                                append(word.text)
+                                            }
+                                        } else if (hasWordPassed) {
+                                            withStyle(style = SpanStyle(
+                                                color = expressiveAccent,
+                                                fontWeight = FontWeight.Bold,
+                                                shadow = if (lyricsGlowEffect) Shadow(
+                                                    color = expressiveAccent.copy(alpha = 0.25f),
+                                                    offset = Offset.Zero,
+                                                    blurRadius = 8f
+                                                ) else null
+                                            )) {
+                                                append(word.text)
+                                            }
+                                        } else {
+                                            val wordColor = if (!isActiveLine) expressiveAccent.copy(alpha = 0.42f) else expressiveAccent.copy(alpha = 0.38f)
+                                            withStyle(style = SpanStyle(color = wordColor, fontWeight = FontWeight.Medium)) {
+                                                append(word.text)
+                                            }
+                                        }
+                                        if (wordIndex < item.words.size - 1) append(" ")
+                                    }
+                                }
+                            } else {
+                                val smoothProgress = lineProgress * lineProgress * (3f - 2f * lineProgress)
+                                val s1 = (smoothProgress * 0.85f).coerceIn(0f, 0.95f)
+                                val s2 = smoothProgress.coerceIn(s1 + 0.001f, 0.975f)
+                                val s3 = (smoothProgress + 0.05f).coerceIn(s2 + 0.001f, 0.995f)
+                                val lineBrush = Brush.horizontalGradient(
+                                    0.0f to expressiveAccent,
+                                    s1 to expressiveAccent,
+                                    s2 to expressiveAccent.copy(alpha = 0.90f),
+                                    s3 to expressiveAccent.copy(alpha = 0.36f),
+                                    1.0f to expressiveAccent.copy(alpha = if (smoothProgress >= 0.95f) 0.95f else 0.36f)
+                                )
+                                buildAnnotatedString {
+                                    withStyle(
+                                        SpanStyle(
+                                            brush = if (isActiveLine) lineBrush else null,
+                                            color = if (isActiveLine) Color.Unspecified else expressiveAccent.copy(alpha = if (!isSynced) 0.92f else 0.38f),
+                                            fontWeight = if (isActiveLine) FontWeight.ExtraBold else FontWeight.Medium,
+                                            shadow = if (isActiveLine && lyricsGlowEffect) Shadow(expressiveAccent.copy(alpha = 0.35f), Offset.Zero, 14f) else null
+                                        )
+                                    ) { append(mainText) }
+                                }
+                            }
+                            Text(
+                                fontFamily = lyricsFontFamily,
+                                text = styledText,
+                                fontSize = lyricsTextSize.sp,
+                                textAlign = alignment,
+                                lineHeight = (lyricsTextSize * lyricsLineSpacing.coerceAtMost(1.3f)).sp
+                            )
+                        } else if (lyricsAnimationStyle == LyricsAnimationStyle.APPLE) {
+                            if (hasWordTimings) {
+                                val styledText = buildAnnotatedString {
+                                    item.words?.forEachIndexed { wordIndex, word ->
+                                        val wordStartMs = (word.startTime * 1000).toLong()
+                                        val wordEndMs = (word.endTime * 1000).toLong().coerceAtLeast(wordStartMs + 1L)
+                                        val wordDuration = (wordEndMs - wordStartMs).coerceAtLeast(1L)
+
+                                        val isWordActive = isActiveLine && effectivePlaybackPosition >= wordStartMs && effectivePlaybackPosition < wordEndMs
+                                        val hasWordPassed = isActiveLine && effectivePlaybackPosition >= wordEndMs
+
+                                        val rawProgress = if (isWordActive) {
+                                            ((effectivePlaybackPosition - wordStartMs).toFloat() / wordDuration).coerceIn(0f, 1f)
+                                        } else if (hasWordPassed) 1f else 0f
+
+                                        val smoothProgress = rawProgress * rawProgress * (3f - 2f * rawProgress)
+
+                                        val wordAlpha = when {
+                                            !isActiveLine -> 0.42f
+                                            hasWordPassed -> 1f
+                                            isWordActive -> 0.45f + (0.55f * smoothProgress)
+                                            else -> 0.34f
+                                        }
+                                        val wordColor = expressiveAccent.copy(alpha = wordAlpha)
+                                        val wordWeight = when {
+                                            !isActiveLine -> FontWeight.Medium
+                                            hasWordPassed -> FontWeight.Bold
+                                            isWordActive -> FontWeight.ExtraBold
+                                            else -> FontWeight.Normal
+                                        }
+                                        val glowIntensity = smoothProgress * smoothProgress
+                                        val wordShadow = when {
+                                            !lyricsGlowEffect -> null
+                                            isWordActive -> Shadow(
+                                                color = expressiveAccent.copy(alpha = 0.2f + (0.4f * glowIntensity)),
+                                                offset = Offset.Zero,
+                                                blurRadius = 10f + (12f * glowIntensity)
+                                            )
+                                            hasWordPassed -> Shadow(
+                                                color = expressiveAccent.copy(alpha = 0.2f),
                                                 offset = Offset.Zero,
                                                 blurRadius = 8f
-                                            ) else null
-                                        )) {
+                                            )
+                                            else -> null
+                                        }
+
+                                        withStyle(style = SpanStyle(color = wordColor, fontWeight = wordWeight, shadow = wordShadow)) {
                                             append(word.text)
                                         }
-                                    } else {
-                                        val wordColor = if (!isActiveLine) lineColor else expressiveAccent.copy(alpha = 0.4f)
-                                        withStyle(style = SpanStyle(color = wordColor, fontWeight = FontWeight.Medium)) {
-                                            append(word.text)
-                                        }
+                                        if (wordIndex < item.words.size - 1) append(" ")
                                     }
-                                    if (wordIndex < (item.words.size) - 1) append(" ")
                                 }
-                            }
-                            Text(text = styledText, fontSize = lyricsTextSize.sp, textAlign = alignment, lineHeight = (lyricsTextSize * lyricsLineSpacing.coerceAtMost(1.3f)).sp)
-                        } else if (hasWordTimings && lyricsAnimationStyle == LyricsAnimationStyle.APPLE) {
-                            val styledText = buildAnnotatedString {
-                                item.words?.forEachIndexed { wordIndex, word ->
-                                    val wordStartMs = (word.startTime * 1000).toLong()
-                                    val wordEndMs = (word.endTime * 1000).toLong()
-                                    val wordDuration = wordEndMs - wordStartMs
-
-                                    val isWordActive = isActiveLine && effectivePlaybackPosition >= wordStartMs && effectivePlaybackPosition < wordEndMs
-                                    val hasWordPassed = (isActiveLine && effectivePlaybackPosition >= wordEndMs) || (!isActiveLine && index < displayedCurrentLineIndex)
-
-                                    val rawProgress = if (isWordActive && wordDuration > 0) {
-                                        val elapsed = effectivePlaybackPosition - wordStartMs
-                                        (elapsed.toFloat() / wordDuration).coerceIn(0f, 1f)
-                                    } else if (hasWordPassed) 1f else 0f
-
-                                    val smoothProgress = rawProgress * rawProgress * (3f - 2f * rawProgress)
-
-                                    val wordAlpha = when {
-                                        !isActiveLine -> 0.55f
-                                        hasWordPassed -> 1f
-                                        isWordActive -> 0.55f + (0.45f * smoothProgress)
-                                        else -> 0.4f
-                                    }
-                                    val wordColor = expressiveAccent.copy(alpha = wordAlpha)
-                                    val wordWeight = when {
-                                        !isActiveLine -> FontWeight.SemiBold
-                                        hasWordPassed -> FontWeight.Bold
-                                        isWordActive -> FontWeight.ExtraBold
-                                        else -> FontWeight.Normal
-                                    }
-                                    val glowIntensity = smoothProgress * smoothProgress
-                                    val wordShadow = when {
-                                        !lyricsGlowEffect -> null
-                                        isWordActive -> Shadow(
-                                            color = expressiveAccent.copy(alpha = 0.2f + (0.4f * glowIntensity)),
+                                Text(
+                                    fontFamily = lyricsFontFamily,
+                                    text = styledText,
+                                    fontSize = lyricsTextSize.sp,
+                                    textAlign = alignment,
+                                    lineHeight = (lyricsTextSize * lyricsLineSpacing.coerceAtMost(1.3f)).sp
+                                )
+                            } else {
+                                val smoothApple = lineProgress * lineProgress * (3f - 2f * lineProgress)
+                                Text(
+                                    fontFamily = lyricsFontFamily,
+                                    text = mainText,
+                                    fontSize = lyricsTextSize.sp,
+                                    color = expressiveAccent.copy(alpha = if (isActiveLine) 0.65f + 0.35f * smoothApple else if (!isSynced) 0.92f else 0.38f),
+                                    fontWeight = if (isActiveLine) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                    textAlign = alignment,
+                                    lineHeight = (lyricsTextSize * lyricsLineSpacing.coerceAtMost(1.3f)).sp,
+                                    style = TextStyle(
+                                        shadow = if (isActiveLine && lyricsGlowEffect) Shadow(
+                                            color = expressiveAccent.copy(alpha = 0.25f + 0.25f * smoothApple),
                                             offset = Offset.Zero,
-                                            blurRadius = 10f + (12f * glowIntensity)
-                                        )
-                                        hasWordPassed && isActiveLine -> Shadow(
-                                            color = expressiveAccent.copy(alpha = 0.2f),
-                                            offset = Offset.Zero,
-                                            blurRadius = 8f
-                                        )
-                                        else -> null
-                                    }
-
-                                    withStyle(style = SpanStyle(color = wordColor, fontWeight = wordWeight, shadow = wordShadow)) {
-                                        append(word.text)
-                                    }
-                                    if (wordIndex < (item.words.size) - 1) append(" ")
-                                }
+                                            blurRadius = 14f
+                                        ) else null
+                                    )
+                                )
                             }
-                            Text(text = styledText, fontSize = lyricsTextSize.sp, textAlign = alignment, lineHeight = (lyricsTextSize * lyricsLineSpacing.coerceAtMost(1.3f)).sp)
                         } else if (lyricsAnimationStyle == LyricsAnimationStyle.APPLE_V3) {
                             // APPLE_V3: smooth character-by-character karaoke reveal.
                             val words = item.words.orEmpty()
                             val duration = (lines.getOrNull(index + 1)?.time?.minus(item.time) ?: 4000L)
                                 .coerceAtLeast(300L)
-                            val activeDuration = (duration * 0.95f).toLong()
+                            val activeDuration = (duration * 0.95f).toLong().coerceAtLeast(250L)
                             val text = item.text
+                            val wordsAreAbsolute = words.isNotEmpty() && item.time > 0L && words.any { (it.startTime * 1000).toLong() >= (item.time - 500L) }
                             val timedWords = if (words.isNotEmpty()) words else {
                                 val parts = text.split(" ").filter(String::isNotEmpty)
                                 var cursor = 0L
                                 val total = text.length.coerceAtLeast(1)
                                 parts.map { part ->
                                     val start = cursor
-                                    cursor += (activeDuration * (part.length + 1).toFloat() / total).toLong()
+                                    cursor += (activeDuration * (part.length + 1).toFloat() / total).toLong().coerceAtLeast(1L)
                                     com.nexamusic.music.lyrics.WordTimestamp(
                                         text = part,
                                         startTime = start / 1000.0,
@@ -1615,28 +1757,33 @@ fun Lyrics(
                             val linePosition = (effectivePlaybackPosition - item.time).coerceAtLeast(0L)
                             val styledText = buildAnnotatedString {
                                 timedWords.forEachIndexed { wordIndex, word ->
-                                    val start = (word.startTime * 1000).toLong() - if (words.isNotEmpty()) item.time else 0L
-                                    val end = (word.endTime * 1000).toLong() - if (words.isNotEmpty()) item.time else 0L
-                                    val charDuration = ((end - start).coerceAtLeast(1L) / word.text.length.coerceAtLeast(1))
-                                    word.text.forEachIndexed { charIndex, char ->
-                                        val charEnd = start + charDuration * (charIndex + 1)
-                                        val progress = when {
-                                            !isActiveLine -> 1f
-                                            linePosition >= charEnd -> 1f
-                                            linePosition <= start + charDuration * charIndex -> 0f
-                                            else -> ((linePosition - (start + charDuration * charIndex)).toFloat() /
-                                                charDuration.coerceAtLeast(1L)).coerceIn(0f, 1f)
+                                    if (word.text.isNotEmpty()) {
+                                        val offsetMs = if (wordsAreAbsolute) item.time else 0L
+                                        val start = ((word.startTime * 1000).toLong() - offsetMs).coerceAtLeast(0L)
+                                        val end = ((word.endTime * 1000).toLong() - offsetMs).coerceAtLeast(start + 1L)
+                                        val wordSpan = (end - start).coerceAtLeast(1L)
+                                        val len = word.text.length
+                                        word.text.forEachIndexed { charIndex, char ->
+                                            val charStart = start + (wordSpan * charIndex) / len
+                                            val charEnd = (start + (wordSpan * (charIndex + 1)) / len).coerceAtLeast(charStart + 1L)
+                                            val progress = when {
+                                                !isActiveLine -> 0f
+                                                linePosition >= charEnd -> 1f
+                                                linePosition <= charStart -> 0f
+                                                else -> ((linePosition - charStart).toFloat() / (charEnd - charStart).coerceAtLeast(1L)).coerceIn(0f, 1f)
+                                            }
+                                            val eased = progress * progress * (3f - 2f * progress)
+                                            withStyle(SpanStyle(
+                                                color = expressiveAccent.copy(alpha = if (!isActiveLine) 0.38f else 0.28f + 0.72f * eased),
+                                                fontWeight = if (isActiveLine && progress > 0.55f) FontWeight.Bold else FontWeight.Medium
+                                            )) { append(char) }
                                         }
-                                        val eased = progress * progress * (3f - 2f * progress)
-                                        withStyle(SpanStyle(
-                                            color = expressiveAccent.copy(alpha = if (!isActiveLine) 0.58f else 0.28f + 0.72f * eased),
-                                            fontWeight = if (progress > 0.55f) FontWeight.Bold else FontWeight.Medium
-                                        )) { append(char) }
+                                        if (wordIndex < timedWords.lastIndex) append(" ")
                                     }
-                                    if (wordIndex < timedWords.lastIndex) append(" ")
                                 }
                             }
                             Text(
+                                fontFamily = lyricsFontFamily,
                                 text = styledText,
                                 fontSize = lyricsTextSize.sp,
                                 textAlign = alignment,
@@ -1645,16 +1792,19 @@ fun Lyrics(
                         } else if (lyricsAnimationStyle == LyricsAnimationStyle.APPLE_V2) {
                             val nextEntryTime = lines.getOrNull(index + 1)?.time
                             val duration = remember(item.time, nextEntryTime) {
-                                if (nextEntryTime != null) nextEntryTime - item.time else 4000L
+                                (if (nextEntryTime != null) nextEntryTime - item.time else 4000L).coerceAtLeast(300L)
                             }
                             // Leave 5% of the line duration for the transition to the next line.
                             val activeDuration = (duration * 0.95).toLong().coerceAtLeast(300L)
 
-                            val wordData = remember(item.text, item.words, activeDuration) {
-                                if (item.words?.isNotEmpty() == true) {
-                                    item.words.mapIndexed { wordIndex, word ->
-                                        val wordStart = ((word.startTime * 1000).toLong() - item.time).coerceAtLeast(0L)
-                                        val wordEnd = ((word.endTime * 1000).toLong() - item.time).coerceAtLeast(wordStart + 50L)
+                            val wordData = remember(item.text, item.words, item.time, activeDuration) {
+                                val rawWords = item.words
+                                if (rawWords != null && rawWords.isNotEmpty()) {
+                                    val wordsAreAbsolute = item.time > 0L && rawWords.any { (it.startTime * 1000).toLong() >= (item.time - 500L) }
+                                    val baseOffset = if (wordsAreAbsolute) item.time else 0L
+                                    rawWords.map { word ->
+                                        val wordStart = ((word.startTime * 1000).toLong() - baseOffset).coerceAtLeast(0L)
+                                        val wordEnd = ((word.endTime * 1000).toLong() - baseOffset).coerceAtLeast(wordStart + 50L)
                                         Triple(word.text, wordStart, wordEnd)
                                     }
                                 } else {
@@ -1663,14 +1813,13 @@ fun Lyrics(
                                     if (words.isEmpty()) {
                                         listOf(Triple(item.text, 0L, activeDuration))
                                     } else {
-                                        val totalChars = item.text.length
+                                        val totalChars = item.text.length.coerceAtLeast(1)
                                         var accumulatedTime = 0L
                                         words.mapIndexed { wordIndex, word ->
-                                            val wordLength = word.length
                                             val includeSpace = wordIndex < words.lastIndex
-                                            val charCount = if (includeSpace) wordLength + 1 else wordLength
+                                            val charCount = if (includeSpace) word.length + 1 else word.length
                                             val wordStart = accumulatedTime
-                                            val wordDur = if (totalChars > 0) (activeDuration * charCount.toFloat() / totalChars).toLong() else activeDuration
+                                            val wordDur = (activeDuration * charCount.toFloat() / totalChars).toLong().coerceAtLeast(1L)
                                             val wordEnd = wordStart + wordDur
                                             accumulatedTime += wordDur
                                             Triple(word, wordStart, wordEnd)
@@ -1693,38 +1842,36 @@ fun Lyrics(
                                     with(LocalDensity.current) { (lyricsTextSize * (lyricsLineSpacing.coerceAtMost(1.3f) - 1f)).sp.toDp() }
                                 )
                             ) {
+                                val lineRelTime = (effectivePlaybackPosition - item.time).coerceAtLeast(0L)
                                 wordData.forEachIndexed { wordIndex, (wordText, startRelative, endRelative) ->
-                                    val lineRelTime = (effectivePlaybackPosition - item.time).coerceAtLeast(0L)
-                                    val wordDuration = endRelative - startRelative
+                                    val wordDuration = (endRelative - startRelative).coerceAtLeast(1L)
+                                    val len = wordText.length.coerceAtLeast(1)
 
                                     Row {
                                         wordText.forEachIndexed { charIndex, char ->
-                                            val charDuration = if (wordText.isNotEmpty()) wordDuration / wordText.length else 0L
-                                            val charStart = startRelative + (charIndex * charDuration)
-                                            val charEnd = charStart + charDuration
+                                            val charStart = startRelative + (wordDuration * charIndex) / len
+                                            val charEnd = (startRelative + (wordDuration * (charIndex + 1)) / len).coerceAtLeast(charStart + 1L)
 
                                             val charProgress = when {
                                                 !isActiveLine -> 0f
                                                 lineRelTime >= charEnd -> 1f
                                                 lineRelTime < charStart -> 0f
-                                                else -> {
-                                                    if (charDuration <= 0L) 1f
-                                                    else (lineRelTime - charStart).toFloat() / charDuration
-                                                }
+                                                else -> ((lineRelTime - charStart).toFloat() / (charEnd - charStart).coerceAtLeast(1L)).coerceIn(0f, 1f)
                                             }
+                                            val eased = charProgress * charProgress * (3f - 2f * charProgress)
 
                                             Text(
-                    fontFamily = lyricsFontFamily,
+                                                fontFamily = lyricsFontFamily,
                                                 text = char.toString(),
                                                 fontSize = lyricsTextSize.sp,
-                                                color = expressiveAccent.copy(alpha = if (!isActiveLine) 1f else if (charProgress >= 1f) 1f else 0.3f + (0.7f * charProgress)),
+                                                color = expressiveAccent.copy(alpha = if (!isActiveLine) 0.38f else 0.30f + (0.70f * eased)),
                                                 fontWeight = FontWeight.Bold,
                                                 letterSpacing = (-0.5).sp
                                             )
                                         }
                                         if (wordIndex < wordData.size - 1) {
                                             Text(
-                    fontFamily = lyricsFontFamily,
+                                                fontFamily = lyricsFontFamily,
                                                 text = " ",
                                                 fontSize = lyricsTextSize.sp,
                                                 letterSpacing = (-0.5).sp
@@ -1738,12 +1885,11 @@ fun Lyrics(
                                     val translatedText by item.translatedTextFlow.collectAsStateWithLifecycle()
                                     translatedText?.let { translated ->
                                         Text(
-                    fontFamily = lyricsFontFamily,
+                                            fontFamily = lyricsFontFamily,
                                             text = translated,
                                             fontSize = (lyricsTextSize * 0.7f).sp,
                                             color = expressiveAccent.copy(alpha = if (isActiveLine) 0.8f else 0.3f),
                                             textAlign = agentTextAlign,
-                                            // Match the translation typography used in the player.
                                             fontWeight = FontWeight.Bold,
                                             letterSpacing = (lyricsTextSize * 0.7f * -0.012f).sp,
                                             modifier = Modifier.padding(top = 4.dp).fillMaxWidth(),
@@ -1754,13 +1900,13 @@ fun Lyrics(
                             }
                         } else if (lyricsAnimationStyle == LyricsAnimationStyle.LYRICS_V2) {
                             LyricsLineV2(
-                fontFamily = lyricsFontFamily,
+                                fontFamily = lyricsFontFamily,
                                 entry = item,
                                 isActive = isActiveLine,
-                                isPast = !isActiveLine && item.time < currentPlaybackPosition,
-                                effectivePlaybackPosition = effectivePlaybackPosition + 150L, // Visual tuning offset for land-on-beat feel
+                                isPast = !isActiveLine && isSynced && item.time < effectivePlaybackPosition,
+                                effectivePlaybackPosition = effectivePlaybackPosition,
                                 expressiveAccent = expressiveAccent,
-                                inactiveAlpha = 0.35f, // Sync with the reference app inactive alpha
+                                inactiveAlpha = 0.35f,
                                 baseFontSize = lyricsTextSize,
                                 lineHeight = lyricsTextSize * lyricsLineSpacing.coerceAtMost(1.3f),
                                 showTranslated = hasActiveTranslations,
@@ -1768,10 +1914,10 @@ fun Lyrics(
                                 agentTextAlign = agentTextAlign
                             )
                         } else if (isActiveLine && lyricsGlowEffect) {
-                            val fillProgress = remember { Animatable(0f) }
-                            val pulseProgress = remember { Animatable(0f) }
+                            val fillProgress = remember(index, item.time) { Animatable(0f) }
+                            val pulseProgress = remember(index, item.time) { Animatable(0f) }
                             
-                            LaunchedEffect(index) {
+                            LaunchedEffect(index, item.time) {
                                 fillProgress.snapTo(0f)
                                 fillProgress.animateTo(
                                     targetValue = 1f,

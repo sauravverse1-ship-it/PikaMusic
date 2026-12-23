@@ -577,6 +577,12 @@ private fun sliderLabelFor(style: SliderStyle) = when (style) {
     SliderStyle.WAVY -> "Wavy"
     SliderStyle.SLIM -> "Slim"
     SliderStyle.WAVEFORM -> "Waveform"
+    SliderStyle.REZERO_CLOCK -> "Silver Astral"
+    SliderStyle.SLAYER_BLADE -> "Hinokami Blade"
+    SliderStyle.LIQUID_GLASS -> "Liquid Glass"
+    SliderStyle.NEO_PAPER -> "Neo Paper"
+    SliderStyle.NEON_PULSE -> "Neon Pulse"
+    SliderStyle.VINYL_NEEDLE -> "Vinyl Needle"
 }
 
 @Suppress("unused")

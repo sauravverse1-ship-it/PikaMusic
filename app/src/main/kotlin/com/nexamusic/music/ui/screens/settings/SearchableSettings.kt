@@ -58,6 +58,7 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
         SearchableSetting(stringResource(R.string.diy), null, "Appearance", "settings/appearance/diy"),
         SearchableSetting("Equalizer", null, "Playback & audio", "settings/equalizer"),
         SearchableSetting("Song transitions", "Crossfade, automatic DJ mixing and transition effects", "Playback & audio", "settings/song_transitions", keywords = "crossfade gapless mix auto dj transition fade"),
+        SearchableSetting("Audio Pipeline", "Live DSP chain, output route & ThermalGuard inspector", "Playback & audio", "settings/audio_pipeline", keywords = "pipeline inspector bit perfect dac thermal guard audio route"),
         SearchableSetting(stringResource(R.string.content), null, "Library & content", "settings/content"),
         SearchableSetting(stringResource(R.string.content_language), null, "Library & content", "settings/content"),
         SearchableSetting(stringResource(R.string.content_country), null, "Library & content", "settings/content"),

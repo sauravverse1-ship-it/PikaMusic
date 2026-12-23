@@ -508,7 +508,7 @@ private fun DecorationThemeControls(
                 }
             }
 
-            AnimatedVisibility(visible = decorationTheme == AppDecorationTheme.PINTEREST_PAPER) {
+            AnimatedVisibility(visible = decorationTheme == AppDecorationTheme.PINTEREST_PAPER || decorationTheme == AppDecorationTheme.NEO_PAPER) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
                         modifier = Modifier

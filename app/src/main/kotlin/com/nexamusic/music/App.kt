@@ -91,6 +91,7 @@ class App : Application(), SingletonImageLoader.Factory {
                 .runningAppProcesses?.firstOrNull { it.pid == android.os.Process.myPid() }?.processName
         }
         if (processName == "$packageName:crash") return
+        com.nexamusic.music.utils.ThermalGuard.attach(this)
         com.nexamusic.music.canvas.AppleMusicCatalog.cacheDir = filesDir.resolve("apple_catalog")
         com.nexamusic.music.core.UpdateNotificationHelper.cancelUpdateNotification(this)
         // Eclipse addons identify clients by UA; they require "NexaMusic/<app-version>".

@@ -143,7 +143,7 @@ fun AnimatedWordV2(
     isBackground: Boolean,
 ) {
     val wordStartMs = (word.startTime * 1000).toLong()
-    val wordEndMs = (word.endTime * 1000).toLong()
+    val wordEndMs = (word.endTime * 1000).toLong().coerceAtLeast(wordStartMs + 1L)
     val wordDuration = (wordEndMs - wordStartMs).coerceAtLeast(1L)
 
     val isWordComplete = isLinePast || effectivePlaybackPosition >= wordEndMs
@@ -192,6 +192,7 @@ fun AnimatedWordV2(
                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                         .drawWithContent {
                             drawContent()
+                            if (size.width <= 0f) return@drawWithContent
                             val edgeWidth = 8.dp.toPx()
                             val center = (size.width + edgeWidth * 2) * progress - edgeWidth
                             drawRect(

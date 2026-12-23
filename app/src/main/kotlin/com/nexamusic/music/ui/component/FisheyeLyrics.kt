@@ -70,12 +70,14 @@ fun FisheyeLyrics(
     val density = LocalDensity.current
     LaunchedEffect(activeIndex, autoScrollEnabled, lines.size) {
         if (autoScrollEnabled && activeIndex >= 0 && activeIndex < lines.size) {
-            // Keep the active lyric around the visual centre. animateScrollToItem(index)
-            // alone pins the line to the top, which breaks the fisheye perspective.
             val viewportHeight = listState.layoutInfo.viewportSize.height
-            val estimatedLineHeight = with(density) { (fontSize * lineSpacing * 2f).sp.toPx() }
-            val centeredOffset = -((viewportHeight - estimatedLineHeight.toInt()).coerceAtLeast(0) / 2)
-            listState.animateScrollToItem(activeIndex, scrollOffset = centeredOffset)
+            if (viewportHeight > 0) {
+                val estimatedLineHeight = with(density) { (fontSize * lineSpacing * 2f).sp.toPx() }
+                val centeredOffset = -((viewportHeight - estimatedLineHeight.toInt()).coerceAtLeast(0) / 2)
+                listState.animateScrollToItem(activeIndex, scrollOffset = centeredOffset)
+            } else {
+                listState.animateScrollToItem(activeIndex)
+            }
         }
     }
     LazyColumn(

@@ -660,6 +660,12 @@
     <string name="eq_preset_pop">Pop</string>
     <string name="eq_preset_jazz">Jazz</string>
     <string name="eq_preset_voice">Voice</string>
+    <string name="eq_preset_anime_opening">Anime Opening</string>
+    <string name="eq_preset_bass_tsunami">Bass Tsunami</string>
+    <string name="eq_preset_midnight_phonk">Midnight Phonk</string>
+    <string name="eq_preset_rezero_ethereal">Silver Astral</string>
+    <string name="eq_preset_hinokami_live">Hinokami Live</string>
+    <string name="eq_preset_lofi_vinyl">Lo-Fi Vinyl</string>
     <string name="eq_preset_dolby_open">Dolby Open</string>
     <string name="eq_preset_dolby_rich">Dolby Rich</string>
     <string name="eq_preset_dolby_focused">Dolby Focused</string>

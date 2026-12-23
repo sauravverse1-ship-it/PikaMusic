@@ -112,13 +112,14 @@ fun NexaMusicLyricsLine(
     }
 
     // Segment the line into words with their own time windows
-    val wordData = remember(entry.text, entry.words, activeDuration) {
-        val isHindiText = com.nexamusic.music.lyrics.LyricsUtils.isHindi(entry.text)
-        if (!isHindiText && entry.words != null && entry.words.isNotEmpty()) {
-            // Use precise word timestamps if available
-            entry.wordsWithSpacing().mapIndexed { index, word ->
-                val wordStart = ((word.startTime * 1000).toLong() - entry.time).coerceAtLeast(0L)
-                val wordEnd = ((word.endTime * 1000).toLong() - entry.time).coerceAtLeast(wordStart + 50L)
+    val wordData = remember(entry.text, entry.words, entry.time, activeDuration) {
+        val rawWords = entry.words
+        if (rawWords != null && rawWords.isNotEmpty()) {
+            val wordsAreAbsolute = entry.time > 0L && rawWords.any { (it.startTime * 1000).toLong() >= (entry.time - 500L) }
+            val baseOffset = if (wordsAreAbsolute) entry.time else 0L
+            entry.wordsWithSpacing().map { word ->
+                val wordStart = ((word.startTime * 1000).toLong() - baseOffset).coerceAtLeast(0L)
+                val wordEnd = ((word.endTime * 1000).toLong() - baseOffset).coerceAtLeast(wordStart + 50L)
                 Triple(word.text, wordStart, wordEnd)
             }
         } else {
@@ -221,6 +222,8 @@ fun NexaMusicLyricsLine(
                 val finalFontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.Bold
 
                 // Draw each word once so the shader and glyphs share the same measured bounds.
+                val s1 = (progress - 0.05f).coerceIn(0f, 0.96f)
+                val s2 = (progress + 0.05f).coerceIn(s1 + 0.001f, 0.995f)
                 Text(
                     fontFamily = fontFamily,
                     text = wordText.trimEnd(),
@@ -231,9 +234,9 @@ fun NexaMusicLyricsLine(
                     style = TextStyle(
                         brush = Brush.horizontalGradient(
                             0.0f to textColor,
-                            (progress - 0.05f).coerceAtLeast(0f) to textColor,
-                            (progress + 0.05f).coerceAtMost(1f) to textColor.copy(alpha = 0.45f),
-                            1.0f to textColor.copy(alpha = 0.45f)
+                            s1 to textColor,
+                            s2 to textColor.copy(alpha = 0.45f),
+                            1.0f to textColor.copy(alpha = if (progress >= 0.96f) 1f else 0.45f)
                         ),
                         fontWeight = finalFontWeight,
                         // Keep tracking proportional to the lyric size.
@@ -241,11 +244,11 @@ fun NexaMusicLyricsLine(
                         // Cap internal line height for wrapped words
                         lineHeight = (textSize * lineSpacing.coerceAtMost(1.3f)).sp,
                         textAlign = agentTextAlign,
-                        shadow = androidx.compose.ui.graphics.Shadow(
-                            color = textColor.copy(alpha = 0.6f * progress),
+                        shadow = if (progress > 0.04f) androidx.compose.ui.graphics.Shadow(
+                            color = textColor.copy(alpha = 0.55f * progress),
                             offset = Offset.Zero,
-                            blurRadius = (12f * progress).coerceAtLeast(0.1f)
-                        )
+                            blurRadius = (12f * progress).coerceAtLeast(0.5f)
+                        ) else null
                     )
                 )
 

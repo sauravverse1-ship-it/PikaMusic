@@ -352,6 +352,12 @@ private fun SimpleEqMode(
         R.string.eq_preset_pop to floatArrayOf(-150f, 0f, 100f, 180f, 250f, 220f, 150f, 80f, -50f, -120f),
         R.string.eq_preset_jazz to floatArrayOf(150f, 100f, 60f, 140f, 200f, 180f, 120f, 180f, 220f, 200f),
         R.string.eq_preset_voice to floatArrayOf(-250f, -150f, 0f, 200f, 400f, 380f, 200f, 120f, 0f, -120f),
+        R.string.eq_preset_anime_opening to floatArrayOf(380f, 310f, 160f, -40f, 80f, 220f, 340f, 420f, 460f, 390f),
+        R.string.eq_preset_bass_tsunami to floatArrayOf(750f, 680f, 480f, 210f, 0f, -80f, 60f, 180f, 260f, 220f),
+        R.string.eq_preset_midnight_phonk to floatArrayOf(650f, 540f, 300f, 40f, -180f, 120f, 310f, 400f, 280f, 190f),
+        R.string.eq_preset_rezero_ethereal to floatArrayOf(140f, 110f, 40f, -60f, 80f, 220f, 380f, 480f, 540f, 480f),
+        R.string.eq_preset_hinokami_live to floatArrayOf(460f, 380f, 200f, 80f, 140f, 240f, 320f, 420f, 360f, 280f),
+        R.string.eq_preset_lofi_vinyl to floatArrayOf(320f, 260f, 180f, 80f, 20f, -120f, -240f, -360f, -480f, -600f),
     )
 
     val dolbyPresets = listOf(

@@ -131,6 +131,8 @@ object SettingsHubs {
                         "Audio quality, normalization and skip silence", "quality normalization loudness silence"),
                     SettingsLink("Song transitions", R.drawable.shuffle, { systemPurple }, route("settings/song_transitions"),
                         "Crossfade, gapless and Automix", "crossfade gapless automix dj mixing"),
+                    SettingsLink("Audio Pipeline", R.drawable.info, { systemTeal }, route("settings/audio_pipeline"),
+                        "Live DSP chain, output route & ThermalGuard status", "pipeline inspector bit perfect dac thermal guard"),
                 ),
             ),
             SettingsLinkGroup(

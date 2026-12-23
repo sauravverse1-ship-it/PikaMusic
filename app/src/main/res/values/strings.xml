@@ -647,10 +647,29 @@
 
     <!-- App icon -->
     <string name="app_icon">App icon</string>
-    <string name="app_icon_desc">Available soon</string>
+    <string name="app_icon_desc">Classic, Glass, Anime &amp; Paper styles</string>
     <string name="app_icon_available_soon_message">Custom home screen icons will be available soon.</string>
     <string name="app_icon_change_warning">The icon may take a few seconds to update, and some launchers drop the shortcut from your home screen until you re-add it.</string>
+    <string name="app_icon_classic">Crimson</string>
+    <string name="app_icon_black">Obsidian</string>
     <string name="app_icon_white">White</string>
+    <string name="app_icon_purple">Amethyst</string>
+    <string name="app_icon_glass_frost">Frost Glass</string>
+    <string name="app_icon_glass_dark">Dark Glass</string>
+    <string name="app_icon_glass_prism">Prism Glass</string>
+    <string name="app_icon_anime_rezero">Silver Astral</string>
+    <string name="app_icon_anime_slayer">Hinokami</string>
+    <string name="app_icon_anime_sakura">Sakura</string>
+    <string name="app_icon_anime_cyber">Tokyo Neon</string>
+    <string name="app_icon_anime_blue_flame">Blue Flame</string>
+    <string name="app_icon_anime_crimson_moon">Crimson Moon</string>
+    <string name="app_icon_anime_void">Void Domain</string>
+    <string name="app_icon_anime_thunder">Thunder</string>
+    <string name="app_icon_paper_zine">Neo Paper</string>
+    <string name="app_icon_paper_ivory">Ivory Paper</string>
+    <string name="app_icon_christmas">Christmas</string>
+    <string name="app_icon_emerald">Emerald</string>
+    <string name="app_icon_gold">Royal Gold</string>
     <string name="app_icon_azure">Azure</string>
     <string name="app_icon_sky">Sky</string>
     <string name="app_icon_teal">Teal</string>
