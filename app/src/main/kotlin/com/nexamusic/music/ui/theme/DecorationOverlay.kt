@@ -1398,53 +1398,15 @@ fun themedTransportTint(spec: DecorationPaletteSpec, slot: Int, fallback: Color)
 }
 
 /**
- * Adds subtle theme-matched circular halo/border chrome around player Play/Pause & skip buttons.
+ * Keeps player Play/Pause & skip buttons minimal and borderless like the original design —
+ * theme styling is carried purely by the subtle tinted glyphs/gradient colours via
+ * [themedTransportTint] instead of circular rings around the icons.
  */
 fun themedTransportDiscModifier(
     base: Modifier,
     spec: DecorationPaletteSpec,
     isMainPlay: Boolean,
-): Modifier {
-    val ringColors = when (spec.theme) {
-        AppDecorationTheme.REM_RAM -> listOf(Color(0xFF38BDF8), Color(0xFFF472B6))
-        AppDecorationTheme.REZERO_SPIRIT -> listOf(Color(0xFFE0E7FF), Color(0xFFA855F7))
-        AppDecorationTheme.CHRISTMAS -> listOf(Color(0xFFFF3B30), Color(0xFFFDE68A))
-        AppDecorationTheme.WINTER_CAROL -> listOf(Color(0xFF7DD3FC), Color(0xFFFDE68A))
-        AppDecorationTheme.SLAYER_BLADE -> listOf(Color(0xFF10B981), Color(0xFFFF6B2C))
-        AppDecorationTheme.INFINITE_VOID -> listOf(Color(0xFF38BDF8), Color(0xFFA78BFA))
-        AppDecorationTheme.COMET_TWILIGHT -> listOf(Color(0xFF67E8F9), Color(0xFFFB7185))
-        AppDecorationTheme.DEATH_NOTE -> listOf(Color(0xFFDC2626), Color(0xFF44403C))
-        AppDecorationTheme.ATTACK_ON_TITAN -> listOf(Color(0xFF86EFAC), Color(0xFFD97706))
-        AppDecorationTheme.SAKURA_SPRING -> listOf(Color(0xFFFBCFE8), Color(0xFFF472B6))
-        AppDecorationTheme.GOLDEN_FESTIVE -> listOf(Color(0xFFFDE68A), Color(0xFFF59E0B))
-        AppDecorationTheme.COLD_WINTER -> listOf(Color(0xFFBAE6FD), Color(0xFF38BDF8))
-        AppDecorationTheme.NEO_PAPER, AppDecorationTheme.PINTEREST_PAPER -> listOf(spec.borderColor, spec.accentColor)
-        else -> listOf(spec.accentColor, spec.particleSecondary.takeIf { it != Color.Transparent } ?: spec.accentColor)
-    }
-    return base.drawBehind {
-        val r = size.minDimension * (if (isMainPlay) 0.49f else 0.47f)
-        val c = Offset(size.width * 0.5f, size.height * 0.5f)
-        val brush = Brush.linearGradient(ringColors, start = Offset(0f, 0f), end = Offset(size.width, size.height))
-        if (spec.usesPaperSurface) {
-            drawCircle(spec.cardBackground.copy(alpha = 0.92f), r, c)
-            drawCircle(spec.borderColor, r, c, style = Stroke(width = if (isMainPlay) 2.dp.toPx() else 1.4.dp.toPx()))
-        } else {
-            drawCircle(
-                brush = brush,
-                radius = r,
-                center = c,
-                alpha = if (isMainPlay) 0.14f else 0.08f,
-            )
-            drawCircle(
-                brush = brush,
-                radius = r,
-                center = c,
-                style = Stroke(width = if (isMainPlay) 1.7.dp.toPx() else 1.2.dp.toPx()),
-                alpha = if (isMainPlay) 0.85f else 0.52f,
-            )
-        }
-    }
-}
+): Modifier = base
 
 private fun DrawScope.drawRemRamTwinScene(t: Float, blue: Color, pink: Color) {
     val w = size.width
