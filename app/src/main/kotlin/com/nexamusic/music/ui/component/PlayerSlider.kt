@@ -469,6 +469,33 @@ fun ThemedSeekBarCanvas(
     hookWindow: ClosedFloatingPointRange<Float>? = null,
 ) {
     val p = fraction.coerceIn(0f, 1f)
+    val overrideControls = com.nexamusic.music.ui.theme.LocalThemeOverrideControls.current
+    val decorSpec = if (overrideControls) com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current else null
+    val themeActive = when (decorSpec?.theme) {
+        com.nexamusic.music.ui.theme.AppDecorationTheme.REM_RAM -> Color(0xFF38BDF8)
+        com.nexamusic.music.ui.theme.AppDecorationTheme.REZERO_SPIRIT -> Color(0xFFC4B5FD)
+        com.nexamusic.music.ui.theme.AppDecorationTheme.INFINITE_VOID -> Color(0xFF60A5FA)
+        com.nexamusic.music.ui.theme.AppDecorationTheme.COMET_TWILIGHT -> Color(0xFFFB7185)
+        com.nexamusic.music.ui.theme.AppDecorationTheme.WINTER_CAROL -> Color(0xFFFDE68A)
+        com.nexamusic.music.ui.theme.AppDecorationTheme.CHRISTMAS -> Color(0xFFFF3B30)
+        com.nexamusic.music.ui.theme.AppDecorationTheme.DEATH_NOTE -> Color(0xFFDC2626)
+        com.nexamusic.music.ui.theme.AppDecorationTheme.ATTACK_ON_TITAN -> Color(0xFFD97706)
+        com.nexamusic.music.ui.theme.AppDecorationTheme.SLAYER_BLADE -> Color(0xFFFF6B2C)
+        null -> activeColor
+        else -> decorSpec.accentColor
+    }
+    val themeSecondary = when (decorSpec?.theme) {
+        com.nexamusic.music.ui.theme.AppDecorationTheme.REM_RAM -> Color(0xFFF472B6)
+        com.nexamusic.music.ui.theme.AppDecorationTheme.INFINITE_VOID -> Color(0xFFA78BFA)
+        com.nexamusic.music.ui.theme.AppDecorationTheme.COMET_TWILIGHT -> Color(0xFF67E8F9)
+        com.nexamusic.music.ui.theme.AppDecorationTheme.WINTER_CAROL -> Color(0xFF7DD3FC)
+        com.nexamusic.music.ui.theme.AppDecorationTheme.CHRISTMAS -> Color(0xFFFDE68A)
+        com.nexamusic.music.ui.theme.AppDecorationTheme.DEATH_NOTE -> Color(0xFFA8A29E)
+        com.nexamusic.music.ui.theme.AppDecorationTheme.ATTACK_ON_TITAN -> Color(0xFF86EFAC)
+        com.nexamusic.music.ui.theme.AppDecorationTheme.SLAYER_BLADE -> Color(0xFF10B981)
+        null -> activeColor
+        else -> decorSpec.particleSecondary.takeIf { it != Color.Transparent } ?: themeActive
+    }
     Canvas(modifier = modifier) {
         val midY = size.height / 2f
         val pad = 8.dp.toPx().coerceAtMost(size.width * 0.08f)
@@ -483,7 +510,7 @@ fun ThemedSeekBarCanvas(
             val he = left + usable * w.endInclusive.coerceIn(0f, 1f)
             if (he - hs > 1f) {
                 drawLine(
-                    color = activeColor.copy(alpha = 0.28f),
+                    color = themeActive.copy(alpha = 0.28f),
                     start = Offset(hs, midY),
                     end = Offset(he, midY),
                     strokeWidth = 10.dp.toPx().coerceAtMost(size.height * 0.72f),
@@ -491,11 +518,10 @@ fun ThemedSeekBarCanvas(
                 )
             }
         }
-
         when (style) {
             SliderStyle.REZERO_CLOCK -> {
-                val silver = lerpColor(activeColor, Color(0xFFBBD7FF), 0.55f)
-                val violet = Color(0xFFB388FF)
+                val silver = if (decorSpec != null) lerpColor(themeActive, themeSecondary, 0.5f) else lerpColor(activeColor, Color(0xFFBBD7FF), 0.55f)
+                val violet = if (decorSpec != null) themeActive else Color(0xFFB388FF)
                 // Clockwork tick rail
                 drawLine(inactiveColor, Offset(left, midY), Offset(right, midY), 2.dp.toPx(), StrokeCap.Round)
                 val ticks = 12

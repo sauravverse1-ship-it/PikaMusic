@@ -16,7 +16,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -52,16 +54,15 @@ fun FisheyeLyrics(
     val listState = rememberLazyListState()
     var activeIndex by remember(lines) { mutableIntStateOf(-1) }
 
+    val playhead by rememberUpdatedState(positionMs)
     LaunchedEffect(lines, isSynced) {
         if (!isSynced) {
             activeIndex = -1
             return@LaunchedEffect
         }
         while (true) {
-            // The active lyric changes far less often than the display refresh rate.
-            // Sample at 30 Hz instead of scanning the entire lyric list every frame.
-            delay(33L)
-            val position = positionMs()
+            withFrameNanos { }
+            val position = playhead()
             val found = lines.indexOfLast { it.time <= position }
             if (found != activeIndex) activeIndex = found
         }

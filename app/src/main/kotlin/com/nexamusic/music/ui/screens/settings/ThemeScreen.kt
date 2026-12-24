@@ -508,6 +508,74 @@ private fun DecorationThemeControls(
                 }
             }
 
+            AnimatedVisibility(visible = decorationTheme != AppDecorationTheme.DEFAULT) {
+                val (overrideControls, setOverrideControls) = rememberPreference(
+                    com.nexamusic.music.constants.ThemeOverrideControlsKey,
+                    defaultValue = true,
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(AppTheme.colorScheme.surface)
+                        .clickable { setOverrideControls(!overrideControls) }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = "Override custom controls",
+                            style = AppTheme.typography.bodyMedium,
+                            color = AppTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = "Theme styles seekbar & play/pause buttons temporarily. Turning this OFF or picking Default restores your exact saved choices.",
+                            style = AppTheme.typography.bodySmall,
+                            color = AppTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Switch(
+                        checked = overrideControls,
+                        onCheckedChange = setOverrideControls,
+                    )
+                }
+            }
+
+            AnimatedVisibility(visible = decorationTheme != AppDecorationTheme.DEFAULT) {
+                val (touchAnimsEnabled, setTouchAnimsEnabled) = rememberPreference(
+                    com.nexamusic.music.constants.ThemeTouchAnimationsEnabledKey,
+                    defaultValue = true,
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(AppTheme.colorScheme.surface)
+                        .clickable { setTouchAnimsEnabled(!touchAnimsEnabled) }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = "Touch animations",
+                            style = AppTheme.typography.bodyMedium,
+                            color = AppTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = "Theme-matched ripple & sparkle bursts where you tap (never blocks touch).",
+                            style = AppTheme.typography.bodySmall,
+                            color = AppTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Switch(
+                        checked = touchAnimsEnabled,
+                        onCheckedChange = setTouchAnimsEnabled,
+                    )
+                }
+            }
+
             AnimatedVisibility(visible = decorationTheme == AppDecorationTheme.PINTEREST_PAPER || decorationTheme == AppDecorationTheme.NEO_PAPER) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(

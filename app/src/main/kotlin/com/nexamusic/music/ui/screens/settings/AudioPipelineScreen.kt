@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.PowerManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,9 +38,11 @@ import com.nexamusic.music.constants.AudioEffectStyleKey
 import com.nexamusic.music.constants.BitPerfectKey
 import com.nexamusic.music.constants.LowEndPerformanceModeKey
 import com.nexamusic.music.constants.SpatialAudioKey
+import com.nexamusic.music.constants.ThermalGuardEnabledKey
 import com.nexamusic.music.constants.VocalSuppressionKey
 import com.nexamusic.music.ui.component.shapes.ContinuousRoundedRectangle
 import com.nexamusic.music.ui.ios.compat.AppTheme
+import com.nexamusic.music.ui.ios.compat.Switch
 import com.nexamusic.music.ui.ios.compat.Text
 import com.nexamusic.music.ui.ios.foundation.IosTheme
 import com.nexamusic.music.ui.player.audioQualityDetail
@@ -101,6 +104,7 @@ fun AudioPipelineScreen(navController: NavController) {
     val (spatialAudio) = rememberPreference(SpatialAudioKey, defaultValue = false)
     val (vocalSuppression) = rememberPreference(VocalSuppressionKey, defaultValue = 0f)
     val (lowEndMode) = rememberPreference(LowEndPerformanceModeKey, defaultValue = false)
+    val (thermalGuardEnabled, setThermalGuardEnabled) = rememberPreference(ThermalGuardEnabledKey, defaultValue = true)
 
     val powerSave = remember(context) {
         (context.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isPowerSaveMode == true
@@ -177,19 +181,23 @@ fun AudioPipelineScreen(navController: NavController) {
 
             PipelineCard(
                 stage = "04 · THERMALGUARD",
-                title = "Thermal State: ${thermalLevel.name}",
+                title = if (thermalGuardEnabled) "Thermal State: ${thermalLevel.name}" else "Thermal Detection: OFF",
                 detail = buildString {
                     append("Battery Saver: ").append(if (powerSave) "ON" else "OFF")
                     append("  •  Low-End Mode: ").append(if (lowEndMode) "ON" else "OFF")
                     append("\n").append(
-                        when (thermalLevel) {
+                        if (!thermalGuardEnabled) {
+                            "Disabled manually — native 60–120 FPS & full effects stay active even when warm."
+                        } else when (thermalLevel) {
                             ThermalGuard.Level.NORMAL -> "Unlocked native 60–120 FPS VSync & full effects."
                             ThermalGuard.Level.WARM -> "Softly paced at ~30 FPS to keep device cool."
                             ThermalGuard.Level.HOT -> "Idle overlays paused automatically to prevent heating."
                         },
                     )
                 },
-                badgeColor = when (thermalLevel) {
+                badgeColor = if (!thermalGuardEnabled) {
+                    Color(0xFF8E8E93)
+                } else when (thermalLevel) {
                     ThermalGuard.Level.NORMAL -> Color(0xFF39D353)
                     ThermalGuard.Level.WARM -> Color(0xFFF5D547)
                     ThermalGuard.Level.HOT -> Color(0xFFFF4D5A)
@@ -197,6 +205,53 @@ fun AudioPipelineScreen(navController: NavController) {
                 paperSpec = paperSpec,
                 shape = cardShape,
             )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (paperSpec != null) {
+                            Modifier.paperCardChrome(paperSpec, cardShape, cornerRadiusDp = 14.dp)
+                        } else {
+                            Modifier
+                                .clip(cardShape)
+                                .background(IosTheme.colors.secondarySystemGroupedBackground)
+                                .border(1.dp, SettingsDesign.cardBorder(), cardShape)
+                        }
+                    )
+                    .clickable {
+                        val next = !thermalGuardEnabled
+                        setThermalGuardEnabled(next)
+                        ThermalGuard.setEnabled(context, next)
+                    }
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = "Auto Thermal Detection",
+                        style = IosTheme.typography.body,
+                        fontWeight = FontWeight.SemiBold,
+                        color = IosTheme.colors.label,
+                    )
+                    Text(
+                        text = "Automatically slow animations & glass blur when the phone heats up or enters Battery Saver.",
+                        style = IosTheme.typography.footnote,
+                        color = IosTheme.colors.secondaryLabel,
+                    )
+                }
+                Switch(
+                    checked = thermalGuardEnabled,
+                    onCheckedChange = { next ->
+                        setThermalGuardEnabled(next)
+                        ThermalGuard.setEnabled(context, next)
+                    },
+                )
+            }
 
             Spacer(Modifier.height(96.dp))
         }

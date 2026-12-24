@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -80,6 +81,35 @@ private val BranchBarkColor = Color(0xFF4A2C3B)
  * - Static themes ([AppDecorationTheme.PINTEREST_PAPER], [AppDecorationTheme.AMOLED_ONYX]) run no clock loop (0% idle CPU).
  * - Automatically pauses when lifecycle is not RESUMED, or when [ambientEnabled] is false or [lowEndPerformance] is true.
  */
+/**
+ * Non-intercepting Activity-level bridge for theme touch burst ripples.
+ * Fed from [MainActivity.dispatchTouchEvent] so the overlay NEVER attaches a
+ * Compose pointerInput node and can never block clicks, scrolls, or swipes.
+ */
+object ThemeTouchBurstBridge {
+    private const val SLOTS = 6
+    val x = FloatArray(SLOTS)
+    val y = FloatArray(SLOTS)
+    val birthNanos = LongArray(SLOTS)
+    private var cursor = 0
+    @Volatile var enabled: Boolean = false
+    val pulseSeq = androidx.compose.runtime.mutableIntStateOf(0)
+
+    fun emit(px: Float, py: Float) {
+        if (!enabled) return
+        val idx = cursor % SLOTS
+        cursor = (idx + 1) % SLOTS
+        x[idx] = px
+        y[idx] = py
+        birthNanos[idx] = System.nanoTime()
+        pulseSeq.intValue = pulseSeq.intValue + 1
+    }
+
+    fun clear() {
+        for (i in 0 until SLOTS) birthNanos[i] = 0L
+    }
+}
+
 @Composable
 fun AppDecorationOverlay(
     theme: AppDecorationTheme,
@@ -90,8 +120,12 @@ fun AppDecorationOverlay(
     paperTextureStyle: PaperTextureStyle = PaperTextureStyle.DOT_GRID,
     intensity: DecorationIntensity = DecorationIntensity.BALANCED,
     lowRamDevice: Boolean = false,
+    touchAnimationsEnabled: Boolean = true,
 ) {
-    if (theme == AppDecorationTheme.DEFAULT || spec == null) return
+    if (theme == AppDecorationTheme.DEFAULT || spec == null) {
+        ThemeTouchBurstBridge.enabled = false
+        return
+    }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     val particlesAnimated = ambientEnabled &&
@@ -137,6 +171,36 @@ fun AppDecorationOverlay(
         paperTile?.let { ShaderBrush(ImageShader(it, TileMode.Repeated, TileMode.Repeated)) }
     }
     val pool = remember(theme) { buildParticlePool(theme) }
+    val touchEnabled = ambientEnabled && touchAnimationsEnabled && !lowEndPerformance
+    androidx.compose.runtime.SideEffect {
+        ThemeTouchBurstBridge.enabled = touchEnabled
+        if (!touchEnabled) ThemeTouchBurstBridge.clear()
+    }
+    val touchNowNanos = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    val burstSeq = ThemeTouchBurstBridge.pulseSeq.intValue
+    val touchActive = remember { androidx.compose.runtime.mutableStateOf(false) }
+    LaunchedEffect(touchEnabled, burstSeq, lifecycleOwner) {
+        if (!touchEnabled || burstSeq == 0) {
+            touchActive.value = false
+            return@LaunchedEffect
+        }
+        touchActive.value = true
+        while (true) {
+            var anyAlive = false
+            withFrameNanos {
+                val now = System.nanoTime()
+                touchNowNanos.longValue = now
+                for (i in 0 until 6) {
+                    val b = ThemeTouchBurstBridge.birthNanos[i]
+                    if (b != 0L && now - b < 520_000_000L) anyAlive = true
+                }
+            }
+            if (!anyAlive) {
+                touchActive.value = false
+                break
+            }
+        }
+    }
 
     // Layer 1: static cached theme architecture (texture, dot grid, corners, branch, garland wire, vinyl grooves).
     Box(
@@ -158,8 +222,8 @@ fun AppDecorationOverlay(
                         radius = size.maxDimension * 0.72f,
                     )
                 } else null
-                val frostPath = if (theme == AppDecorationTheme.COLD_WINTER || theme == AppDecorationTheme.REZERO_SPIRIT) buildFrostCornersPath(size) else null
-                val garlandPath = if (theme == AppDecorationTheme.CHRISTMAS) buildGarlandWirePath(size.width, 16.dp.toPx()) else null
+                val frostPath = if (theme == AppDecorationTheme.COLD_WINTER || theme == AppDecorationTheme.REZERO_SPIRIT || theme == AppDecorationTheme.WINTER_CAROL) buildFrostCornersPath(size) else null
+                val garlandPath = if (theme == AppDecorationTheme.CHRISTMAS || theme == AppDecorationTheme.WINTER_CAROL) buildGarlandWirePath(size.width, 16.dp.toPx()) else null
                 val sakuraBranch = if (theme == AppDecorationTheme.SAKURA_SPRING) buildSakuraBranchPath(size.width) else null
                 val toranPath = if (theme == AppDecorationTheme.GOLDEN_FESTIVE) buildToranBuntingPath(size.width) else null
                 val sunBeamBrush = if (theme == AppDecorationTheme.VINYL_LOFI) {
@@ -245,12 +309,114 @@ fun AppDecorationOverlay(
                         }
 
                         AppDecorationTheme.REZERO_SPIRIT -> {
+                            frostPath?.let {
+                                drawPath(it, color = Color(0xFFC4B5FD).copy(alpha = 0.34f), style = Stroke(width = 1.3.dp.toPx(), cap = StrokeCap.Round))
+                            }
                             if (ambientEnabled) {
                                 drawRect(
-                                    color = Color(0xFFBBD7FF).copy(alpha = 0.35f),
+                                    color = Color(0xFFBBD7FF).copy(alpha = 0.38f),
                                     topLeft = Offset.Zero,
                                     size = Size(size.width, 2.dp.toPx()),
                                 )
+                                drawThemeSideRails(size, Color(0xFFC4B5FD), Color(0xFFE0E7FF))
+                            }
+                        }
+
+                        AppDecorationTheme.REM_RAM -> {
+                            if (ambientEnabled) {
+                                // Dual ice-blue (Rem) & sakura-rose (Ram) maid-ribbon hairline at top edge.
+                                val halfW = size.width * 0.5f
+                                drawRect(Color(0xFF38BDF8).copy(alpha = 0.78f), Offset.Zero, Size(halfW, 2.8.dp.toPx()))
+                                drawRect(Color(0xFFF472B6).copy(alpha = 0.78f), Offset(halfW, 0f), Size(halfW, 2.8.dp.toPx()))
+                                // Subtle scalloped ribbon dots underneath.
+                                val step = 18.dp.toPx()
+                                val cols = (size.width / step).toInt() + 1
+                                for (c in 0 until cols) {
+                                    val x = c * step + step * 0.5f
+                                    drawCircle(
+                                        color = if (x < halfW) Color(0xFFBAE6FD).copy(alpha = 0.42f) else Color(0xFFFBCFE8).copy(alpha = 0.42f),
+                                        radius = 1.6.dp.toPx(),
+                                        center = Offset(x, 6.5.dp.toPx()),
+                                    )
+                                }
+                                // Twin maid hairclip bow stickers at top corners.
+                                drawHairclipBowSticker(Offset(18.dp.toPx(), 18.dp.toPx()), Color(0xFF38BDF8), tiltDeg = -18f)
+                                drawHairclipBowSticker(Offset(size.width - 18.dp.toPx(), 18.dp.toPx()), Color(0xFFF472B6), tiltDeg = 18f)
+                                drawThemeSideRails(size, Color(0xFF38BDF8), Color(0xFFF472B6))
+                            }
+                        }
+
+                        AppDecorationTheme.INFINITE_VOID -> {
+                            if (ambientEnabled) {
+                                drawRect(
+                                    brush = Brush.horizontalGradient(listOf(Color(0xFF38BDF8), Color(0xFFA78BFA), Color(0xFF38BDF8))),
+                                    topLeft = Offset.Zero,
+                                    size = Size(size.width, 2.dp.toPx()),
+                                    alpha = 0.74f,
+                                )
+                                drawCornerBrackets(size, Color(0xFF38BDF8), Color(0xFFA78BFA))
+                                drawThemeSideRails(size, Color(0xFF38BDF8), Color(0xFFA78BFA))
+                            }
+                        }
+
+                        AppDecorationTheme.COMET_TWILIGHT -> {
+                            if (ambientEnabled) {
+                                drawRect(
+                                    brush = Brush.horizontalGradient(listOf(Color(0xFF67E8F9), Color(0xFFC084FC), Color(0xFFFB7185))),
+                                    topLeft = Offset.Zero,
+                                    size = Size(size.width, 2.2.dp.toPx()),
+                                    alpha = 0.74f,
+                                )
+                                // Top-right twilight comet emblem sticker.
+                                val cx = size.width - 26.dp.toPx()
+                                val cy = 22.dp.toPx()
+                                drawLine(Color(0xFF67E8F9).copy(alpha = 0.75f), Offset(cx - 22.dp.toPx(), cy - 7.dp.toPx()), Offset(cx, cy), 1.8.dp.toPx(), StrokeCap.Round)
+                                drawLine(Color(0xFFFB7185).copy(alpha = 0.65f), Offset(cx - 18.dp.toPx(), cy - 2.dp.toPx()), Offset(cx, cy), 1.3.dp.toPx(), StrokeCap.Round)
+                                drawCircle(Color.White.copy(alpha = 0.90f), 2.8.dp.toPx(), Offset(cx, cy))
+                                drawThemeSideRails(size, Color(0xFF67E8F9), Color(0xFFFB7185))
+                            }
+                        }
+
+                        AppDecorationTheme.WINTER_CAROL -> {
+                            frostPath?.let {
+                                drawPath(it, color = spec.particlePrimary.copy(alpha = 0.34f), style = Stroke(width = 1.3.dp.toPx(), cap = StrokeCap.Round))
+                            }
+                            garlandPath?.let {
+                                drawPath(it, color = Color(0xFFCBD5E1).copy(alpha = 0.65f), style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round))
+                            }
+                            if (ambientEnabled) {
+                                drawOrnamentBaubleSticker(Offset(18.dp.toPx(), 24.dp.toPx()), Color(0xFF7DD3FC), Color(0xFFFDE68A))
+                                drawOrnamentBaubleSticker(Offset(size.width - 18.dp.toPx(), 24.dp.toPx()), Color(0xFFFDE68A), Color(0xFF7DD3FC))
+                                drawThemeSideRails(size, Color(0xFF7DD3FC), Color(0xFFFDE68A))
+                            }
+                        }
+
+                        AppDecorationTheme.DEATH_NOTE -> {
+                            grainBrush?.let { drawRect(brush = it, alpha = 0.06f) }
+                            if (ambientEnabled) {
+                                // Subtle ruled ledger margin + crimson top ink hairline.
+                                drawRect(Color(0xFFDC2626).copy(alpha = 0.78f), Offset.Zero, Size(size.width, 2.2.dp.toPx()))
+                                val ruleX = 16.dp.toPx()
+                                drawLine(
+                                    color = Color(0xFFDC2626).copy(alpha = 0.24f),
+                                    start = Offset(ruleX, 0f),
+                                    end = Offset(ruleX, size.height),
+                                    strokeWidth = 1.dp.toPx(),
+                                )
+                                // Minimalist crimson shinigami apple sticker at top-right.
+                                drawShinigamiAppleSticker(Offset(size.width - 22.dp.toPx(), 22.dp.toPx()))
+                                drawThemeSideRails(size, Color(0xFFDC2626), Color(0xFFA8A29E))
+                            }
+                        }
+
+                        AppDecorationTheme.ATTACK_ON_TITAN -> {
+                            if (ambientEnabled) {
+                                // Olive Survey Corps banner trim & brass edge stripe.
+                                drawRect(Color(0xFF3F6212).copy(alpha = 0.78f), Offset.Zero, Size(size.width, 3.dp.toPx()))
+                                drawRect(Color(0xFFD97706).copy(alpha = 0.70f), Offset(0f, 3.dp.toPx()), Size(size.width, 1.3.dp.toPx()))
+                                drawCornerBrackets(size, Color(0xFFD97706), Color(0xFF86EFAC))
+                                drawWingsCrestSticker(Offset(size.width * 0.5f, 18.dp.toPx()))
+                                drawThemeSideRails(size, Color(0xFF86EFAC), Color(0xFFD97706))
                             }
                         }
 
@@ -376,6 +542,32 @@ fun AppDecorationOverlay(
                                     drawReZeroReturnPulse(t)
                                     drawSpiritDiamonds(pool, t, spec.particlePrimary, spec.particleSecondary, sizeScale = sizeScale)
                                 }
+                                AppDecorationTheme.REM_RAM -> {
+                                    drawRemRamTwinScene(t, spec.particlePrimary, spec.particleSecondary)
+                                    drawSpiritDiamonds(pool, t, spec.particlePrimary, spec.particleSecondary, sizeScale = sizeScale)
+                                    drawSakuraPetals(pool, t * 0.78f, spec.particleSecondary, spec.particlePrimary, sizeScale = sizeScale * 0.85f)
+                                }
+                                AppDecorationTheme.INFINITE_VOID -> {
+                                    drawInfiniteVoidDomain(t, spec.accentColor, spec.particleSecondary)
+                                    drawSpiritDiamonds(pool, t, spec.particlePrimary, spec.particleSecondary, sizeScale = sizeScale * 0.85f)
+                                }
+                                AppDecorationTheme.COMET_TWILIGHT -> {
+                                    drawCometTwilightScene(t, spec.particlePrimary, spec.particleSecondary)
+                                    drawSpiritDiamonds(pool, t * 0.65f, spec.particlePrimary, spec.particleSecondary, sizeScale = sizeScale * 0.8f)
+                                }
+                                AppDecorationTheme.WINTER_CAROL -> {
+                                    drawSideStarlightCurtain(t)
+                                    drawWinterCarolBulbs(t)
+                                    drawFallingSnow(pool, t, spec.particlePrimary, spec.particleSecondary, withCrystals = true, sizeScale = sizeScale)
+                                }
+                                AppDecorationTheme.DEATH_NOTE -> {
+                                    drawDeathNoteLedgerScene(t, spec.accentColor, spec.particleSecondary)
+                                    drawRisingBokeh(pool, t, spec.particlePrimary, spec.particleSecondary, ringStyle = false, sizeScale = sizeScale * 0.78f)
+                                }
+                                AppDecorationTheme.ATTACK_ON_TITAN -> {
+                                    drawAttackOnTitanScene(t, spec.particlePrimary, spec.accentColor)
+                                    drawRisingBokeh(pool, t, Color(0xFFE7E5E4), spec.particleSecondary, ringStyle = false, sizeScale = sizeScale * 0.90f)
+                                }
                                 AppDecorationTheme.SLAYER_BLADE -> {
                                     drawSlayerBreathingArcs(t, spec.accentColor, spec.particleSecondary)
                                     drawRisingBokeh(pool, t, spec.particlePrimary, spec.particleSecondary, ringStyle = false, sizeScale = sizeScale)
@@ -419,6 +611,41 @@ fun AppDecorationOverlay(
                         }
                     },
             )
+        }
+        // Layer 3: purely passive touch burst overlay fed by MainActivity.dispatchTouchEvent (zero hit-test blocking).
+        if (touchEnabled && touchActive.value) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val now = touchNowNanos.longValue
+                val d = density
+                val p1 = spec.particlePrimary.takeIf { it != Color.Transparent } ?: spec.accentColor
+                val p2 = spec.particleSecondary.takeIf { it != Color.Transparent } ?: spec.accentColor
+                for (i in 0 until 6) {
+                    val b = ThemeTouchBurstBridge.birthNanos[i]
+                    if (b == 0L) continue
+                    val ageNs = now - b
+                    if (ageNs in 0L..520_000_000L) {
+                        val p = ageNs / 520_000_000f
+                        val alpha = (1f - p) * 0.78f
+                        val cx = ThemeTouchBurstBridge.x[i]
+                        val cy = ThemeTouchBurstBridge.y[i]
+                        val r = (8f + p * 34f) * d
+                        drawCircle(p1, r, Offset(cx, cy), alpha = alpha * 0.65f, style = Stroke(1.8f * d))
+                        if (theme == AppDecorationTheme.REM_RAM || theme == AppDecorationTheme.INFINITE_VOID || theme == AppDecorationTheme.COMET_TWILIGHT || theme == AppDecorationTheme.SLAYER_BLADE || theme == AppDecorationTheme.ATTACK_ON_TITAN) {
+                            drawCircle(p2, r * 0.68f, Offset(cx, cy), alpha = alpha * 0.75f, style = Stroke(1.3f * d))
+                        }
+                        if (theme == AppDecorationTheme.CHRISTMAS || theme == AppDecorationTheme.WINTER_CAROL || theme == AppDecorationTheme.COLD_WINTER) {
+                            drawSnowflakeStar(Offset(cx, cy), r * 0.58f, p1.copy(alpha = alpha))
+                        } else {
+                            for (k in 0 until 4) {
+                                val ang = (k * 90f + p * 75f) * (PI.toFloat() / 180f)
+                                val sx = cx + cos(ang) * r * 0.92f
+                                val sy = cy + sin(ang) * r * 0.92f
+                                drawCircle(if (k % 2 == 0) p1 else p2, (2.6f * (1f - p * 0.5f)) * d, Offset(sx, sy), alpha = alpha)
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -507,6 +734,57 @@ fun ThemeCardEffectPreview(
                 drawCircle(p1.copy(alpha = 0.65f), 9.dp.toPx(), c, style = Stroke(0.9.dp.toPx()))
                 drawCircle(p1, 2.6.dp.toPx(), Offset(size.width * 0.25f, size.height * 0.36f))
                 drawCircle(p2.copy(alpha = 0.8f), 1.9.dp.toPx(), Offset(size.width * 0.45f, size.height * 0.64f))
+            }
+            AppDecorationTheme.REM_RAM -> {
+                // Split blue (Rem) / pink (Ram) maid ribbon & interlocking twin rings.
+                drawRect(Color(0xFF38BDF8), Offset.Zero, Size(size.width * 0.5f, 3.dp.toPx()))
+                drawRect(Color(0xFFF472B6), Offset(size.width * 0.5f, 0f), Size(size.width * 0.5f, 3.dp.toPx()))
+                val cy = size.height * 0.54f
+                drawCircle(Color(0xFF38BDF8).copy(alpha = 0.75f), 11.dp.toPx(), Offset(size.width * 0.41f, cy), style = Stroke(1.6.dp.toPx()))
+                drawCircle(Color(0xFFF472B6).copy(alpha = 0.75f), 11.dp.toPx(), Offset(size.width * 0.59f, cy), style = Stroke(1.6.dp.toPx()))
+                drawCircle(p1, 2.2.dp.toPx(), Offset(size.width * 0.20f, size.height * 0.38f))
+                drawCircle(p2, 2.2.dp.toPx(), Offset(size.width * 0.80f, size.height * 0.68f))
+            }
+            AppDecorationTheme.INFINITE_VOID -> {
+                val c = Offset(size.width * 0.5f, size.height * 0.5f)
+                drawCircle(p2.copy(alpha = 0.45f), 16.dp.toPx(), c, style = Stroke(1.3.dp.toPx()))
+                drawCircle(accent.copy(alpha = 0.85f), 10.dp.toPx(), c, style = Stroke(1.6.dp.toPx()))
+                drawCircle(Color(0xFF050610), 8.dp.toPx(), c)
+                drawLine(p1.copy(alpha = 0.55f), Offset(0f, size.height * 0.15f), Offset(size.width, size.height * 0.85f), strokeWidth = 1.dp.toPx())
+            }
+            AppDecorationTheme.COMET_TWILIGHT -> {
+                drawLine(p1.copy(alpha = 0.80f), Offset(size.width * 0.08f, size.height * 0.24f), Offset(size.width * 0.82f, size.height * 0.60f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(p2.copy(alpha = 0.70f), Offset(size.width * 0.14f, size.height * 0.32f), Offset(size.width * 0.82f, size.height * 0.60f), strokeWidth = 1.4.dp.toPx(), cap = StrokeCap.Round)
+                drawCircle(Color.White, 3.dp.toPx(), Offset(size.width * 0.82f, size.height * 0.60f))
+                drawCircle(p1.copy(alpha = 0.6f), 1.4.dp.toPx(), Offset(size.width * 0.30f, size.height * 0.72f))
+            }
+            AppDecorationTheme.WINTER_CAROL -> {
+                val wire = buildGarlandWirePath(size.width, 7.dp.toPx(), sagDp = 5f)
+                drawPath(wire, color = Color(0xFFCBD5E1).copy(alpha = 0.8f), style = Stroke(1.2.dp.toPx()))
+                val bulbs = listOf(Color(0xFF7DD3FC), Color(0xFFFDE68A), Color.White, Color(0xFF38BDF8), Color(0xFFFCD34D))
+                for (i in 0..4) {
+                    val x = size.width * (0.14f + i * 0.18f)
+                    val y = 7.dp.toPx() + sin((i / 4f) * PI.toFloat()) * 4.dp.toPx()
+                    drawCircle(bulbs[i].copy(alpha = 0.38f), 5.dp.toPx(), Offset(x, y))
+                    drawCircle(bulbs[i], 2.dp.toPx(), Offset(x, y))
+                }
+                drawSnowflakeStar(Offset(size.width * 0.72f, size.height * 0.72f), 4.5.dp.toPx(), p1.copy(alpha = 0.9f))
+            }
+            AppDecorationTheme.DEATH_NOTE -> {
+                drawRect(Color(0xFFDC2626), Offset.Zero, Size(size.width, 2.5.dp.toPx()))
+                drawLine(Color(0xFFDC2626).copy(alpha = 0.45f), Offset(9.dp.toPx(), 0f), Offset(9.dp.toPx(), size.height), strokeWidth = 1.dp.toPx())
+                // Crimson moon/apple silhouette dot & ash motes.
+                drawCircle(Color(0xFFDC2626).copy(alpha = 0.25f), 11.dp.toPx(), Offset(size.width * 0.74f, size.height * 0.50f))
+                drawCircle(Color(0xFFDC2626).copy(alpha = 0.90f), 4.5.dp.toPx(), Offset(size.width * 0.74f, size.height * 0.50f))
+                drawCircle(Color(0xFFA8A29E).copy(alpha = 0.65f), 1.6.dp.toPx(), Offset(size.width * 0.36f, size.height * 0.36f))
+            }
+            AppDecorationTheme.ATTACK_ON_TITAN -> {
+                drawRect(Color(0xFF3F6212), Offset.Zero, Size(size.width, 3.dp.toPx()))
+                drawRect(Color(0xFFD97706), Offset(0f, 3.dp.toPx()), Size(size.width, 1.dp.toPx()))
+                // Green smoke flare arc + rising embers.
+                drawLine(Color(0xFF86EFAC).copy(alpha = 0.70f), Offset(size.width * 0.28f, size.height * 0.85f), Offset(size.width * 0.64f, size.height * 0.28f), strokeWidth = 1.8.dp.toPx(), cap = StrokeCap.Round)
+                drawCircle(Color(0xFF86EFAC).copy(alpha = 0.35f), 8.dp.toPx(), Offset(size.width * 0.64f, size.height * 0.28f))
+                drawCircle(Color(0xFFD97706), 2.5.dp.toPx(), Offset(size.width * 0.76f, size.height * 0.62f))
             }
             AppDecorationTheme.SAKURA_SPRING -> {
                 val branch = Path().apply {
@@ -1033,9 +1311,15 @@ private fun buildParticlePool(theme: AppDecorationTheme): ParticlePool {
     val count = when (theme) {
         AppDecorationTheme.COLD_WINTER -> 32
         AppDecorationTheme.CHRISTMAS -> 26
+        AppDecorationTheme.WINTER_CAROL -> 30
         AppDecorationTheme.SAKURA_SPRING -> 22
         AppDecorationTheme.REZERO_SPIRIT -> 28
+        AppDecorationTheme.REM_RAM -> 26
         AppDecorationTheme.SLAYER_BLADE -> 28
+        AppDecorationTheme.INFINITE_VOID -> 30
+        AppDecorationTheme.COMET_TWILIGHT -> 24
+        AppDecorationTheme.DEATH_NOTE -> 24
+        AppDecorationTheme.ATTACK_ON_TITAN -> 26
         AppDecorationTheme.GOLDEN_FESTIVE -> 22
         AppDecorationTheme.MONSOON_RAIN -> 34
         AppDecorationTheme.VINYL_LOFI -> 18
@@ -1071,4 +1355,267 @@ private fun buildGrainTile(isPaper: Boolean, isDark: Boolean): ImageBitmap {
     }
     return android.graphics.Bitmap.createBitmap(pixels, size, size, android.graphics.Bitmap.Config.ARGB_8888)
         .asImageBitmap()
+}
+
+/**
+ * Returns theme-matched glyph tint for player transport buttons:
+ * slot 0 = Previous, slot 1 = Play/Pause, slot 2 = Next.
+ * Keeps [DEFAULT] untouched by only being called when [LocalDecorationPaletteSpec.current] != null.
+ */
+fun themedTransportTint(spec: DecorationPaletteSpec, slot: Int, fallback: Color): Color = when (spec.theme) {
+    AppDecorationTheme.REM_RAM -> when (slot) {
+        0 -> Color(0xFF7DD3FC) // Rem ice-blue
+        2 -> Color(0xFFF9A8D4) // Ram sakura-rose
+        else -> Color.White
+    }
+    AppDecorationTheme.REZERO_SPIRIT -> when (slot) {
+        1 -> Color(0xFFE0E7FF)
+        else -> Color(0xFFC4B5FD)
+    }
+    AppDecorationTheme.CHRISTMAS -> when (slot) {
+        1 -> Color(0xFFFDE68A)
+        else -> fallback
+    }
+    AppDecorationTheme.WINTER_CAROL -> when (slot) {
+        1 -> Color(0xFFFDE68A)
+        else -> Color(0xFFBAE6FD)
+    }
+    AppDecorationTheme.SLAYER_BLADE -> when (slot) {
+        0 -> Color(0xFF22D3EE)
+        2 -> Color(0xFFFB923C)
+        else -> Color(0xFFFFF7ED)
+    }
+    AppDecorationTheme.INFINITE_VOID -> when (slot) {
+        0 -> Color(0xFF7DD3FC)
+        2 -> Color(0xFFC084FC)
+        else -> Color(0xFFF0F9FF)
+    }
+    AppDecorationTheme.COMET_TWILIGHT -> when (slot) {
+        0 -> Color(0xFF67E8F9)
+        2 -> Color(0xFFFDA4AF)
+        else -> Color.White
+    }
+    AppDecorationTheme.DEATH_NOTE -> when (slot) {
+        1 -> Color(0xFFEF4444)
+        else -> Color(0xFFE7E5E4)
+    }
+    AppDecorationTheme.ATTACK_ON_TITAN -> when (slot) {
+        0 -> Color(0xFF86EFAC)
+        2 -> Color(0xFFFBBF24)
+        else -> Color(0xFFF7F5ED)
+    }
+    AppDecorationTheme.NEO_PAPER, AppDecorationTheme.PINTEREST_PAPER -> spec.primaryText
+    AppDecorationTheme.AMOLED_ONYX -> if (slot == 1) spec.accentColor else Color.White
+    else -> if (slot == 1) spec.particlePrimary.takeIf { it != Color.Transparent } ?: spec.accentColor else fallback
+}
+
+/**
+ * Keeps player Play/Pause & skip buttons minimal and borderless like the original design —
+ * theme styling is carried purely by the subtle tinted glyphs/gradient colours via
+ * [themedTransportTint] instead of circular rings around the icons.
+ */
+fun themedTransportDiscModifier(
+    base: Modifier,
+    spec: DecorationPaletteSpec,
+    isMainPlay: Boolean,
+): Modifier = base
+
+private fun DrawScope.drawRemRamTwinScene(t: Float, blue: Color, pink: Color) {
+    val w = size.width
+    val h = size.height
+    val d = density
+    val sway = sin(t * 0.6f) * 10f * d
+    // Left Rem ice-blue glow wash & Right Ram rose-pink glow wash.
+    drawCircle(blue, radius = w * 0.52f, center = Offset(w * 0.08f, h * 0.20f + sway), alpha = 0.10f)
+    drawCircle(pink, radius = w * 0.52f, center = Offset(w * 0.92f, h * 0.20f - sway), alpha = 0.10f)
+    // Interlocking twin rotating spirit circles near top-center.
+    val cy = h * 0.18f
+    val rx = 38f * d
+    val pulse = 0.85f + 0.15f * sin(t * 1.4f)
+    val cRem = Offset(w * 0.5f - 18f * d + sin(t * 0.9f) * 4f * d, cy)
+    val cRam = Offset(w * 0.5f + 18f * d - sin(t * 0.9f) * 4f * d, cy)
+    rotate(t * 16f, pivot = cRem) {
+        drawCircle(blue, rx * pulse, cRem, alpha = 0.24f, style = Stroke(1.6f * d))
+        drawCircle(blue, 3.8f * d, Offset(cRem.x + rx * pulse, cRem.y), alpha = 0.85f)
+        drawCircle(Color.White, 1.8f * d, Offset(cRem.x + rx * pulse, cRem.y), alpha = 0.95f)
+    }
+    rotate(-t * 16f, pivot = cRam) {
+        drawCircle(pink, rx * pulse, cRam, alpha = 0.24f, style = Stroke(1.6f * d))
+        drawCircle(pink, 3.8f * d, Offset(cRam.x - rx * pulse, cRam.y), alpha = 0.85f)
+        drawCircle(Color.White, 1.8f * d, Offset(cRam.x - rx * pulse, cRam.y), alpha = 0.95f)
+    }
+    // Delicate twin heart-arc energy ribbons crossing at center.
+    val waveY = cy + 32f * d + sin(t * 1.8f) * 6f * d
+    drawLine(blue, Offset(w * 0.14f, waveY), Offset(w * 0.5f, cy), strokeWidth = 1.4f * d, cap = StrokeCap.Round, alpha = 0.20f)
+    drawLine(pink, Offset(w * 0.86f, waveY), Offset(w * 0.5f, cy), strokeWidth = 1.4f * d, cap = StrokeCap.Round, alpha = 0.20f)
+}
+
+private fun DrawScope.drawInfiniteVoidDomain(t: Float, blue: Color, violet: Color) {
+    val w = size.width
+    val h = size.height
+    val d = density
+    val c = Offset(w * 0.5f, h * 0.22f)
+    val rOuter = minOf(w, h) * 0.26f
+    val rInner = rOuter * 0.70f
+    rotate(t * 12f, pivot = c) {
+        drawCircle(violet, rOuter, c, alpha = 0.16f, style = Stroke(2f * d))
+        drawCircle(blue, rInner, c, alpha = 0.28f, style = Stroke(1.6f * d))
+        for (i in 0 until 8) {
+            val angle = (i * 45f) * (PI.toFloat() / 180f)
+            val x1 = c.x + cos(angle) * rInner
+            val y1 = c.y + sin(angle) * rInner
+            val x2 = c.x + cos(angle) * (rOuter + 28f * d)
+            val y2 = c.y + sin(angle) * (rOuter + 28f * d)
+            drawLine(if (i % 2 == 0) blue else violet, Offset(x1, y1), Offset(x2, y2), strokeWidth = 1.1f * d, alpha = 0.18f)
+        }
+    }
+    drawCircle(blue, rOuter * 0.92f, c, alpha = 0.08f)
+    // Expanding zero-allocation infinite-space domain pulse rings.
+    val pulseA = (t * 0.35f) % 1f
+    val pulseB = (t * 0.35f + 0.5f) % 1f
+    drawCircle(blue, rInner + pulseA * (rOuter * 1.35f), c, alpha = (1f - pulseA) * 0.20f, style = Stroke(1.2f * d))
+    drawCircle(violet, rInner + pulseB * (rOuter * 1.35f), c, alpha = (1f - pulseB) * 0.18f, style = Stroke(1.2f * d))
+}
+
+private fun DrawScope.drawCometTwilightScene(t: Float, cyan: Color, rose: Color) {
+    val w = size.width
+    val h = size.height
+    val d = density
+    // Magic-hour subtle horizon wash.
+    drawRect(
+        brush = Brush.verticalGradient(
+            listOf(Color.Transparent, rose.copy(alpha = 0.14f), cyan.copy(alpha = 0.08f)),
+            startY = h * 0.62f,
+            endY = h,
+        )
+    )
+    // Slow periodic shooting twin comet arc across the upper sky.
+    val cycle = (t * 0.09f) % 1f
+    val sx = w * (-0.15f + cycle * 1.35f)
+    val sy = h * (0.08f + cycle * 0.22f)
+    val tail = 105f * d
+    drawLine(cyan, Offset(sx - tail, sy - tail * 0.24f), Offset(sx, sy), strokeWidth = 2.6f * d, cap = StrokeCap.Round, alpha = 0.55f)
+    drawLine(rose, Offset(sx - tail * 0.85f, sy - tail * 0.14f), Offset(sx - 4f * d, sy + 4f * d), strokeWidth = 2.0f * d, cap = StrokeCap.Round, alpha = 0.45f)
+    drawCircle(Color.White, 4.2f * d, Offset(sx, sy), alpha = 0.85f)
+    drawCircle(cyan, 11f * d, Offset(sx, sy), alpha = 0.25f)
+    // Static-seed twinkling twilight constellation stars.
+    for (i in 0 until 10) {
+        val px = w * ((0.09f + i * 0.091f) % 0.94f)
+        val py = h * (0.06f + ((i * 37) % 100) / 100f * 0.28f)
+        val tw = 0.4f + 0.6f * ((sin(t * 2.1f + i * 1.7f) + 1f) * 0.5f)
+        drawCircle(if (i % 2 == 0) cyan else rose, (1.4f + (i % 3) * 0.55f) * d, Offset(px, py), alpha = 0.55f * tw)
+    }
+}
+
+private fun DrawScope.drawWinterCarolBulbs(t: Float) {
+    val d = density
+    val colors = listOf(Color(0xFF7DD3FC), Color(0xFFFDE68A), Color.White, Color(0xFF38BDF8), Color(0xFFFCD34D))
+    val baseYPx = 16f * d
+    val sag = 28f * d
+    for (i in 0..10) {
+        val f = i / 10f
+        val x = size.width * (0.04f + f * 0.92f)
+        val arch = if (f <= 0.5f) sin((f * 2f) * PI.toFloat()) else sin(((f - 0.5f) * 2f) * PI.toFloat())
+        val y = baseYPx + arch * sag * 0.55f
+        val c = colors[i % colors.size]
+        val twinkle = 0.55f + 0.45f * sin(t * 2.2f + i * 1.1f)
+        drawCircle(c, 9.5f * d * twinkle, Offset(x, y), alpha = 0.22f * twinkle)
+        drawCircle(c, 3.2f * d, Offset(x, y), alpha = 0.92f * twinkle)
+    }
+}
+
+private fun DrawScope.drawDeathNoteLedgerScene(t: Float, crimson: Color, ash: Color) {
+    val w = size.width
+    val h = size.height
+    val d = density
+    // Slow crimson shinigami pulse at bottom-right.
+    val pulse = 0.65f + 0.35f * sin(t * 1.15f)
+    drawCircle(crimson, radius = w * 0.42f * pulse, center = Offset(w * 0.86f, h * 0.18f), alpha = 0.08f * pulse)
+    // Minimalist gothic drifting dark-ink feathers / lines.
+    for (i in 0 until 6) {
+        val py = ((i * 0.17f + t * (0.045f + (i % 3) * 0.012f)) % 1.08f) * h - 14f * d
+        val px = w * ((0.14f + i * 0.15f + sin(t * 0.9f + i * 1.4f) * 0.04f) % 0.92f)
+        val angle = sin(t * 1.2f + i) * 32f
+        rotate(angle, pivot = Offset(px, py)) {
+            drawOval(
+                color = if (i % 2 == 0) crimson else ash,
+                topLeft = Offset(px - 6f * d, py - 1.8f * d),
+                size = Size(12f * d, 3.6f * d),
+                alpha = if (i % 2 == 0) 0.40f else 0.28f,
+            )
+        }
+    }
+}
+
+private fun DrawScope.drawAttackOnTitanScene(t: Float, flareGreen: Color, brass: Color) {
+    val w = size.width
+    val h = size.height
+    val d = density
+    // Rising green signal-smoke flare sweeping upwards across the backdrop.
+    val cycle = (t * 0.14f) % 1f
+    val fx = w * (0.22f + cycle * 0.56f)
+    val fy = h * (0.85f - cycle * 0.72f)
+    drawLine(flareGreen, Offset(w * 0.18f, h * 0.90f), Offset(fx, fy), strokeWidth = 2.4f * d, cap = StrokeCap.Round, alpha = (1f - cycle * 0.6f) * 0.28f)
+    drawCircle(flareGreen, 14f * d * (0.8f + cycle * 0.6f), Offset(fx, fy), alpha = (1f - cycle) * 0.22f)
+    // Subtle pulsing wall-crest concentric rings in brass.
+    val c = Offset(w * 0.5f, h * 0.22f)
+    val pulse = 0.85f + 0.15f * sin(t * 1.1f)
+    drawCircle(brass, 36f * d * pulse, c, alpha = 0.14f, style = Stroke(1.3f * d))
+    drawCircle(flareGreen, 24f * d, c, alpha = 0.10f, style = Stroke(1.0f * d))
+}
+
+private fun DrawScope.drawThemeSideRails(size: Size, leftColor: Color, rightColor: Color) {
+    val d = density
+    val lx = 7f * d
+    val rx = size.width - 7f * d
+    val topY = 26f * d
+    val botY = size.height * 0.42f
+    drawLine(leftColor.copy(alpha = 0.24f), Offset(lx, topY), Offset(lx, botY), strokeWidth = 1.1f * d, cap = StrokeCap.Round)
+    drawLine(rightColor.copy(alpha = 0.24f), Offset(rx, topY), Offset(rx, botY), strokeWidth = 1.1f * d, cap = StrokeCap.Round)
+    drawCircle(leftColor.copy(alpha = 0.65f), 2.5f * d, Offset(lx, botY))
+    drawCircle(rightColor.copy(alpha = 0.65f), 2.5f * d, Offset(rx, botY))
+}
+
+private fun DrawScope.drawCornerBrackets(size: Size, c1: Color, c2: Color) {
+    val d = density
+    val len = 18f * d
+    val pad = 10f * d
+    val sw = 1.6f * d
+    // Top-left
+    drawLine(c1.copy(alpha = 0.65f), Offset(pad, pad), Offset(pad + len, pad), sw, StrokeCap.Round)
+    drawLine(c1.copy(alpha = 0.65f), Offset(pad, pad), Offset(pad, pad + len), sw, StrokeCap.Round)
+    // Top-right
+    drawLine(c2.copy(alpha = 0.65f), Offset(size.width - pad, pad), Offset(size.width - pad - len, pad), sw, StrokeCap.Round)
+    drawLine(c2.copy(alpha = 0.65f), Offset(size.width - pad, pad), Offset(size.width - pad, pad + len), sw, StrokeCap.Round)
+}
+
+private fun DrawScope.drawHairclipBowSticker(center: Offset, color: Color, tiltDeg: Float) {
+    val d = density
+    rotate(tiltDeg, pivot = center) {
+        drawOval(color.copy(alpha = 0.72f), Offset(center.x - 10f * d, center.y - 4.5f * d), Size(9f * d, 9f * d))
+        drawOval(color.copy(alpha = 0.72f), Offset(center.x + 1f * d, center.y - 4.5f * d), Size(9f * d, 9f * d))
+        drawCircle(Color.White.copy(alpha = 0.90f), 2.4f * d, center)
+    }
+}
+
+private fun DrawScope.drawShinigamiAppleSticker(center: Offset) {
+    val d = density
+    drawCircle(Color(0xFFDC2626).copy(alpha = 0.80f), 7f * d, center)
+    drawCircle(Color(0xFFFCA5A5).copy(alpha = 0.55f), 2f * d, Offset(center.x - 2.3f * d, center.y - 2.2f * d))
+    drawLine(Color(0xFF78350F).copy(alpha = 0.85f), Offset(center.x, center.y - 6.5f * d), Offset(center.x + 1.5f * d, center.y - 10f * d), 1.4f * d, StrokeCap.Round)
+}
+
+private fun DrawScope.drawWingsCrestSticker(center: Offset) {
+    val d = density
+    drawLine(Color(0xFFF8FAFC).copy(alpha = 0.65f), Offset(center.x, center.y + 5f * d), Offset(center.x - 12f * d, center.y - 4f * d), 2f * d, StrokeCap.Round)
+    drawLine(Color(0xFF38BDF8).copy(alpha = 0.65f), Offset(center.x, center.y + 5f * d), Offset(center.x + 12f * d, center.y - 4f * d), 2f * d, StrokeCap.Round)
+    drawCircle(Color(0xFFD97706).copy(alpha = 0.80f), 2.4f * d, Offset(center.x, center.y + 5f * d))
+}
+
+private fun DrawScope.drawOrnamentBaubleSticker(center: Offset, body: Color, cap: Color) {
+    val d = density
+    drawLine(cap.copy(alpha = 0.70f), Offset(center.x, 0f), Offset(center.x, center.y - 6f * d), 1.1f * d)
+    drawCircle(body.copy(alpha = 0.78f), 6.5f * d, center)
+    drawCircle(Color.White.copy(alpha = 0.55f), 2f * d, Offset(center.x - 2f * d, center.y - 2f * d))
+    drawRect(cap.copy(alpha = 0.90f), Offset(center.x - 2.5f * d, center.y - 8f * d), Size(5f * d, 3f * d))
 }

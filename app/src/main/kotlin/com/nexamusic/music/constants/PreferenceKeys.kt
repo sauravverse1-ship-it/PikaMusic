@@ -174,10 +174,16 @@ val LocalAlbumsByYearKey = booleanPreferencesKey("localAlbumsByYear")
 val LocalOnlyModeKey = booleanPreferencesKey("localOnlyMode")
 /** Disables heavy blur, liquid glass capture, and ambient decoration particles for smoother performance on low-end devices. */
 val LowEndPerformanceModeKey = booleanPreferencesKey("lowEndPerformanceMode")
+/** Enables automatic ThermalGuard animation/blur throttling when the device warms up or enters Battery Saver. */
+val ThermalGuardEnabledKey = booleanPreferencesKey("thermalGuardEnabled")
 /** Selected full-app seasonal or paper theme (defaults to untouched Liquid Glass). */
 val AppDecorationThemeKey = stringPreferencesKey("appDecorationTheme")
 /** Enables/disables ambient decorative particles and holiday lights overlay when supported. */
 val AmbientDecorationsEnabledKey = booleanPreferencesKey("ambientDecorationsEnabled")
+/** When true, the active decoration theme styles the seekbar and player transport controls without erasing saved user customizations. */
+val ThemeOverrideControlsKey = booleanPreferencesKey("themeOverrideControls")
+/** Enables/disables theme-matched touch burst ripples emitted from Activity dispatchTouchEvent. */
+val ThemeTouchAnimationsEnabledKey = booleanPreferencesKey("themeTouchAnimationsEnabled")
 /** Uses Warm Ivory paper in light variant (true) or Dark Kraft paper (false) for Pinterest Paper theme. */
 val PaperLightModeKey = booleanPreferencesKey("paperLightMode")
 /** Paper notebook surface style (DOT_GRID, RULED_LINES, BLANK_COTTON). */

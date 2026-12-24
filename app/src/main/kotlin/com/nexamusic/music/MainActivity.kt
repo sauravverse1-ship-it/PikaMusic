@@ -151,6 +151,7 @@ class MainActivity : ComponentActivity() {
         if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
             com.nexamusic.music.ui.component.MenuAnchor.lastDown =
                 androidx.compose.ui.geometry.Offset(ev.x, ev.y)
+            com.nexamusic.music.ui.theme.ThemeTouchBurstBridge.emit(ev.x, ev.y)
         }
         return super.dispatchTouchEvent(ev)
     }

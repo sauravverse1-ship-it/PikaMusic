@@ -202,6 +202,10 @@ class CanvasVideoController internal constructor(
     private val attached = ArrayList<Pair<Any, TextureView>>()
     private var fadeInJob: Job? = null
     private var liveSampleJob: Job? = null
+    internal var hasCanvasMedia by mutableStateOf(false)
+        private set
+    internal var hasRenderedCanvasFrame by mutableStateOf(false)
+        private set
     internal var videoReady by mutableStateOf(false)
         private set
     internal var videoFailed by mutableStateOf(false)
@@ -239,6 +243,8 @@ class CanvasVideoController internal constructor(
             videoReady = true
             videoFailed = false
             videoLoading = false
+        } else if (loadingUrl != null) {
+            hasRenderedCanvasFrame = true
         }
         fadeInJob?.cancel()
         fadeInJob = scope.launch { fade.animateTo(1f, tween(VIDEO_FADE_IN_MS, easing = SeamlessEasing)) }
@@ -267,6 +273,9 @@ class CanvasVideoController internal constructor(
             loadingUrl = next
             exoPlayer.setMediaItem(mediaItem(id, next))
             exoPlayer.prepare()
+        } else {
+            hasCanvasMedia = false
+            hasRenderedCanvasFrame = false
         }
     }
 
@@ -282,6 +291,8 @@ class CanvasVideoController internal constructor(
         if (fade.value > 0f) fade.animateTo(0f, tween(fadeOutMillis, easing = SeamlessEasing))
         loadingMediaId = mediaId
         loadingUrl = url
+        hasCanvasMedia = mediaId != null && url != null
+        hasRenderedCanvasFrame = false
         videoReady = false
         videoFailed = false
         videoLoading = false
@@ -310,6 +321,8 @@ class CanvasVideoController internal constructor(
         loadingVideoStream = stream
         loadingMediaId = stream.mediaId
         loadingUrl = stream.url
+        hasCanvasMedia = false
+        hasRenderedCanvasFrame = false
         primary = stream.url
         fallback = null
         frameMediaId = null
@@ -518,6 +531,7 @@ fun CanvasVideoSurface(
                     setBackgroundColor(android.graphics.Color.TRANSPARENT)
                     val view = com.nexamusic.music.artistvideo.VideoFrameTextureView(viewContext).apply {
                         layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                        isOpaque = false
                     }
                     view.onFrame = {
                         controller.onSurfaceFrame(view)

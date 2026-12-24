@@ -269,6 +269,17 @@ internal fun AppRootContent(
         com.nexamusic.music.constants.LowEndPerformanceModeKey,
         defaultValue = false,
     )
+    val (themeTouchAnimationsEnabled) = rememberPreference(
+        com.nexamusic.music.constants.ThemeTouchAnimationsEnabledKey,
+        defaultValue = true,
+    )
+    val (thermalGuardEnabled) = rememberPreference(
+        com.nexamusic.music.constants.ThermalGuardEnabledKey,
+        defaultValue = true,
+    )
+    LaunchedEffect(thermalGuardEnabled) {
+        com.nexamusic.music.utils.ThermalGuard.setEnabled(activity, thermalGuardEnabled)
+    }
     val paperTextureStyle by rememberEnumPreference(
         com.nexamusic.music.constants.PaperTextureStyleKey,
         defaultValue = com.nexamusic.music.ui.theme.PaperTextureStyle.DOT_GRID,
@@ -1475,6 +1486,7 @@ internal fun AppRootContent(
                     paperTextureStyle = paperTextureStyle,
                     intensity = decorationIntensity,
                     lowRamDevice = lowRam,
+                    touchAnimationsEnabled = themeTouchAnimationsEnabled,
                     modifier = Modifier.zIndex(50f),
                 )
             }

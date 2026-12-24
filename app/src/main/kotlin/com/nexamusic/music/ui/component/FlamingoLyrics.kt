@@ -16,7 +16,7 @@ import com.nexamusic.music.lyrics.primaryLyricLineIndex
 import com.nexamusic.music.ui.component.flamingo.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.delay
+import androidx.compose.runtime.withFrameNanos
 
 /** Adapts persisted timing and text to the scrolling word renderer. */
 @Composable
@@ -75,9 +75,8 @@ fun FlamingoLyrics(
     LaunchedEffect(lines, isSynced) {
         if (!isSynced) return@LaunchedEffect
         while (true) {
-            // Word exposure only changes when the active word changes; sampling at 30 Hz
-            // keeps the glow responsive without driving this renderer at display refresh rate.
-            delay(33L)
+            // Lock sampling to VSync so word exposure matches Apple Music V3 smoothness.
+            withFrameNanos { }
             val position = playhead()
             val nextIndex = primaryLyricLineIndex(lines, position)
             if (current.intValue != nextIndex) current.intValue = nextIndex

@@ -23,7 +23,7 @@ class AppDecorationThemeTest {
     @Test
     fun `all non-default decoration themes provide non-null specs with readable contrast`() {
         val nonDefault = AppDecorationTheme.entries.filter { it != AppDecorationTheme.DEFAULT }
-        assertEquals(11, nonDefault.size)
+        assertEquals(17, nonDefault.size)
 
         nonDefault.forEach { theme ->
             listOf(true, false).forEach { dark ->
@@ -126,7 +126,7 @@ class AppDecorationThemeTest {
                 spec.background to spec.accentColor
             }
             .toSet()
-        assertEquals(11, signatures.size)
+        assertEquals(17, signatures.size)
     }
 
     @Test

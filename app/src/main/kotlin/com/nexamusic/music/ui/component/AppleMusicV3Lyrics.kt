@@ -176,7 +176,7 @@ fun AppleMusicV3Lyrics(
                             scaleX = scale
                             scaleY = scale
                         }
-                        .blur(blurRadius.dp)
+                        .then(if (blurRadius > 0.25f) Modifier.blur(blurRadius.dp) else Modifier)
                         .clickable { onSeek(entry.time) }
                         .padding(
                             horizontal = if (isBackground) 28.dp else 0.dp,
