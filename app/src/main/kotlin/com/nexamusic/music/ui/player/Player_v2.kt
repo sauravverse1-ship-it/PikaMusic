@@ -256,6 +256,7 @@ private fun PlayerV2Content(
     val videoStream = (videoLookup as? com.nexamusic.music.playback.VideoStreamLookup.Ready)
         ?.stream?.takeIf { it.mediaId == mediaMetadata?.id }
     val videoPresentation = LocalFullscreenVideo.current
+    var isCanvasFullscreen by remember(mediaMetadata?.id) { mutableStateOf(false) }
     var previewWatchVideo by remember(mediaMetadata?.id) { mutableStateOf(false) }
     val watchVideo = if (isPreviewOnly || videoPresentation == null) previewWatchVideo else
         mediaMetadata?.id != null && videoPresentation.selectedVideoId == mediaMetadata?.id
@@ -1180,6 +1181,10 @@ private fun PlayerV2Content(
                                             .then(if (isHeroLook && isWidePlayerLayout) Modifier.heroSideLiveBlur()
                                                 else if (isHeroLook) Modifier.heroFootLiveBlur(boxExtent = 1f,
                                                 videoFrame = { heroVideoFrame.intValue }) else Modifier)
+                                            .clickable(
+                                                enabled = !isPreviewOnly,
+                                                onClick = { isCanvasFullscreen = true },
+                                            )
                                     ) {
                                         ThumbnailImage(
                                             artworkUri = artworkMetadata?.thumbnailUrl?.resize(1200, 1200),
@@ -1965,6 +1970,79 @@ private fun PlayerV2Content(
 
         if (showAudioDeviceBottomSheet) {
             AudioDeviceMenu(onDismiss = { showAudioDeviceBottomSheet = false })
+        }
+
+        AnimatedVisibility(
+            visible = isCanvasFullscreen && !isPreviewOnly,
+            enter = fadeIn(tween(260)) + androidx.compose.animation.scaleIn(
+                initialScale = 0.92f,
+                animationSpec = spring(dampingRatio = 0.85f, stiffness = 320f),
+            ),
+            exit = fadeOut(tween(200)) + androidx.compose.animation.scaleOut(
+                targetScale = 0.94f,
+                animationSpec = tween(200),
+            ),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = { isCanvasFullscreen = false },
+                    ),
+            ) {
+                ThumbnailImage(
+                    artworkUri = artworkMetadata?.thumbnailUrl?.resize(1200, 1200),
+                    cropArtwork = true,
+                    contentKey = artworkMetadata?.id,
+                    bitmapStore = paneArtworkStore,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                CanvasVideoSurface(
+                    controller = canvasVideo,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color.Transparent, Color.Black.copy(alpha = 0.65f)),
+                            )
+                        )
+                        .navigationBarsPadding()
+                        .padding(horizontal = 24.dp, vertical = 22.dp),
+                ) {
+                    Column {
+                        Text(
+                            text = mediaMetadata?.title.orEmpty(),
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            style = AppTheme.typography.titleLarge,
+                            maxLines = 1,
+                        )
+                        val artistLine = mediaMetadata?.artists?.joinToString(", ") { it.name }.orEmpty()
+                        if (artistLine.isNotBlank()) {
+                            Text(
+                                text = artistLine,
+                                color = Color.White.copy(alpha = 0.78f),
+                                style = AppTheme.typography.bodyMedium,
+                                maxLines = 1,
+                            )
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "Tap anywhere to close",
+                            color = Color.White.copy(alpha = 0.52f),
+                            style = AppTheme.typography.labelSmall,
+                        )
+                    }
+                }
+            }
         }
         }
     }
