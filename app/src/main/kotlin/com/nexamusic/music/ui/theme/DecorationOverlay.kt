@@ -30,8 +30,6 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -83,6 +81,35 @@ private val BranchBarkColor = Color(0xFF4A2C3B)
  * - Static themes ([AppDecorationTheme.PINTEREST_PAPER], [AppDecorationTheme.AMOLED_ONYX]) run no clock loop (0% idle CPU).
  * - Automatically pauses when lifecycle is not RESUMED, or when [ambientEnabled] is false or [lowEndPerformance] is true.
  */
+/**
+ * Non-intercepting Activity-level bridge for theme touch burst ripples.
+ * Fed from [MainActivity.dispatchTouchEvent] so the overlay NEVER attaches a
+ * Compose pointerInput node and can never block clicks, scrolls, or swipes.
+ */
+object ThemeTouchBurstBridge {
+    private const val SLOTS = 6
+    val x = FloatArray(SLOTS)
+    val y = FloatArray(SLOTS)
+    val birthNanos = LongArray(SLOTS)
+    private var cursor = 0
+    @Volatile var enabled: Boolean = false
+    val pulseSeq = androidx.compose.runtime.mutableIntStateOf(0)
+
+    fun emit(px: Float, py: Float) {
+        if (!enabled) return
+        val idx = cursor % SLOTS
+        cursor = (idx + 1) % SLOTS
+        x[idx] = px
+        y[idx] = py
+        birthNanos[idx] = System.nanoTime()
+        pulseSeq.intValue = pulseSeq.intValue + 1
+    }
+
+    fun clear() {
+        for (i in 0 until SLOTS) birthNanos[i] = 0L
+    }
+}
+
 @Composable
 fun AppDecorationOverlay(
     theme: AppDecorationTheme,
@@ -93,8 +120,12 @@ fun AppDecorationOverlay(
     paperTextureStyle: PaperTextureStyle = PaperTextureStyle.DOT_GRID,
     intensity: DecorationIntensity = DecorationIntensity.BALANCED,
     lowRamDevice: Boolean = false,
+    touchAnimationsEnabled: Boolean = true,
 ) {
-    if (theme == AppDecorationTheme.DEFAULT || spec == null) return
+    if (theme == AppDecorationTheme.DEFAULT || spec == null) {
+        ThemeTouchBurstBridge.enabled = false
+        return
+    }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     val particlesAnimated = ambientEnabled &&
@@ -140,29 +171,32 @@ fun AppDecorationOverlay(
         paperTile?.let { ShaderBrush(ImageShader(it, TileMode.Repeated, TileMode.Repeated)) }
     }
     val pool = remember(theme) { buildParticlePool(theme) }
-    // Fixed 6-slot primitive ring buffer for zero-allocation touch burst ripples (never blocks gestures).
-    val burstX = remember(theme) { FloatArray(6) }
-    val burstY = remember(theme) { FloatArray(6) }
-    val burstBirth = remember(theme) { FloatArray(6) { -10f } }
-    val burstCursor = remember(theme) { intArrayOf(0) }
-    val touchClock = remember(theme) { mutableFloatStateOf(0f) }
-    val touchActive = remember(theme) { androidx.compose.runtime.mutableIntStateOf(0) }
-    val touchEnabled = ambientEnabled && !lowEndPerformance
-    LaunchedEffect(touchEnabled, touchActive.intValue, lifecycleOwner) {
-        if (!touchEnabled || touchActive.intValue == 0) return@LaunchedEffect
-        var origin = 0L
+    val touchEnabled = ambientEnabled && touchAnimationsEnabled && !lowEndPerformance
+    androidx.compose.runtime.SideEffect {
+        ThemeTouchBurstBridge.enabled = touchEnabled
+        if (!touchEnabled) ThemeTouchBurstBridge.clear()
+    }
+    val touchNowNanos = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    val burstSeq = ThemeTouchBurstBridge.pulseSeq.intValue
+    val touchActive = remember { androidx.compose.runtime.mutableStateOf(false) }
+    LaunchedEffect(touchEnabled, burstSeq, lifecycleOwner) {
+        if (!touchEnabled || burstSeq == 0) {
+            touchActive.value = false
+            return@LaunchedEffect
+        }
+        touchActive.value = true
         while (true) {
             var anyAlive = false
-            withFrameNanos { fn ->
-                if (origin == 0L) origin = fn
-                val now = ((fn - origin) / 1_000_000_000.0).toFloat()
-                touchClock.floatValue = now
+            withFrameNanos {
+                val now = System.nanoTime()
+                touchNowNanos.longValue = now
                 for (i in 0 until 6) {
-                    if (now - burstBirth[i] < 0.55f) anyAlive = true
+                    val b = ThemeTouchBurstBridge.birthNanos[i]
+                    if (b != 0L && now - b < 520_000_000L) anyAlive = true
                 }
             }
             if (!anyAlive) {
-                touchActive.intValue = 0
+                touchActive.value = false
                 break
             }
         }
@@ -172,30 +206,6 @@ fun AppDecorationOverlay(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .then(
-                if (touchEnabled) {
-                    Modifier.pointerInput(theme) {
-                        awaitPointerEventScope {
-                            while (true) {
-                                val event = awaitPointerEvent(PointerEventPass.Initial)
-                                val down = event.changes.firstOrNull { it.pressed && !it.previousPressed }
-                                if (down != null) {
-                                    val idx = burstCursor[0] % 6
-                                    burstCursor[0] = (idx + 1) % 6
-                                    burstX[idx] = down.position.x
-                                    burstY[idx] = down.position.y
-                                    burstBirth[idx] = touchClock.floatValue
-                                    if (touchActive.intValue == 0) {
-                                        touchClock.floatValue = 0f
-                                        burstBirth[idx] = 0f
-                                        touchActive.intValue = 1
-                                    }
-                                }
-                            }
-                        }
-                    }
-                } else Modifier
-            )
             .graphicsLayer()
             .drawWithCache {
                 val topBrush = buildTopWashBrush(theme, spec, size.height)
@@ -602,20 +612,22 @@ fun AppDecorationOverlay(
                     },
             )
         }
-        // Layer 3: zero-allocation non-blocking touch burst ripple overlay (only active for 550ms after a tap).
-        if (touchEnabled && touchActive.intValue != 0) {
+        // Layer 3: purely passive touch burst overlay fed by MainActivity.dispatchTouchEvent (zero hit-test blocking).
+        if (touchEnabled && touchActive.value) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val now = touchClock.floatValue
+                val now = touchNowNanos.longValue
                 val d = density
                 val p1 = spec.particlePrimary.takeIf { it != Color.Transparent } ?: spec.accentColor
                 val p2 = spec.particleSecondary.takeIf { it != Color.Transparent } ?: spec.accentColor
                 for (i in 0 until 6) {
-                    val age = now - burstBirth[i]
-                    if (age in 0f..0.52f) {
-                        val p = age / 0.52f
+                    val b = ThemeTouchBurstBridge.birthNanos[i]
+                    if (b == 0L) continue
+                    val ageNs = now - b
+                    if (ageNs in 0L..520_000_000L) {
+                        val p = ageNs / 520_000_000f
                         val alpha = (1f - p) * 0.78f
-                        val cx = burstX[i]
-                        val cy = burstY[i]
+                        val cx = ThemeTouchBurstBridge.x[i]
+                        val cy = ThemeTouchBurstBridge.y[i]
                         val r = (8f + p * 34f) * d
                         drawCircle(p1, r, Offset(cx, cy), alpha = alpha * 0.65f, style = Stroke(1.8f * d))
                         if (theme == AppDecorationTheme.REM_RAM || theme == AppDecorationTheme.INFINITE_VOID || theme == AppDecorationTheme.COMET_TWILIGHT || theme == AppDecorationTheme.SLAYER_BLADE || theme == AppDecorationTheme.ATTACK_ON_TITAN) {

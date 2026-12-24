@@ -182,6 +182,8 @@ val AppDecorationThemeKey = stringPreferencesKey("appDecorationTheme")
 val AmbientDecorationsEnabledKey = booleanPreferencesKey("ambientDecorationsEnabled")
 /** When true, the active decoration theme styles the seekbar and player transport controls without erasing saved user customizations. */
 val ThemeOverrideControlsKey = booleanPreferencesKey("themeOverrideControls")
+/** Enables/disables theme-matched touch burst ripples emitted from Activity dispatchTouchEvent. */
+val ThemeTouchAnimationsEnabledKey = booleanPreferencesKey("themeTouchAnimationsEnabled")
 /** Uses Warm Ivory paper in light variant (true) or Dark Kraft paper (false) for Pinterest Paper theme. */
 val PaperLightModeKey = booleanPreferencesKey("paperLightMode")
 /** Paper notebook surface style (DOT_GRID, RULED_LINES, BLANK_COTTON). */
