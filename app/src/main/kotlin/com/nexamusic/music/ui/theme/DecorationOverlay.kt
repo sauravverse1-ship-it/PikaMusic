@@ -30,6 +30,8 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -138,11 +140,62 @@ fun AppDecorationOverlay(
         paperTile?.let { ShaderBrush(ImageShader(it, TileMode.Repeated, TileMode.Repeated)) }
     }
     val pool = remember(theme) { buildParticlePool(theme) }
+    // Fixed 6-slot primitive ring buffer for zero-allocation touch burst ripples (never blocks gestures).
+    val burstX = remember(theme) { FloatArray(6) }
+    val burstY = remember(theme) { FloatArray(6) }
+    val burstBirth = remember(theme) { FloatArray(6) { -10f } }
+    val burstCursor = remember(theme) { intArrayOf(0) }
+    val touchClock = remember(theme) { mutableFloatStateOf(0f) }
+    val touchActive = remember(theme) { androidx.compose.runtime.mutableIntStateOf(0) }
+    val touchEnabled = ambientEnabled && !lowEndPerformance
+    LaunchedEffect(touchEnabled, touchActive.intValue, lifecycleOwner) {
+        if (!touchEnabled || touchActive.intValue == 0) return@LaunchedEffect
+        var origin = 0L
+        while (true) {
+            var anyAlive = false
+            withFrameNanos { fn ->
+                if (origin == 0L) origin = fn
+                val now = ((fn - origin) / 1_000_000_000.0).toFloat()
+                touchClock.floatValue = now
+                for (i in 0 until 6) {
+                    if (now - burstBirth[i] < 0.55f) anyAlive = true
+                }
+            }
+            if (!anyAlive) {
+                touchActive.intValue = 0
+                break
+            }
+        }
+    }
 
     // Layer 1: static cached theme architecture (texture, dot grid, corners, branch, garland wire, vinyl grooves).
     Box(
         modifier = modifier
             .fillMaxSize()
+            .then(
+                if (touchEnabled) {
+                    Modifier.pointerInput(theme) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                val down = event.changes.firstOrNull { it.pressed && !it.previousPressed }
+                                if (down != null) {
+                                    val idx = burstCursor[0] % 6
+                                    burstCursor[0] = (idx + 1) % 6
+                                    burstX[idx] = down.position.x
+                                    burstY[idx] = down.position.y
+                                    burstBirth[idx] = touchClock.floatValue
+                                    if (touchActive.intValue == 0) {
+                                        touchClock.floatValue = 0f
+                                        burstBirth[idx] = 0f
+                                        touchActive.intValue = 1
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else Modifier
+            )
             .graphicsLayer()
             .drawWithCache {
                 val topBrush = buildTopWashBrush(theme, spec, size.height)
@@ -246,12 +299,16 @@ fun AppDecorationOverlay(
                         }
 
                         AppDecorationTheme.REZERO_SPIRIT -> {
+                            frostPath?.let {
+                                drawPath(it, color = Color(0xFFC4B5FD).copy(alpha = 0.34f), style = Stroke(width = 1.3.dp.toPx(), cap = StrokeCap.Round))
+                            }
                             if (ambientEnabled) {
                                 drawRect(
-                                    color = Color(0xFFBBD7FF).copy(alpha = 0.35f),
+                                    color = Color(0xFFBBD7FF).copy(alpha = 0.38f),
                                     topLeft = Offset.Zero,
                                     size = Size(size.width, 2.dp.toPx()),
                                 )
+                                drawThemeSideRails(size, Color(0xFFC4B5FD), Color(0xFFE0E7FF))
                             }
                         }
 
@@ -259,19 +316,23 @@ fun AppDecorationOverlay(
                             if (ambientEnabled) {
                                 // Dual ice-blue (Rem) & sakura-rose (Ram) maid-ribbon hairline at top edge.
                                 val halfW = size.width * 0.5f
-                                drawRect(Color(0xFF38BDF8).copy(alpha = 0.72f), Offset.Zero, Size(halfW, 2.6.dp.toPx()))
-                                drawRect(Color(0xFFF472B6).copy(alpha = 0.72f), Offset(halfW, 0f), Size(halfW, 2.6.dp.toPx()))
+                                drawRect(Color(0xFF38BDF8).copy(alpha = 0.78f), Offset.Zero, Size(halfW, 2.8.dp.toPx()))
+                                drawRect(Color(0xFFF472B6).copy(alpha = 0.78f), Offset(halfW, 0f), Size(halfW, 2.8.dp.toPx()))
                                 // Subtle scalloped ribbon dots underneath.
                                 val step = 18.dp.toPx()
                                 val cols = (size.width / step).toInt() + 1
                                 for (c in 0 until cols) {
                                     val x = c * step + step * 0.5f
                                     drawCircle(
-                                        color = if (x < halfW) Color(0xFFBAE6FD).copy(alpha = 0.38f) else Color(0xFFFBCFE8).copy(alpha = 0.38f),
+                                        color = if (x < halfW) Color(0xFFBAE6FD).copy(alpha = 0.42f) else Color(0xFFFBCFE8).copy(alpha = 0.42f),
                                         radius = 1.6.dp.toPx(),
-                                        center = Offset(x, 6.dp.toPx()),
+                                        center = Offset(x, 6.5.dp.toPx()),
                                     )
                                 }
+                                // Twin maid hairclip bow stickers at top corners.
+                                drawHairclipBowSticker(Offset(18.dp.toPx(), 18.dp.toPx()), Color(0xFF38BDF8), tiltDeg = -18f)
+                                drawHairclipBowSticker(Offset(size.width - 18.dp.toPx(), 18.dp.toPx()), Color(0xFFF472B6), tiltDeg = 18f)
+                                drawThemeSideRails(size, Color(0xFF38BDF8), Color(0xFFF472B6))
                             }
                         }
 
@@ -280,9 +341,11 @@ fun AppDecorationOverlay(
                                 drawRect(
                                     brush = Brush.horizontalGradient(listOf(Color(0xFF38BDF8), Color(0xFFA78BFA), Color(0xFF38BDF8))),
                                     topLeft = Offset.Zero,
-                                    size = Size(size.width, 1.8.dp.toPx()),
-                                    alpha = 0.70f,
+                                    size = Size(size.width, 2.dp.toPx()),
+                                    alpha = 0.74f,
                                 )
+                                drawCornerBrackets(size, Color(0xFF38BDF8), Color(0xFFA78BFA))
+                                drawThemeSideRails(size, Color(0xFF38BDF8), Color(0xFFA78BFA))
                             }
                         }
 
@@ -291,18 +354,30 @@ fun AppDecorationOverlay(
                                 drawRect(
                                     brush = Brush.horizontalGradient(listOf(Color(0xFF67E8F9), Color(0xFFC084FC), Color(0xFFFB7185))),
                                     topLeft = Offset.Zero,
-                                    size = Size(size.width, 2.dp.toPx()),
-                                    alpha = 0.72f,
+                                    size = Size(size.width, 2.2.dp.toPx()),
+                                    alpha = 0.74f,
                                 )
+                                // Top-right twilight comet emblem sticker.
+                                val cx = size.width - 26.dp.toPx()
+                                val cy = 22.dp.toPx()
+                                drawLine(Color(0xFF67E8F9).copy(alpha = 0.75f), Offset(cx - 22.dp.toPx(), cy - 7.dp.toPx()), Offset(cx, cy), 1.8.dp.toPx(), StrokeCap.Round)
+                                drawLine(Color(0xFFFB7185).copy(alpha = 0.65f), Offset(cx - 18.dp.toPx(), cy - 2.dp.toPx()), Offset(cx, cy), 1.3.dp.toPx(), StrokeCap.Round)
+                                drawCircle(Color.White.copy(alpha = 0.90f), 2.8.dp.toPx(), Offset(cx, cy))
+                                drawThemeSideRails(size, Color(0xFF67E8F9), Color(0xFFFB7185))
                             }
                         }
 
                         AppDecorationTheme.WINTER_CAROL -> {
                             frostPath?.let {
-                                drawPath(it, color = spec.particlePrimary.copy(alpha = 0.30f), style = Stroke(width = 1.3.dp.toPx(), cap = StrokeCap.Round))
+                                drawPath(it, color = spec.particlePrimary.copy(alpha = 0.34f), style = Stroke(width = 1.3.dp.toPx(), cap = StrokeCap.Round))
                             }
                             garlandPath?.let {
-                                drawPath(it, color = Color(0xFFCBD5E1).copy(alpha = 0.60f), style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round))
+                                drawPath(it, color = Color(0xFFCBD5E1).copy(alpha = 0.65f), style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round))
+                            }
+                            if (ambientEnabled) {
+                                drawOrnamentBaubleSticker(Offset(18.dp.toPx(), 24.dp.toPx()), Color(0xFF7DD3FC), Color(0xFFFDE68A))
+                                drawOrnamentBaubleSticker(Offset(size.width - 18.dp.toPx(), 24.dp.toPx()), Color(0xFFFDE68A), Color(0xFF7DD3FC))
+                                drawThemeSideRails(size, Color(0xFF7DD3FC), Color(0xFFFDE68A))
                             }
                         }
 
@@ -310,22 +385,28 @@ fun AppDecorationOverlay(
                             grainBrush?.let { drawRect(brush = it, alpha = 0.06f) }
                             if (ambientEnabled) {
                                 // Subtle ruled ledger margin + crimson top ink hairline.
-                                drawRect(Color(0xFFDC2626).copy(alpha = 0.72f), Offset.Zero, Size(size.width, 2.dp.toPx()))
+                                drawRect(Color(0xFFDC2626).copy(alpha = 0.78f), Offset.Zero, Size(size.width, 2.2.dp.toPx()))
                                 val ruleX = 16.dp.toPx()
                                 drawLine(
-                                    color = Color(0xFFDC2626).copy(alpha = 0.22f),
+                                    color = Color(0xFFDC2626).copy(alpha = 0.24f),
                                     start = Offset(ruleX, 0f),
                                     end = Offset(ruleX, size.height),
                                     strokeWidth = 1.dp.toPx(),
                                 )
+                                // Minimalist crimson shinigami apple sticker at top-right.
+                                drawShinigamiAppleSticker(Offset(size.width - 22.dp.toPx(), 22.dp.toPx()))
+                                drawThemeSideRails(size, Color(0xFFDC2626), Color(0xFFA8A29E))
                             }
                         }
 
                         AppDecorationTheme.ATTACK_ON_TITAN -> {
                             if (ambientEnabled) {
                                 // Olive Survey Corps banner trim & brass edge stripe.
-                                drawRect(Color(0xFF3F6212).copy(alpha = 0.72f), Offset.Zero, Size(size.width, 3.dp.toPx()))
-                                drawRect(Color(0xFFD97706).copy(alpha = 0.65f), Offset(0f, 3.dp.toPx()), Size(size.width, 1.2.dp.toPx()))
+                                drawRect(Color(0xFF3F6212).copy(alpha = 0.78f), Offset.Zero, Size(size.width, 3.dp.toPx()))
+                                drawRect(Color(0xFFD97706).copy(alpha = 0.70f), Offset(0f, 3.dp.toPx()), Size(size.width, 1.3.dp.toPx()))
+                                drawCornerBrackets(size, Color(0xFFD97706), Color(0xFF86EFAC))
+                                drawWingsCrestSticker(Offset(size.width * 0.5f, 18.dp.toPx()))
+                                drawThemeSideRails(size, Color(0xFF86EFAC), Color(0xFFD97706))
                             }
                         }
 
@@ -520,6 +601,39 @@ fun AppDecorationOverlay(
                         }
                     },
             )
+        }
+        // Layer 3: zero-allocation non-blocking touch burst ripple overlay (only active for 550ms after a tap).
+        if (touchEnabled && touchActive.intValue != 0) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val now = touchClock.floatValue
+                val d = density
+                val p1 = spec.particlePrimary.takeIf { it != Color.Transparent } ?: spec.accentColor
+                val p2 = spec.particleSecondary.takeIf { it != Color.Transparent } ?: spec.accentColor
+                for (i in 0 until 6) {
+                    val age = now - burstBirth[i]
+                    if (age in 0f..0.52f) {
+                        val p = age / 0.52f
+                        val alpha = (1f - p) * 0.78f
+                        val cx = burstX[i]
+                        val cy = burstY[i]
+                        val r = (8f + p * 34f) * d
+                        drawCircle(p1, r, Offset(cx, cy), alpha = alpha * 0.65f, style = Stroke(1.8f * d))
+                        if (theme == AppDecorationTheme.REM_RAM || theme == AppDecorationTheme.INFINITE_VOID || theme == AppDecorationTheme.COMET_TWILIGHT || theme == AppDecorationTheme.SLAYER_BLADE || theme == AppDecorationTheme.ATTACK_ON_TITAN) {
+                            drawCircle(p2, r * 0.68f, Offset(cx, cy), alpha = alpha * 0.75f, style = Stroke(1.3f * d))
+                        }
+                        if (theme == AppDecorationTheme.CHRISTMAS || theme == AppDecorationTheme.WINTER_CAROL || theme == AppDecorationTheme.COLD_WINTER) {
+                            drawSnowflakeStar(Offset(cx, cy), r * 0.58f, p1.copy(alpha = alpha))
+                        } else {
+                            for (k in 0 until 4) {
+                                val ang = (k * 90f + p * 75f) * (PI.toFloat() / 180f)
+                                val sx = cx + cos(ang) * r * 0.92f
+                                val sy = cy + sin(ang) * r * 0.92f
+                                drawCircle(if (k % 2 == 0) p1 else p2, (2.6f * (1f - p * 0.5f)) * d, Offset(sx, sy), alpha = alpha)
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -1308,7 +1422,7 @@ fun themedTransportDiscModifier(
         else -> listOf(spec.accentColor, spec.particleSecondary.takeIf { it != Color.Transparent } ?: spec.accentColor)
     }
     return base.drawBehind {
-        val r = size.minDimension * (if (isMainPlay) 0.46f else 0.44f)
+        val r = size.minDimension * (if (isMainPlay) 0.49f else 0.47f)
         val c = Offset(size.width * 0.5f, size.height * 0.5f)
         val brush = Brush.linearGradient(ringColors, start = Offset(0f, 0f), end = Offset(size.width, size.height))
         if (spec.usesPaperSurface) {
@@ -1319,14 +1433,14 @@ fun themedTransportDiscModifier(
                 brush = brush,
                 radius = r,
                 center = c,
-                alpha = if (isMainPlay) 0.22f else 0.12f,
+                alpha = if (isMainPlay) 0.14f else 0.08f,
             )
             drawCircle(
                 brush = brush,
                 radius = r,
                 center = c,
-                style = Stroke(width = if (isMainPlay) 2.2.dp.toPx() else 1.4.dp.toPx()),
-                alpha = if (isMainPlay) 0.92f else 0.58f,
+                style = Stroke(width = if (isMainPlay) 1.7.dp.toPx() else 1.2.dp.toPx()),
+                alpha = if (isMainPlay) 0.85f else 0.52f,
             )
         }
     }
@@ -1474,4 +1588,60 @@ private fun DrawScope.drawAttackOnTitanScene(t: Float, flareGreen: Color, brass:
     val pulse = 0.85f + 0.15f * sin(t * 1.1f)
     drawCircle(brass, 36f * d * pulse, c, alpha = 0.14f, style = Stroke(1.3f * d))
     drawCircle(flareGreen, 24f * d, c, alpha = 0.10f, style = Stroke(1.0f * d))
+}
+
+private fun DrawScope.drawThemeSideRails(size: Size, leftColor: Color, rightColor: Color) {
+    val d = density
+    val lx = 7f * d
+    val rx = size.width - 7f * d
+    val topY = 26f * d
+    val botY = size.height * 0.42f
+    drawLine(leftColor.copy(alpha = 0.24f), Offset(lx, topY), Offset(lx, botY), strokeWidth = 1.1f * d, cap = StrokeCap.Round)
+    drawLine(rightColor.copy(alpha = 0.24f), Offset(rx, topY), Offset(rx, botY), strokeWidth = 1.1f * d, cap = StrokeCap.Round)
+    drawCircle(leftColor.copy(alpha = 0.65f), 2.5f * d, Offset(lx, botY))
+    drawCircle(rightColor.copy(alpha = 0.65f), 2.5f * d, Offset(rx, botY))
+}
+
+private fun DrawScope.drawCornerBrackets(size: Size, c1: Color, c2: Color) {
+    val d = density
+    val len = 18f * d
+    val pad = 10f * d
+    val sw = 1.6f * d
+    // Top-left
+    drawLine(c1.copy(alpha = 0.65f), Offset(pad, pad), Offset(pad + len, pad), sw, StrokeCap.Round)
+    drawLine(c1.copy(alpha = 0.65f), Offset(pad, pad), Offset(pad, pad + len), sw, StrokeCap.Round)
+    // Top-right
+    drawLine(c2.copy(alpha = 0.65f), Offset(size.width - pad, pad), Offset(size.width - pad - len, pad), sw, StrokeCap.Round)
+    drawLine(c2.copy(alpha = 0.65f), Offset(size.width - pad, pad), Offset(size.width - pad, pad + len), sw, StrokeCap.Round)
+}
+
+private fun DrawScope.drawHairclipBowSticker(center: Offset, color: Color, tiltDeg: Float) {
+    val d = density
+    rotate(tiltDeg, pivot = center) {
+        drawOval(color.copy(alpha = 0.72f), Offset(center.x - 10f * d, center.y - 4.5f * d), Size(9f * d, 9f * d))
+        drawOval(color.copy(alpha = 0.72f), Offset(center.x + 1f * d, center.y - 4.5f * d), Size(9f * d, 9f * d))
+        drawCircle(Color.White.copy(alpha = 0.90f), 2.4f * d, center)
+    }
+}
+
+private fun DrawScope.drawShinigamiAppleSticker(center: Offset) {
+    val d = density
+    drawCircle(Color(0xFFDC2626).copy(alpha = 0.80f), 7f * d, center)
+    drawCircle(Color(0xFFFCA5A5).copy(alpha = 0.55f), 2f * d, Offset(center.x - 2.3f * d, center.y - 2.2f * d))
+    drawLine(Color(0xFF78350F).copy(alpha = 0.85f), Offset(center.x, center.y - 6.5f * d), Offset(center.x + 1.5f * d, center.y - 10f * d), 1.4f * d, StrokeCap.Round)
+}
+
+private fun DrawScope.drawWingsCrestSticker(center: Offset) {
+    val d = density
+    drawLine(Color(0xFFF8FAFC).copy(alpha = 0.65f), Offset(center.x, center.y + 5f * d), Offset(center.x - 12f * d, center.y - 4f * d), 2f * d, StrokeCap.Round)
+    drawLine(Color(0xFF38BDF8).copy(alpha = 0.65f), Offset(center.x, center.y + 5f * d), Offset(center.x + 12f * d, center.y - 4f * d), 2f * d, StrokeCap.Round)
+    drawCircle(Color(0xFFD97706).copy(alpha = 0.80f), 2.4f * d, Offset(center.x, center.y + 5f * d))
+}
+
+private fun DrawScope.drawOrnamentBaubleSticker(center: Offset, body: Color, cap: Color) {
+    val d = density
+    drawLine(cap.copy(alpha = 0.70f), Offset(center.x, 0f), Offset(center.x, center.y - 6f * d), 1.1f * d)
+    drawCircle(body.copy(alpha = 0.78f), 6.5f * d, center)
+    drawCircle(Color.White.copy(alpha = 0.55f), 2f * d, Offset(center.x - 2f * d, center.y - 2f * d))
+    drawRect(cap.copy(alpha = 0.90f), Offset(center.x - 2.5f * d, center.y - 8f * d), Size(5f * d, 3f * d))
 }

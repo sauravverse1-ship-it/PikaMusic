@@ -518,22 +518,10 @@ fun ThemedSeekBarCanvas(
                 )
             }
         }
-        if (decorSpec != null && headX - left > 1f) {
-            // Subtle themed dual-color sheen rail so every theme tints its seekbar immediately.
-            drawLine(
-                brush = Brush.horizontalGradient(listOf(themeActive, themeSecondary), startX = left, endX = headX),
-                start = Offset(left, midY),
-                end = Offset(headX, midY),
-                strokeWidth = 2.6.dp.toPx(),
-                cap = StrokeCap.Round,
-                alpha = 0.65f,
-            )
-        }
-
         when (style) {
             SliderStyle.REZERO_CLOCK -> {
-                val silver = lerpColor(activeColor, Color(0xFFBBD7FF), 0.55f)
-                val violet = Color(0xFFB388FF)
+                val silver = if (decorSpec != null) lerpColor(themeActive, themeSecondary, 0.5f) else lerpColor(activeColor, Color(0xFFBBD7FF), 0.55f)
+                val violet = if (decorSpec != null) themeActive else Color(0xFFB388FF)
                 // Clockwork tick rail
                 drawLine(inactiveColor, Offset(left, midY), Offset(right, midY), 2.dp.toPx(), StrokeCap.Round)
                 val ticks = 12

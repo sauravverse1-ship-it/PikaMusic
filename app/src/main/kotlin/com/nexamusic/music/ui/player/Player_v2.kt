@@ -1183,7 +1183,9 @@ private fun PlayerV2Content(
                                                 videoFrame = { heroVideoFrame.intValue }) else Modifier)
                                             .clickable(
                                                 enabled = !isPreviewOnly,
-                                                onClick = { isCanvasFullscreen = true },
+                                                interactionSource = remember { MutableInteractionSource() },
+                                                indication = null,
+                                                onClick = { isCanvasFullscreen = !isCanvasFullscreen },
                                             )
                                     ) {
                                         ThumbnailImage(
@@ -1210,7 +1212,11 @@ private fun PlayerV2Content(
                                 // Keep leftover pane height above the title to prevent overlap with the timeline.
                                 Spacer(modifier = Modifier.weight(1f))
 
-                                if (!isWidePlayerLayout) Row(
+                                if (!isWidePlayerLayout) AnimatedVisibility(
+                                    visible = !isCanvasFullscreen,
+                                    enter = fadeIn(ControlsShowSpec()) + slideInVertically(ControlsShowSpec()) { it / 2 },
+                                    exit = fadeOut(ControlsHideSpec()) + slideOutVertically(ControlsHideSpec()) { it / 2 },
+                                ) { Row(
                                     modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp)
                                         .padding(top = if (isHeroLook) 8.dp else 0.dp, bottom = 16.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -1223,6 +1229,7 @@ private fun PlayerV2Content(
                                         Modifier.sharedBounds(rememberSharedContentState(key = "actionButtons"), animatedVisibilityScope = this@AnimatedContent, boundsTransform = { _, _ -> Motion.artwork() }),
                                     )
                                     }
+                                }
                                 }
                             // The z >= 0 sticker band renders from Player.kt's overlayContent
                             // slot instead, a sibling of both player skins -- see that call
@@ -1558,6 +1565,13 @@ private fun PlayerV2Content(
             }
             },
             controls = {
+            val slideControlsOut = isCanvasFullscreen && !wideLyrics
+            AnimatedVisibility(
+                visible = !slideControlsOut,
+                enter = fadeIn(ControlsShowSpec()) + slideInVertically(ControlsShowSpec()) { it / 2 },
+                exit = fadeOut(ControlsHideSpec()) + slideOutVertically(ControlsHideSpec()) { it / 2 },
+            ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
             if (videoActive || isWidePlayerLayout) {
                 AnimatedVisibility(
                     visible = !wideLyrics || controlsShown,
@@ -1849,7 +1863,7 @@ private fun PlayerV2Content(
                 (31.dp - WindowInsets.navigationBars.getBottom(this).toDp()).coerceAtLeast(4.dp)
             }
             AnimatedVisibility(
-                visible = controlsShown,
+                visible = controlsShown && !isCanvasFullscreen,
                 enter = fadeIn(animationSpec = ControlsShowSpec()) +
                         slideInVertically(animationSpec = ControlsShowSpec()) { it / 2 } +
                         androidx.compose.animation.expandVertically(animationSpec = ControlsShowSpec()),
@@ -1965,84 +1979,13 @@ private fun PlayerV2Content(
                 }
                 }
             }
+            }
+            }
             },
         )
 
         if (showAudioDeviceBottomSheet) {
             AudioDeviceMenu(onDismiss = { showAudioDeviceBottomSheet = false })
-        }
-
-        AnimatedVisibility(
-            visible = isCanvasFullscreen && !isPreviewOnly,
-            enter = fadeIn(tween(260)) + androidx.compose.animation.scaleIn(
-                initialScale = 0.92f,
-                animationSpec = spring(dampingRatio = 0.85f, stiffness = 320f),
-            ),
-            exit = fadeOut(tween(200)) + androidx.compose.animation.scaleOut(
-                targetScale = 0.94f,
-                animationSpec = tween(200),
-            ),
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = { isCanvasFullscreen = false },
-                    ),
-            ) {
-                ThumbnailImage(
-                    artworkUri = artworkMetadata?.thumbnailUrl?.resize(1200, 1200),
-                    cropArtwork = true,
-                    contentKey = artworkMetadata?.id,
-                    bitmapStore = paneArtworkStore,
-                    modifier = Modifier.fillMaxSize(),
-                )
-                CanvasVideoSurface(
-                    controller = canvasVideo,
-                    modifier = Modifier.fillMaxSize(),
-                )
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(Color.Transparent, Color.Black.copy(alpha = 0.65f)),
-                            )
-                        )
-                        .navigationBarsPadding()
-                        .padding(horizontal = 24.dp, vertical = 22.dp),
-                ) {
-                    Column {
-                        Text(
-                            text = mediaMetadata?.title.orEmpty(),
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            style = AppTheme.typography.titleLarge,
-                            maxLines = 1,
-                        )
-                        val artistLine = mediaMetadata?.artists?.joinToString(", ") { it.name }.orEmpty()
-                        if (artistLine.isNotBlank()) {
-                            Text(
-                                text = artistLine,
-                                color = Color.White.copy(alpha = 0.78f),
-                                style = AppTheme.typography.bodyMedium,
-                                maxLines = 1,
-                            )
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = "Tap anywhere to close",
-                            color = Color.White.copy(alpha = 0.52f),
-                            style = AppTheme.typography.labelSmall,
-                        )
-                    }
-                }
-            }
         }
         }
     }
