@@ -1706,9 +1706,10 @@ private fun PlayerV2Content(
                     ) {
                         val overrideControls = com.nexamusic.music.ui.theme.LocalThemeOverrideControls.current
                         val activeDecorSpec = if (overrideControls) com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current else null
-                        val prevTint = activeDecorSpec?.let { com.nexamusic.music.ui.theme.themedTransportTint(it, slot = 0, fallback = adaptivePrimary) } ?: adaptivePrimary
-                        val playTint = activeDecorSpec?.let { com.nexamusic.music.ui.theme.themedTransportTint(it, slot = 1, fallback = adaptivePrimary) } ?: adaptivePrimary
-                        val nextTint = activeDecorSpec?.let { com.nexamusic.music.ui.theme.themedTransportTint(it, slot = 2, fallback = adaptivePrimary) } ?: adaptivePrimary
+                        // Blend theme tint with the playing album's extracted color so controls reflect the artwork.
+                        val prevTint = activeDecorSpec?.let { androidx.compose.ui.graphics.lerp(com.nexamusic.music.ui.theme.themedTransportTint(it, slot = 0, fallback = adaptivePrimary), adaptivePrimary, 0.45f) } ?: adaptivePrimary
+                        val playTint = activeDecorSpec?.let { androidx.compose.ui.graphics.lerp(com.nexamusic.music.ui.theme.themedTransportTint(it, slot = 1, fallback = adaptivePrimary), adaptivePrimary, 0.35f) } ?: adaptivePrimary
+                        val nextTint = activeDecorSpec?.let { androidx.compose.ui.graphics.lerp(com.nexamusic.music.ui.theme.themedTransportTint(it, slot = 2, fallback = adaptivePrimary), adaptivePrimary, 0.45f) } ?: adaptivePrimary
                         val previousInteraction = remember { MutableInteractionSource() }
                         IconButton(
                             onClick = { if (!isListenTogetherGuest && canSkipPrevious) playerConnection.requestSkip(forward = false) },
@@ -1806,6 +1807,8 @@ private fun PlayerV2Content(
                         }
                     }
 
+                    // Dynamically collapse volume bar space when hidden in Settings so no dead gap remains.
+                    if (!hideVolumeBar) {
                     Spacer(modifier = Modifier.height(23.dp)) // Leave room for the volume control's touch target.
 
                     // Fade the volume slider behind menus without removing its layout space.
@@ -1821,9 +1824,6 @@ private fun PlayerV2Content(
                             .fillMaxWidth()
                             .align(Alignment.CenterHorizontally)
                             .graphicsLayer { alpha = volumeAlpha }
-                            // Keep the row's layout space when hidden so DIY stickers do not jump.
-                            .alpha(if (hideVolumeBar) 0f else 1f)
-                            .then(if (hideVolumeBar) Modifier.clearAndSetSemantics {} else Modifier)
                             .flamingoChrome(additiveChrome, bleed = 8.dp)
                             .graphicsLayer { if (additiveChrome) alpha = AdditiveChromeContentAlpha },
                         verticalAlignment = Alignment.CenterVertically
@@ -1875,6 +1875,7 @@ private fun PlayerV2Content(
                             level = shownVolume,
                             tint = adaptivePrimary,
                         )
+                    }
                     }
                     }
                 }

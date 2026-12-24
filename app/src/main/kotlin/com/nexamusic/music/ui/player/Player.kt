@@ -2948,9 +2948,10 @@ fun BottomSheetPlayer(
                         ) {
                             val overrideControlsClassic = com.nexamusic.music.ui.theme.LocalThemeOverrideControls.current
                             val classicDecorSpec = if (overrideControlsClassic) com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current else null
-                            val prevGlyphTint = classicDecorSpec?.let { com.nexamusic.music.ui.theme.themedTransportTint(it, slot = 0, fallback = TextBackgroundColor) } ?: TextBackgroundColor
-                            val playGlyphTint = classicDecorSpec?.let { com.nexamusic.music.ui.theme.themedTransportTint(it, slot = 1, fallback = TextBackgroundColor) } ?: TextBackgroundColor
-                            val nextGlyphTint = classicDecorSpec?.let { com.nexamusic.music.ui.theme.themedTransportTint(it, slot = 2, fallback = TextBackgroundColor) } ?: TextBackgroundColor
+                            // Blend theme tint with the playing album's colour so controls reflect the artwork.
+                            val prevGlyphTint = classicDecorSpec?.let { androidx.compose.ui.graphics.lerp(com.nexamusic.music.ui.theme.themedTransportTint(it, slot = 0, fallback = TextBackgroundColor), TextBackgroundColor, 0.45f) } ?: TextBackgroundColor
+                            val playGlyphTint = classicDecorSpec?.let { androidx.compose.ui.graphics.lerp(com.nexamusic.music.ui.theme.themedTransportTint(it, slot = 1, fallback = TextBackgroundColor), TextBackgroundColor, 0.35f) } ?: TextBackgroundColor
+                            val nextGlyphTint = classicDecorSpec?.let { androidx.compose.ui.graphics.lerp(com.nexamusic.music.ui.theme.themedTransportTint(it, slot = 2, fallback = TextBackgroundColor), TextBackgroundColor, 0.45f) } ?: TextBackgroundColor
                             Box(modifier = Modifier.weight(1f)) {
                                 ResizableIconButton(
                                     slot = PlayerIconSlot.PREVIOUS,
@@ -3060,17 +3061,15 @@ fun BottomSheetPlayer(
 
                         }
 
+                        // Dynamically collapse volume bar space when hidden in Settings so no dead gap remains.
+                        if (!hideVolumeBar) {
                         Spacer(modifier = Modifier.height(23.dp)) // Match V2's transport-to-volume spacing.
 
-                        // Hidden means invisible + non-interactive, not removed — the row still
-                        // reserves its layout space so a DIY sticker can be placed over it.
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = PlayerHorizontalPadding)
-                                .alpha(if (hideVolumeBar) 0f else 1f)
-                                .then(if (hideVolumeBar) Modifier.clearAndSetSemantics {} else Modifier)
                                 .flamingoChrome(additiveChrome, bleed = 8.dp)
                                 .graphicsLayer { if (additiveChrome) alpha = AdditiveChromeContentAlpha }
                         ) {
@@ -3154,6 +3153,7 @@ fun BottomSheetPlayer(
                                 level = volume,
                                 tint = textButtonColor,
                             )
+                        }
                         }
 
                         val bottomBarPad = if (isLandscapeLayout) 0.dp else with(LocalDensity.current) {
