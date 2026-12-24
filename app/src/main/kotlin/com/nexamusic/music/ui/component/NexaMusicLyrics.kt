@@ -183,7 +183,7 @@ fun NexaMusicLyricsLine(
             else Color.Transparent
         )
         .padding(horizontal = 24.dp, vertical = (8 * lineSpacing).dp)
-        .blur(animatedBlur.dp)
+        .then(if (animatedBlur > 0.25f) Modifier.blur(animatedBlur.dp) else Modifier)
 
     // Multi-singer support: determine alignment based on agent
     val agentAlignment = singerLineAlignment(entry.agent, entry.isBackground, lyricsTextPosition)

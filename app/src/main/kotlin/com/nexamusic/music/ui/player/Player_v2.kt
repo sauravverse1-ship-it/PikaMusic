@@ -1662,6 +1662,11 @@ private fun PlayerV2Content(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        val overrideControls = com.nexamusic.music.ui.theme.LocalThemeOverrideControls.current
+                        val activeDecorSpec = if (overrideControls) com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current else null
+                        val prevTint = activeDecorSpec?.let { com.nexamusic.music.ui.theme.themedTransportTint(it, slot = 0, fallback = adaptivePrimary) } ?: adaptivePrimary
+                        val playTint = activeDecorSpec?.let { com.nexamusic.music.ui.theme.themedTransportTint(it, slot = 1, fallback = adaptivePrimary) } ?: adaptivePrimary
+                        val nextTint = activeDecorSpec?.let { com.nexamusic.music.ui.theme.themedTransportTint(it, slot = 2, fallback = adaptivePrimary) } ?: adaptivePrimary
                         val previousInteraction = remember { MutableInteractionSource() }
                         IconButton(
                             onClick = { if (!isListenTogetherGuest && canSkipPrevious) playerConnection.requestSkip(forward = false) },
@@ -1669,13 +1674,20 @@ private fun PlayerV2Content(
                             interactionSource = previousInteraction,
                             modifier = Modifier
                                 .size(61.dp)
-                                .transportPressDisc(previousInteraction, adaptivePrimary.copy(alpha = 0.16f))
+                                .then(
+                                    if (activeDecorSpec != null) {
+                                        com.nexamusic.music.ui.theme.themedTransportDiscModifier(Modifier, activeDecorSpec, isMainPlay = false)
+                                    } else {
+                                        Modifier
+                                    }
+                                )
+                                .transportPressDisc(previousInteraction, prevTint.copy(alpha = 0.18f))
                                 .alpha(if (isListenTogetherGuest || !canSkipPrevious) 0.4f else 1f)
                         ) {
                             PlayerGlyph(
                                 slot = PlayerIconSlot.V2_PREVIOUS,
                                 fallback = R.drawable.flamingo_rewind,
-                                tint = adaptivePrimary,
+                                tint = prevTint,
                                 modifier = Modifier.size(44.dp).skipGlyphPress(previousInteraction, direction = -1f),
                                 contentDescription = "Previous",
                             )
@@ -1695,10 +1707,17 @@ private fun PlayerV2Content(
                             interactionSource = playInteraction,
                             modifier = Modifier
                                 .size(72.dp)
-                                .transportPressDisc(playInteraction, adaptivePrimary.copy(alpha = 0.16f))
+                                .then(
+                                    if (activeDecorSpec != null) {
+                                        com.nexamusic.music.ui.theme.themedTransportDiscModifier(Modifier, activeDecorSpec, isMainPlay = true)
+                                    } else {
+                                        Modifier
+                                    }
+                                )
+                                .transportPressDisc(playInteraction, playTint.copy(alpha = 0.22f))
                         ) {
                             if (isListenTogetherGuest) {
-                                SymbolIcon(symbol = if (isMuted) sf("speaker.slash.fill") else sf("speaker.wave.3.fill"), contentDescription = if (isMuted) "Unmute" else "Mute", size = 38.5.dp, tint = adaptivePrimary)
+                                SymbolIcon(symbol = if (isMuted) sf("speaker.slash.fill") else sf("speaker.wave.3.fill"), contentDescription = if (isMuted) "Unmute" else "Mute", size = 38.5.dp, tint = playTint)
                             } else {
                                 AnimatedPlayerGlyph(
                                     modifier = Modifier.playGlyphPress(playInteraction),
@@ -1707,7 +1726,7 @@ private fun PlayerV2Content(
                                     pauseSlot = PlayerIconSlot.V2_PAUSE,
                                     playFallback = R.drawable.flamingo_play,
                                     pauseFallback = R.drawable.flamingo_pause,
-                                    tint = adaptivePrimary,
+                                    tint = playTint,
                                     playSize = 44.dp,
                                     pauseSize = 44.dp,
                                     playDescription = "Play",
@@ -1725,13 +1744,20 @@ private fun PlayerV2Content(
                             interactionSource = nextInteraction,
                             modifier = Modifier
                                 .size(61.dp)
-                                .transportPressDisc(nextInteraction, adaptivePrimary.copy(alpha = 0.16f))
+                                .then(
+                                    if (activeDecorSpec != null) {
+                                        com.nexamusic.music.ui.theme.themedTransportDiscModifier(Modifier, activeDecorSpec, isMainPlay = false)
+                                    } else {
+                                        Modifier
+                                    }
+                                )
+                                .transportPressDisc(nextInteraction, nextTint.copy(alpha = 0.18f))
                                 .alpha(if (isListenTogetherGuest || !canSkipNext) 0.4f else 1f)
                         ) {
                             PlayerGlyph(
                                 slot = PlayerIconSlot.V2_NEXT,
                                 fallback = R.drawable.flamingo_fforward,
-                                tint = adaptivePrimary,
+                                tint = nextTint,
                                 modifier = Modifier.size(44.dp).skipGlyphPress(nextInteraction, direction = 1f),
                                 contentDescription = "Next",
                             )

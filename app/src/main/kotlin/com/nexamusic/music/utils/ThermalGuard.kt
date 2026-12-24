@@ -18,6 +18,9 @@ object ThermalGuard {
 
     enum class Level { NORMAL, WARM, HOT }
 
+    private val _enabled = MutableStateFlow(true)
+    val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
+
     private val _level = MutableStateFlow(Level.NORMAL)
     val level: StateFlow<Level> = _level.asStateFlow()
 
@@ -29,7 +32,20 @@ object ThermalGuard {
 
     private var thermalListener: Any? = null
 
+    fun setEnabled(context: Context, enabled: Boolean) {
+        _enabled.value = enabled
+        if (enabled) {
+            attach(context)
+        } else {
+            detach(context)
+            _level.value = Level.NORMAL
+            _throttled.value = false
+            _pauseDecorative.value = false
+        }
+    }
+
     fun attach(context: Context) {
+        if (!_enabled.value) return
         val appContext = context.applicationContext
         refresh(appContext)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && thermalListener == null) {
@@ -54,6 +70,7 @@ object ThermalGuard {
     }
 
     fun refresh(context: Context) {
+        if (!_enabled.value) return
         val pm = context.applicationContext.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
         val powerSave = runCatching { pm.isPowerSaveMode }.getOrDefault(false)
         val status = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -71,6 +88,7 @@ object ThermalGuard {
     }
 
     private fun update(thermalStatus: Int, powerSave: Boolean) {
+        if (!_enabled.value) return
         val next = computeLevel(thermalStatus, powerSave)
         _level.value = next
         _throttled.value = next != Level.NORMAL

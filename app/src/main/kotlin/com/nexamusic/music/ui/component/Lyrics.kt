@@ -820,10 +820,17 @@ fun Lyrics(
         previousLineIndex = currentLineIndex
     }
 
+    val lyricsDecorSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current
+    val lyricsBackdropTint = when {
+        lyricsDecorSpec?.usesPaperSurface == true -> Color.Transparent
+        lyricsDecorSpec != null -> lyricsDecorSpec.background.copy(alpha = 0.28f)
+        else -> Color.Black.copy(alpha = 0.22f)
+    }
     BoxWithConstraints(
         contentAlignment = Alignment.TopCenter,
         modifier = modifier
             .fillMaxSize()
+            .background(lyricsBackdropTint)
             .padding(bottom = 12.dp)
     ) {
         LyricsTranslationStatus(
@@ -1240,7 +1247,7 @@ fun Lyrics(
                                 this.scaleX = scale * bgScale
                                 this.scaleY = scale * bgScale
                             }
-                            .blur(blurRadius.dp),
+                            .then(if (blurRadius > 0.25f) Modifier.blur(blurRadius.dp) else Modifier),
                         horizontalAlignment = agentAlignment
                     ) {
                         // Use the same timestamp for main and background line highlighting.

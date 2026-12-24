@@ -269,6 +269,13 @@ internal fun AppRootContent(
         com.nexamusic.music.constants.LowEndPerformanceModeKey,
         defaultValue = false,
     )
+    val (thermalGuardEnabled) = rememberPreference(
+        com.nexamusic.music.constants.ThermalGuardEnabledKey,
+        defaultValue = true,
+    )
+    LaunchedEffect(thermalGuardEnabled) {
+        com.nexamusic.music.utils.ThermalGuard.setEnabled(activity, thermalGuardEnabled)
+    }
     val paperTextureStyle by rememberEnumPreference(
         com.nexamusic.music.constants.PaperTextureStyleKey,
         defaultValue = com.nexamusic.music.ui.theme.PaperTextureStyle.DOT_GRID,

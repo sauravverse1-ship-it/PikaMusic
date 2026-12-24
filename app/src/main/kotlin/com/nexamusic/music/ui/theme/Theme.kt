@@ -95,6 +95,7 @@ fun NexaMusicTheme(
     val baseColorScheme = remember(iosColors) { iosColorScheme(iosColors) }
 
     val (appTextColorInt) = rememberPreference(AppTextColorKey, defaultValue = 0)
+    val (themeOverrideControls) = rememberPreference(com.nexamusic.music.constants.ThemeOverrideControlsKey, defaultValue = true)
 
     val colorScheme = remember(baseColorScheme, pureBlack, effectiveDark, effectiveAccent, appTextColorInt, decorationSpec) {
         val withDecoration = if (decorationSpec != null) {
@@ -122,6 +123,7 @@ fun NexaMusicTheme(
         LocalAccentColor provides effectiveAccent,
         LocalAppDecorationTheme provides decorationTheme,
         LocalDecorationPaletteSpec provides decorationSpec,
+        LocalThemeOverrideControls provides themeOverrideControls,
         LocalLowEndPerformanceMode provides lowEndPerformance,
         LocalPaperTextureStyle provides paperTextureStyle,
         LocalDecorationIntensity provides decorationIntensity,
