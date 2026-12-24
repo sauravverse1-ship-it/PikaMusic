@@ -302,6 +302,16 @@ private fun PlayerV2Content(
         videoStream = videoStream.takeIf { watchVideo },
         videoStartPositionMs = playerConnection.player.currentPosition,
     )
+    // True ONLY when a real looping Canvas video has rendered frames (never for static album art).
+    val hasActiveCanvas = canvasVideo.surfaceWithFrame != null && !watchVideo
+    LaunchedEffect(hasActiveCanvas) {
+        if (!hasActiveCanvas && isCanvasFullscreen) isCanvasFullscreen = false
+    }
+    val canvasFullscreenFraction by animateFloatAsState(
+        targetValue = if (isCanvasFullscreen && hasActiveCanvas) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.88f, stiffness = 260f),
+        label = "canvasFullscreenFraction",
+    )
     val videoLifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     LaunchedEffect(canvasVideo, watchVideo, videoStream?.videoId, state.isCollapsed, videoLifecycleOwner) {
         if (!watchVideo || videoStream == null || state.isCollapsed) return@LaunchedEffect
@@ -1002,26 +1012,33 @@ private fun PlayerV2Content(
                                                 val overlap = (constraints.maxWidth * 33f / 393f).roundToInt()
                                                 // Reserve exactly the title row (8 + two 22pt lines + 16);
                                                 // larger text grows it with fontScale.
-                                                val artworkHeight = minOf(
+                                                val baseHeight = minOf(
                                                     (constraints.maxWidth * 524f / 393f).roundToInt(),
                                                     (constraints.maxHeight - (24.dp + 44.dp * fontScale).roundToPx() + overlap).coerceAtLeast(1),
                                                 )
+                                                val artworkHeight = (baseHeight + (constraints.maxHeight - baseHeight) * canvasFullscreenFraction).roundToInt()
+                                                val placedOverlap = (overlap * (1f - canvasFullscreenFraction)).roundToInt()
                                                 val cover = measurable.measure(constraints.copy(
                                                     minHeight = artworkHeight,
                                                     maxHeight = artworkHeight,
                                                 ))
-                                                layout(cover.width, (artworkHeight - overlap).coerceAtLeast(0)) {
+                                                layout(cover.width, (artworkHeight - placedOverlap).coerceAtLeast(0)) {
                                                     cover.placeRelative(0, 0)
                                                 }
                                             })
-                                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                                            .drawWithContent {
-                                                drawContent()
-                                                drawRect(
-                                                    brush = heroFadeBrush,
-                                                    blendMode = BlendMode.DstIn
-                                                )
-                                            }
+                                            .then(
+                                                if (canvasFullscreenFraction < 0.08f) {
+                                                    Modifier
+                                                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                                                        .drawWithContent {
+                                                            drawContent()
+                                                            drawRect(
+                                                                brush = heroFadeBrush,
+                                                                blendMode = BlendMode.DstIn,
+                                                            )
+                                                        }
+                                                } else Modifier
+                                            )
                                     } else if (isWidePlayerLayout) {
                                         // In side-by-side layouts, size the artwork from height to keep it square.
                                         Modifier
@@ -1178,11 +1195,17 @@ private fun PlayerV2Content(
                                             // art AND the canvas video (one blur of the real pixels), then
                                             // the frame's outer fade hands it to the gradient, which starts
                                             // from this art's own bottom-edge colour.
-                                            .then(if (isHeroLook && isWidePlayerLayout) Modifier.heroSideLiveBlur()
-                                                else if (isHeroLook) Modifier.heroFootLiveBlur(boxExtent = 1f,
-                                                videoFrame = { heroVideoFrame.intValue }) else Modifier)
+                                            .then(
+                                                if (isHeroLook && isWidePlayerLayout && canvasFullscreenFraction < 0.05f) Modifier.heroSideLiveBlur()
+                                                else if (isHeroLook && canvasFullscreenFraction < 0.05f) Modifier.heroFootLiveBlur(
+                                                    boxExtent = 1f,
+                                                    videoFrame = { heroVideoFrame.intValue },
+                                                )
+                                                else Modifier
+                                            )
                                             .clickable(
-                                                enabled = !isPreviewOnly,
+                                                // Only interactive when a real Canvas video is playing — never on static album art.
+                                                enabled = hasActiveCanvas && !isPreviewOnly,
                                                 interactionSource = remember { MutableInteractionSource() },
                                                 indication = null,
                                                 onClick = { isCanvasFullscreen = !isCanvasFullscreen },
@@ -1213,7 +1236,7 @@ private fun PlayerV2Content(
                                 Spacer(modifier = Modifier.weight(1f))
 
                                 if (!isWidePlayerLayout) AnimatedVisibility(
-                                    visible = !isCanvasFullscreen,
+                                    visible = !(isCanvasFullscreen && hasActiveCanvas),
                                     enter = fadeIn(ControlsShowSpec()) + slideInVertically(ControlsShowSpec()) { it / 2 },
                                     exit = fadeOut(ControlsHideSpec()) + slideOutVertically(ControlsHideSpec()) { it / 2 },
                                 ) { Row(
@@ -1565,7 +1588,7 @@ private fun PlayerV2Content(
             }
             },
             controls = {
-            val slideControlsOut = isCanvasFullscreen && !wideLyrics
+            val slideControlsOut = isCanvasFullscreen && hasActiveCanvas && !wideLyrics
             AnimatedVisibility(
                 visible = !slideControlsOut,
                 enter = fadeIn(ControlsShowSpec()) + slideInVertically(ControlsShowSpec()) { it / 2 },
@@ -1863,7 +1886,7 @@ private fun PlayerV2Content(
                 (31.dp - WindowInsets.navigationBars.getBottom(this).toDp()).coerceAtLeast(4.dp)
             }
             AnimatedVisibility(
-                visible = controlsShown && !isCanvasFullscreen,
+                visible = controlsShown && !(isCanvasFullscreen && hasActiveCanvas),
                 enter = fadeIn(animationSpec = ControlsShowSpec()) +
                         slideInVertically(animationSpec = ControlsShowSpec()) { it / 2 } +
                         androidx.compose.animation.expandVertically(animationSpec = ControlsShowSpec()),
