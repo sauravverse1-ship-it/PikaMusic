@@ -39,6 +39,13 @@ color/shadow inspiration are adapted from Music Paglu
 licensed under GPL-3.0. See LICENSE.
 
 
+## Fullscreen Canvas, live blur & lyrics backdrop
+
+Fullscreen Canvas presentation, live Haze bottom glass blur (`48.dp`, `0.18f` scale, `0.28f` feather mask),
+`SlidingPlayerDeck`, `toggleSpotifyCanvasControlsOnTap`, and `FullArtworkBlurBackdrop` (`128px` 3-pass box
+blur + `FullArtworkScrim`) in `app/.../ui/player/BitChordCanvasChrome.kt` are adapted from TeamBitChord/BitChord
+(https://github.com/TeamBitChord/BitChord), Copyright its contributors, licensed under GPL-3.0. See LICENSE.
+
 ## Base project
 
 Pika Music is independently developed by Saurav Verse and evolved from NexaMusic / Convx, an Android
