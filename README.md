@@ -155,10 +155,14 @@ Powered by a custom, zero-allocation PCM16 audio processor (**`AudioEffectStyleP
 ## 📱 Screenshots
 
 <div align="center">
-  <img src="screenshots/HomeUI.png" width="30%" alt="Pika Music Home screen">
-  <img src="screenshots/AlbumUI.png" width="30%" alt="Pika Music Album screen">
-  <img src="screenshots/PlayingUI.png" width="30%" alt="Pika Music Now Playing screen">
+  <img src="screenshots/banner.jpg" width="100%" alt="Pika Music — Your player. Your DJ studio.">
 </div>
+
+<table>
+  <tr><td align="center"><img src="screenshots/01-home.jpg" width="100%" alt="Pika Music Home"><br><b>Home</b></td><td align="center"><img src="screenshots/02-player-lyrics.jpg" width="100%" alt="Pika Music Player & Lyrics"><br><b>Player & Lyrics</b></td><td align="center"><img src="screenshots/03-library.jpg" width="100%" alt="Pika Music Library"><br><b>Library</b></td></tr>
+  <tr><td align="center"><img src="screenshots/04-settings.jpg" width="100%" alt="Pika Music Settings"><br><b>Settings</b></td><td align="center"><img src="screenshots/05-themes.jpg" width="100%" alt="Pika Music Themes"><br><b>Themes</b></td><td align="center"><img src="screenshots/06-dj.jpg" width="100%" alt="Pika Music DJ Console"><br><b>DJ Console</b></td></tr>
+  <tr><td align="center"><img src="screenshots/07-effects.jpg" width="100%" alt="Pika Music Sound Effects"><br><b>Sound Effects</b></td><td align="center"><img src="screenshots/08-explore-search.jpg" width="100%" alt="Pika Music Explore & Search"><br><b>Explore & Search</b></td><td align="center"><img src="screenshots/09-download.jpg" width="100%" alt="Pika Music Download"><br><b>Download</b></td></tr>
+</table>
 
 ---
 
