@@ -1,0 +1,73 @@
+name: Publish Release from CI Run
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'CI run ID containing the built APK artifact'
+        required: true
+        type: string
+      tag:
+        description: 'Release tag (e.g. v1.0.0.75)'
+        required: true
+        type: string
+      title:
+        description: 'Release title'
+        required: true
+        type: string
+      notes:
+        description: 'Release notes (markdown)'
+        required: true
+        type: string
+      latest:
+        description: 'Mark as Latest full release (not prerelease)'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    name: Download Verified APKs & Publish Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifact from CI run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          mkdir -p /tmp/release_apks
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" -D /tmp/release_apks
+          find /tmp/release_apks -type f -name "*.apk" -ls
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          TITLE: ${{ inputs.title }}
+          LATEST: ${{ inputs.latest }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          STD_APK=$(find /tmp/release_apks -type f -name "pikamusic-*.apk" ! -name "*-origin-island.apk" | head -n 1)
+          OI_APK=$(find /tmp/release_apks -type f -name "pikamusic-*-origin-island.apk" | head -n 1)
+          test -f "$STD_APK" && test -f "$OI_APK"
+          printf '%s\n' "$NOTES" > /tmp/release_notes.md
+          FLAG="--latest"
+          if [ "$LATEST" != "true" ]; then
+            FLAG="--prerelease"
+          fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$STD_APK" "$OI_APK" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TITLE" --notes-file /tmp/release_notes.md --draft=false "$FLAG"
+          else
+            gh release create "$TAG" "$STD_APK" "$OI_APK" \
+              --repo "$GITHUB_REPOSITORY" \
+              --target main \
+              --title "$TITLE" \
+              --notes-file /tmp/release_notes.md \
+              "$FLAG"
+          fi
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,name,isPrerelease,isDraft,url,assets
