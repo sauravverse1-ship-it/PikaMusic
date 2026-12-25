@@ -655,10 +655,8 @@ private fun LockScreenChrome(
                     .weight(1f)
                     .fillMaxWidth(),
             ) {
-                AnimatedVisibility(
+                LockFadeSlot(
                     visible = !lyricsOpen,
-                    enter = fadeIn(tween(320)),
-                    exit = fadeOut(tween(200)),
                     modifier = Modifier.align(Alignment.TopCenter),
                 ) {
                     LockScreenClock(
@@ -667,10 +665,8 @@ private fun LockScreenChrome(
                         modifier = Modifier.padding(top = statusTop + 42.dp),
                     )
                 }
-                AnimatedVisibility(
+                LockFadeSlot(
                     visible = lyricsOpen,
-                    enter = fadeIn(tween(320)),
-                    exit = fadeOut(tween(200)),
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     LockScreenLyricsPanel(
@@ -1334,6 +1330,22 @@ private fun QuickAction(
                 .size(iconSize)
                 .vibrantChrome(!active),
         )
+    }
+}
+
+@Composable
+private fun LockFadeSlot(
+    visible: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(tween(320)),
+        exit = fadeOut(tween(200)),
+        modifier = modifier,
+    ) {
+        content()
     }
 }
 

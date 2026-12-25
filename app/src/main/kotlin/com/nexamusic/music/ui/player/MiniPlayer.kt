@@ -26,6 +26,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -401,11 +404,11 @@ private fun NewMiniPlayer(
             .then(
                 if (!isListenTogetherGuest) {
                     Modifier.pointerInput(playerConnection) {
-                        androidx.compose.foundation.gestures.awaitEachGesture {
-                            val down = androidx.compose.foundation.gestures.awaitFirstDown(requireUnconsumed = false)
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
                             var dy = 0f
                             val dismissPx = 72.dp.toPx()
-                            val hit = androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation(down.id) { change, overSlop ->
+                            val hit = awaitVerticalTouchSlopOrCancellation(down.id) { change, overSlop ->
                                 // Only claim downward drags so pulling UP still expands the player sheet.
                                 if (overSlop > 0f) {
                                     dy = overSlop
@@ -916,11 +919,11 @@ private fun LegacyMiniPlayer(
             .then(
                 if (!isListenTogetherGuest) {
                     Modifier.pointerInput(playerConnection) {
-                        androidx.compose.foundation.gestures.awaitEachGesture {
-                            val down = androidx.compose.foundation.gestures.awaitFirstDown(requireUnconsumed = false)
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
                             var dy = 0f
                             val dismissPx = 72.dp.toPx()
-                            val hit = androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation(down.id) { change, overSlop ->
+                            val hit = awaitVerticalTouchSlopOrCancellation(down.id) { change, overSlop ->
                                 // Only claim downward drags so pulling UP still expands the player sheet.
                                 if (overSlop > 0f) {
                                     dy = overSlop
