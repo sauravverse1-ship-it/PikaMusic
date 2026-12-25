@@ -38,10 +38,14 @@ class ArtworkSourceRegistry<T> {
 
     fun select(id: String, returning: Boolean = false, preferredOwner: Any? = null): Source<T>? {
         if (returning && selected?.id == id) {
-            val activeSelection = selected?.let { sources[it.owner] }
+            val previous = selected
+            val activeSelection = previous?.let { sources[it.owner] }
             if (activeSelection != null) {
                 selected = activeSelection
                 return activeSelection
+            }
+            if (previous?.image != null) {
+                return previous
             }
         }
         val touched = sources[touchedOwner]?.takeIf { it.id == id }
