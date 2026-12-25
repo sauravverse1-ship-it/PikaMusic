@@ -363,7 +363,7 @@ fun BottomSheetPlayer(
 
     // Both player styles use the same sheet and drag gestures.
     val (useAppleMusicPlayer) = rememberPreference(UseAppleMusicPlayerKey, defaultValue = true)
-    val v2Look by rememberEnumPreference(com.nexamusic.music.constants.PlayerLookKey, com.nexamusic.music.constants.PlayerLook.SQUARED)
+    val v2Look by rememberEnumPreference(com.nexamusic.music.constants.PlayerLookKey, com.nexamusic.music.constants.PlayerLook.HERO)
 
     // Shared between the background slot (BackgroundVideoView polls into it) and the
     // control pills below — see VideoLoopClock's doc for why this is a plain clock.

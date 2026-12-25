@@ -41,6 +41,9 @@
     <!-- Required for installing downloaded updates. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Required for the optional BitChord-style Lock Screen Player to open over the keyguard. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
     <!-- Android TV -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
@@ -75,6 +78,17 @@
             android:theme="@style/Theme.NexaMusic"
             android:excludeFromRecents="true"
             android:process=":crash" />
+
+        <activity
+            android:name=".ui.lockscreen.LockScreenActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:taskAffinity=""
+            android:showWhenLocked="true"
+            android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:theme="@style/Theme.NexaMusic" />
 
         <!-- The launcher entry point lives entirely in the <activity-alias> blocks at the
              bottom of this file: exactly one is enabled at a time, which is how the in-app

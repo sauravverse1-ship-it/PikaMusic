@@ -23,6 +23,42 @@ val SfProFontFamily = FontFamily(
     Font(R.font.sf_pro_text_bold, FontWeight.Bold),
 )
 
+/**
+ * BitChord's weight-calibrated SF Pro Display face: each step draws one cut
+ * lighter (W800->Bold, W700->Semibold, W600->Medium, W500/W400->Regular) so
+ * Apple Music headings and metadata match iOS proportions cleanly.
+ */
+val SFProDisplayFontFamily = FontFamily(
+    Font(R.font.sf_pro_display_regular, FontWeight.W400),
+    Font(R.font.sf_pro_display_regular, FontWeight.W500),
+    Font(R.font.sf_pro_display_medium, FontWeight.W600),
+    Font(R.font.sf_pro_display_semibold, FontWeight.W700),
+    Font(R.font.sf_pro_display_bold, FontWeight.W800),
+)
+
+/**
+ * BitChord's original SF Pro Display mapping (each weight draws its own cut,
+ * Heavy included) for users who prefer bolder display titles.
+ */
+val SFProDisplayLegacyFontFamily = FontFamily(
+    Font(R.font.sf_pro_display_regular, FontWeight.W400),
+    Font(R.font.sf_pro_display_medium, FontWeight.W500),
+    Font(R.font.sf_pro_display_semibold, FontWeight.W600),
+    Font(R.font.sf_pro_display_bold, FontWeight.W700),
+    Font(R.font.sf_pro_display_heavy, FontWeight.W800),
+)
+
+/**
+ * Vazirmatn (bundled from BitChord) for Persian/Arabic UI & crisp Latin fallback.
+ */
+val VazirmatnFontFamily = FontFamily(
+    Font(R.font.vazirmatn_regular, FontWeight.W400),
+    Font(R.font.vazirmatn_medium, FontWeight.W500),
+    Font(R.font.vazirmatn_semibold, FontWeight.W600),
+    Font(R.font.vazirmatn_bold, FontWeight.W700),
+    Font(R.font.vazirmatn_extrabold, FontWeight.W800),
+)
+
 @OptIn(ExperimentalTextApi::class)
 val GoogleSansFontFamily = FontFamily(
     Font(

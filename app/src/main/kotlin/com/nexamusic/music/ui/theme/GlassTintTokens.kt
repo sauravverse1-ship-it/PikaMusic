@@ -40,10 +40,10 @@ object GlassTintTokens {
     // Specular Rim / Pluck Tokens
     val PluckDefaultDark = Color(0xFFFFFFFF)
     val PluckDefaultLight = Color(0xFFFFFFFF)
-    const val PluckAlphaNeutralDark = 0.30f
-    const val PluckAlphaNeutralLight = 0.40f
-    const val PluckAlphaHeroDark = 0.48f
-    const val PluckAlphaHeroLight = 0.55f
+    const val PluckAlphaNeutralDark = 0.40f
+    const val PluckAlphaNeutralLight = 0.48f
+    const val PluckAlphaHeroDark = 0.52f
+    const val PluckAlphaHeroLight = 0.58f
 
     // §2 & §5B. Border / Stroke Tokens
     val BorderDark = Color(0xFFFFFFFF).copy(alpha = 0.12f) // rgba(255, 255, 255, 0.12), 1pt hairline
@@ -57,23 +57,23 @@ object GlassTintTokens {
     const val DragHandleOpacity = 0.30f
     const val SecondaryLabelAlpha = 0.60f
 
-    // Per-theme glass defaults.
+    // Per-theme glass defaults (calibrated against Music Paglu ClearLiquidGlass / GlassFill).
     val DefaultSurfaceDark = Color(0xFF171717)
-    const val DefaultSurfaceOpacityDark = 0.50f
+    const val DefaultSurfaceOpacityDark = 0.26f
     val DefaultPuckDark = Color(0xFF2E2E2E)
-    const val DefaultPuckOpacityDark = 0.80f
+    const val DefaultPuckOpacityDark = 0.72f
     val DefaultHighlightDark = Color(0xFFE8E8E8)
-    const val DefaultHighlightOpacityDark = 0.33f
+    const val DefaultHighlightOpacityDark = 0.46f
     val DefaultSurfaceLight = Color(0xFFFBFBFB)
-    const val DefaultSurfaceOpacityLight = 0.40f
+    const val DefaultSurfaceOpacityLight = 0.28f
     val DefaultPuckLight = Color(0xFFD1D1D1)
-    const val DefaultPuckOpacityLight = 0.67f
+    const val DefaultPuckOpacityLight = 0.62f
     val DefaultHighlightLight = Color.White
-    const val DefaultHighlightOpacityLight = 0.60f
+    const val DefaultHighlightOpacityLight = 0.66f
 
     // Nav-bar glass physics (Q16) vs all other glass (Q17).
     const val NavVibrancy = 2.0f
-    const val NavBlurDp = 3f
+    const val NavBlurDp = 6f
     const val NavLensHeight = 0.60f
     const val NavLensAmount = 0.69f
     const val OtherLensHeight = 0.35f
@@ -100,10 +100,10 @@ object GlassTintTokens {
     const val PillSelectedFillOpacityLight = 0.80f
 
     // §2 & §5B. Blur Radii
-    val NavBarBlurDark: Dp = 3.dp
-    val NavBarBlurLight: Dp = 3.dp
-    val TabBarBlurDark: Dp = 3.dp
-    val TabBarBlurLight: Dp = 3.dp
+    val NavBarBlurDark: Dp = 6.dp
+    val NavBarBlurLight: Dp = 6.dp
+    val TabBarBlurDark: Dp = 6.dp
+    val TabBarBlurLight: Dp = 6.dp
     val SheetBlurDark: Dp = 14.dp
     val SheetBlurLight: Dp = 12.dp
 

@@ -153,6 +153,9 @@ fun ThemeScreen(
         AppFont.SANS_FLEX -> stringResource(R.string.font_sans_flex)
         AppFont.OUTFIT -> stringResource(R.string.font_outfit)
         AppFont.PLUS_JAKARTA_SANS -> stringResource(R.string.font_plus_jakarta_sans)
+        AppFont.SF_PRO_DISPLAY -> stringResource(R.string.font_sf_pro_display)
+        AppFont.SF_PRO_DISPLAY_LEGACY -> stringResource(R.string.font_sf_pro_display_legacy)
+        AppFont.VAZIRMATN -> stringResource(R.string.font_vazirmatn)
     }
     val onFontClick: () -> Unit = { navController.navigate("settings/appearance/font") }
 

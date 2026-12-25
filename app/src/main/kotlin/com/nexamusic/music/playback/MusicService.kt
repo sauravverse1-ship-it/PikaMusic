@@ -597,6 +597,11 @@ class MusicService :
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
                 Intent.ACTION_SCREEN_OFF -> {
+                    com.nexamusic.music.ui.lockscreen.LockScreenController.onScreenOff(
+                        context = context,
+                        playing = player.isPlaying,
+                        hasTrack = player.currentMediaItem != null,
+                    )
                     if (!player.isPlaying) {
                         scope.launch(Dispatchers.IO) {
                             discordRpc?.closeRPC()
@@ -604,6 +609,11 @@ class MusicService :
                     }
                 }
                 Intent.ACTION_SCREEN_ON -> {
+                    com.nexamusic.music.ui.lockscreen.LockScreenController.onScreenOn(
+                        context = context,
+                        playing = player.isPlaying,
+                        hasTrack = player.currentMediaItem != null,
+                    )
                     if (player.isPlaying) {
                         scope.launch {
                             currentSong.value?.let { song ->
@@ -720,6 +730,10 @@ class MusicService :
                 cachedAutoLoadMore = prefs[AutoLoadMoreKey] ?: true
                 cachedDisableLoadMoreWhenRepeatAll = prefs[DisableLoadMoreWhenRepeatAllKey] ?: false
                 cachedPersistentQueue = prefs[PersistentQueueKey] ?: true
+                com.nexamusic.music.ui.lockscreen.LockScreenController.enabled =
+                    prefs[com.nexamusic.music.constants.LockScreenPlayerKey] ?: false
+                com.nexamusic.music.ui.lockscreen.LockScreenController.showWhenPaused =
+                    prefs[com.nexamusic.music.constants.LockScreenWhenPausedKey] ?: false
             }
         }
         sleepTimer = SleepTimer(scope, player)

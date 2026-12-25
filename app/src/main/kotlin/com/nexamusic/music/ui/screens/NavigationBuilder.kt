@@ -599,6 +599,9 @@ fun NavGraphBuilder.navigationBuilder(
     sharedComposable("settings/audio_pipeline") {
         com.nexamusic.music.ui.screens.settings.AudioPipelineScreen(navController)
     }
+    sharedComposable("settings/appearance/lockscreen") {
+        com.nexamusic.music.ui.screens.settings.LockScreenSettingsScreen(navController)
+    }
     sharedComposable(
         route = "song_insight/{songId}",
         arguments = listOf(navArgument("songId") { type = NavType.StringType }),

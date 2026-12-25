@@ -101,14 +101,15 @@ import com.nexamusic.music.constants.SliderStyle
 import com.nexamusic.music.viewmodels.HomeViewModel
 
 /** Root rows that open a page directly rather than a category. */
+private val sourcesLink = SettingsLink("Sources", R.drawable.link, { systemBlue }, SettingsAction.Route("settings/modules"), "Music sources, plugins & add-ons", "sources modules plugins extensions addons")
 private val historyLink = SettingsLink("History", R.drawable.music_history, { systemCyan }, SettingsAction.Route("history"))
 private val statsLink = SettingsLink("Stats", R.drawable.stats, { systemYellow }, SettingsAction.Route("stats"))
 private val listenTogetherLink = SettingsLink("Listen Together", R.drawable.group, { systemCyan }, SettingsAction.Route("listen_together_from_topbar"))
 private val updateLink = SettingsLink("Software Update", R.drawable.network_update, { systemGray }, SettingsAction.Route("settings/update"))
 
-/** The root, grouped the way the categories are read: what you hear, what you see, your stuff, help. */
+/** The root, grouped the way the categories are read: Sources up top (like BitChord), then what you hear, see, data & help. */
 private val rootGroups = listOf(
-    listOf(listenTogetherLink),
+    listOf(sourcesLink, listenTogetherLink),
     listOf(SettingsHubs.player.asLink(), SettingsHubs.playback.asLink(), SettingsHubs.appearance.asLink()),
     listOf(SettingsHubs.library.asLink(), SettingsHubs.accounts.asLink()),
     listOf(SettingsHubs.privacy.asLink(), historyLink, statsLink),
@@ -167,7 +168,7 @@ fun SettingsScreen(
                         item("group$i") {
                             Spacer(Modifier.height(if (i == 0) 20.dp else 24.dp))
                             SettingsLinkCard(
-                                title = listOf(null, "EXPERIENCE", "YOUR MUSIC", "PRIVACY & DATA", "ABOUT").getOrNull(i),
+                                title = listOf("SOURCES & SOCIAL", "EXPERIENCE", "YOUR MUSIC", "PRIVACY & DATA", "ABOUT").getOrNull(i),
                                 links = links,
                                 trailing = trailing,
                                 selected = if (sidebar) links.firstOrNull { it.action == SettingsAction.Route("settings/hub/$selectedHubId") } else null,
@@ -403,6 +404,8 @@ private data class QuickChipItem(val label: String, val icon: Int, val action: S
 private fun QuickJumpChips(onAction: (SettingsAction) -> Unit) {
     val chips = remember {
         listOf(
+            QuickChipItem("Sources", R.drawable.link, SettingsAction.Route("settings/modules")),
+            QuickChipItem("Lock Screen", R.drawable.lock, SettingsAction.Route("settings/appearance/lockscreen")),
             QuickChipItem("Lyrics Style", R.drawable.lyrics, SettingsAction.LyricsStyle),
             QuickChipItem("Presets", R.drawable.palette, SettingsAction.Route("settings/appearance/presets")),
             QuickChipItem("Pipeline", R.drawable.info, SettingsAction.Route("settings/audio_pipeline")),

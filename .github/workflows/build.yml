@@ -39,7 +39,7 @@ jobs:
       - name: Set Up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          cache-disabled: true
+          cache-read-only: false
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
@@ -82,11 +82,18 @@ jobs:
 
       - name: Run Unit Tests
         run: |
-          ./gradlew :app:testUniversalGmsDebugUnitTest \
+          ./gradlew \
+            :artwork:test :canvas:test :lyrics:test :spine:test :spotify:test :innertube:test \
+            :app:testUniversalGmsDebugUnitTest \
             --tests "com.nexamusic.music.playback.HookWindowPlannerTest" \
             --tests "com.nexamusic.music.data.settings.TransitionWindowTest" \
             --tests "com.nexamusic.music.playback.smart.SectionEntryTest" \
             --tests "com.nexamusic.music.ui.theme.AppDecorationThemeTest" \
+            --tests "com.nexamusic.music.ui.player.AudioQualityLabelTest" \
+            --tests "com.nexamusic.music.ui.player.NowPlayingGradientTest" \
+            --tests "com.nexamusic.music.ui.player.PlayerSheetMotionTest" \
+            --tests "com.nexamusic.music.ui.utils.StackBlurTest" \
+            --tests "com.nexamusic.music.lyrics.LyricsUtilsTest" \
             --no-configuration-cache --console=plain --warning-mode summary
 
       - name: Build Release APK

@@ -99,6 +99,8 @@ object SettingsHubs {
                         "Choose the playback control icons"),
                     SettingsLink("Canvas", R.drawable.canvas_art, { systemTeal }, route("settings/appearance/canvas"),
                         "Animated artwork behind the player", "video animated artwork"),
+                    SettingsLink("Lock Screen Player", R.drawable.lock, { systemIndigo }, route("settings/appearance/lockscreen"),
+                        "Full-screen Liquid Glass player over your lock screen", "lockscreen clock flashlight lyrics swipe unlock"),
                 ),
             ),
             SettingsLinkGroup(
@@ -217,7 +219,7 @@ object SettingsHubs {
             ),
             SettingsLinkGroup(
                 null,
-                listOf(SettingsLink("Modules", R.drawable.link, { systemBlue }, route("settings/modules"), "Music sources and add-ons", "plugins extensions")),
+                listOf(SettingsLink("Sources", R.drawable.link, { systemBlue }, route("settings/modules"), "Music sources, plugins and add-ons", "sources modules plugins extensions addons")),
             ),
         ),
         subtitle = "Local files, modules & filters",

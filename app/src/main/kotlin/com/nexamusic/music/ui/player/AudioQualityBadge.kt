@@ -50,6 +50,8 @@ fun AudioQualityBadge(
     chrome: Boolean = false,
     /** "Audio Quality Settings" in the tap card; null hides that button. */
     onOpenQualitySettings: (() -> Unit)? = null,
+    /** "Audio Pipeline" live DSP inspector shortcut in the tap card; null hides that button. */
+    onOpenPipeline: (() -> Unit)? = null,
 ) {
     var showCard by remember { mutableStateOf(false) }
     val showBadge by rememberPreference(ShowAudioQualityBadgeKey, defaultValue = true)
@@ -79,6 +81,7 @@ fun AudioQualityBadge(
             quality = quality,
             detail = audioQualityDetail(mime, codecs, detailBitrate, sampleRate),
             onOpenSettings = onOpenQualitySettings,
+            onOpenPipeline = onOpenPipeline,
             onDismiss = { showCard = false },
         )
     }
@@ -185,6 +188,7 @@ private fun AudioQualityCard(
     quality: AudioQuality,
     detail: String,
     onOpenSettings: (() -> Unit)?,
+    onOpenPipeline: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
     // Measured off the reference capture, as fractions of the card width so it scales.
@@ -228,6 +232,16 @@ private fun AudioQualityCard(
                     fontSize = 17.sp,
                     modifier = Modifier.padding(start = textInset, top = 4.dp, bottom = cardW * 0.074f),
                 )
+                if (onOpenPipeline != null) {
+                    AudioQualityCardPill(
+                        text = androidx.compose.ui.res.stringResource(R.string.audio_pipeline_button),
+                        height = pillH,
+                        fill = Color.White.copy(alpha = 0.22f),
+                        textColor = Color.White,
+                        onClick = { onDismiss(); onOpenPipeline() },
+                    )
+                    androidx.compose.foundation.layout.Spacer(Modifier.height(cardW * 0.026f))
+                }
                 if (onOpenSettings != null) {
                     AudioQualityCardPill(
                         text = androidx.compose.ui.res.stringResource(R.string.audio_quality_settings),

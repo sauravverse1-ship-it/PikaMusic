@@ -116,6 +116,9 @@ fun NexaMusicTheme(
             AppFont.SANS_FLEX -> SansFlexFontFamily
             AppFont.OUTFIT -> OutfitFontFamily
             AppFont.PLUS_JAKARTA_SANS -> PlusJakartaSansFontFamily
+            AppFont.SF_PRO_DISPLAY -> SFProDisplayFontFamily
+            AppFont.SF_PRO_DISPLAY_LEGACY -> SFProDisplayLegacyFontFamily
+            AppFont.VAZIRMATN -> VazirmatnFontFamily
         }
     }
 

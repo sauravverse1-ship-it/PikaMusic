@@ -58,7 +58,10 @@ import com.nexamusic.music.ui.component.IosSettingsItem
 import com.nexamusic.music.ui.theme.GoogleSansFontFamily
 import com.nexamusic.music.ui.theme.OutfitFontFamily
 import com.nexamusic.music.ui.theme.PlusJakartaSansFontFamily
+import com.nexamusic.music.ui.theme.SFProDisplayFontFamily
+import com.nexamusic.music.ui.theme.SFProDisplayLegacyFontFamily
 import com.nexamusic.music.ui.theme.SansFlexFontFamily
+import com.nexamusic.music.ui.theme.VazirmatnFontFamily
 import com.nexamusic.music.ui.theme.copyCustomFont
 import com.nexamusic.music.ui.utils.appTopBarWindowInsets
 import com.nexamusic.music.ui.utils.backToMain
@@ -121,6 +124,9 @@ fun FontSelectionScreen(
             AppFont.SANS_FLEX -> SansFlexFontFamily
             AppFont.OUTFIT -> OutfitFontFamily
             AppFont.PLUS_JAKARTA_SANS -> PlusJakartaSansFontFamily
+            AppFont.SF_PRO_DISPLAY -> SFProDisplayFontFamily
+            AppFont.SF_PRO_DISPLAY_LEGACY -> SFProDisplayLegacyFontFamily
+            AppFont.VAZIRMATN -> VazirmatnFontFamily
         }
     }
 
@@ -279,6 +285,69 @@ fun FontSelectionScreen(
                             )
                         },
                         onClick = { onSelectedFontChange(AppFont.PLUS_JAKARTA_SANS.value) }
+                    ),
+                    IosSettingsItem(
+                        leadingContent = {
+                            RadioButton(
+                                selected = selectedFont == AppFont.SF_PRO_DISPLAY.value,
+                                onClick = null
+                            )
+                        },
+                        title = {
+                            Text(
+                                text = stringResource(R.string.font_sf_pro_display),
+                                fontFamily = SFProDisplayFontFamily
+                            )
+                        },
+                        description = {
+                            Text(
+                                text = stringResource(R.string.font_sf_pro_display_desc),
+                                fontFamily = SFProDisplayFontFamily
+                            )
+                        },
+                        onClick = { onSelectedFontChange(AppFont.SF_PRO_DISPLAY.value) }
+                    ),
+                    IosSettingsItem(
+                        leadingContent = {
+                            RadioButton(
+                                selected = selectedFont == AppFont.SF_PRO_DISPLAY_LEGACY.value,
+                                onClick = null
+                            )
+                        },
+                        title = {
+                            Text(
+                                text = stringResource(R.string.font_sf_pro_display_legacy),
+                                fontFamily = SFProDisplayLegacyFontFamily
+                            )
+                        },
+                        description = {
+                            Text(
+                                text = stringResource(R.string.font_sf_pro_display_legacy_desc),
+                                fontFamily = SFProDisplayLegacyFontFamily
+                            )
+                        },
+                        onClick = { onSelectedFontChange(AppFont.SF_PRO_DISPLAY_LEGACY.value) }
+                    ),
+                    IosSettingsItem(
+                        leadingContent = {
+                            RadioButton(
+                                selected = selectedFont == AppFont.VAZIRMATN.value,
+                                onClick = null
+                            )
+                        },
+                        title = {
+                            Text(
+                                text = stringResource(R.string.font_vazirmatn),
+                                fontFamily = VazirmatnFontFamily
+                            )
+                        },
+                        description = {
+                            Text(
+                                text = stringResource(R.string.font_vazirmatn_desc),
+                                fontFamily = VazirmatnFontFamily
+                            )
+                        },
+                        onClick = { onSelectedFontChange(AppFont.VAZIRMATN.value) }
                     )
                 )
             )

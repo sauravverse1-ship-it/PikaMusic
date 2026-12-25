@@ -90,6 +90,55 @@ internal const val SPOTIFY_CANVAS_DIM_ALPHA = 0.5f
 /** BitChord's live Haze sampling scale for continuously changing Canvas video. */
 internal const val SPOTIFY_DECK_BLUR_INPUT_SCALE = 0.18f
 
+/** Exact copy of BitChord's `LYRICS_BLUR_RADIUS` for live Canvas / artwork blur behind Lyrics. */
+internal val BIT_CHORD_LYRICS_BLUR_RADIUS = 56.dp
+
+/** Exact copy of BitChord's `lyricsBlurStyle` (`LockScreenPlayer.kt` lines 589–595). */
+private val bitChordLyricsBlurStyle = HazeStyle(
+    backgroundColor = Color.Transparent,
+    tints = emptyList(),
+    blurRadius = BIT_CHORD_LYRICS_BLUR_RADIUS,
+    noiseFactor = 0f,
+    fallbackTint = HazeTint(Color.Black.copy(alpha = 0.55f)),
+)
+
+/**
+ * Exact copy of BitChord's full-screen live blur layer drawn over a playing Canvas video
+ * (or album artwork) when Lyrics open (`LockScreenPlayer.kt` lines 526–539).
+ * Samples at `0.18f` fixed scale on API 31+ for smooth 60fps real-time video blur.
+ */
+@OptIn(ExperimentalHazeApi::class)
+@Composable
+internal fun BitChordLyricsLiveBlurLayer(
+    alpha: Float,
+    hazeState: HazeState,
+    canvasLive: Boolean,
+    reduced: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    if (alpha <= 0f) return
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .graphicsLayer { this.alpha = alpha }
+            .then(
+                if (reduced || !renderEffectBlurSupported) {
+                    Modifier.background(Color.Black.copy(alpha = 0.58f))
+                } else {
+                    Modifier.optimizedHazeEffect(
+                        state = hazeState,
+                        style = bitChordLyricsBlurStyle,
+                    ) {
+                        inputScale = HazeInputScale.Fixed(if (canvasLive) SPOTIFY_DECK_BLUR_INPUT_SCALE else 0.33f)
+                        canDrawArea = { true }
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) blurEnabled = true
+                    }
+                },
+            )
+            .background(Color.Black.copy(alpha = 0.22f)),
+    )
+}
+
 /** RenderEffect, API 31+; `Modifier.blur` and live Haze blur are no-ops below it. */
 internal val renderEffectBlurSupported: Boolean
     get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
@@ -391,6 +440,8 @@ internal fun rememberBitChordFullArtworkBlur(imageUrl: String?): ImageBitmap? {
 
 /**
  * Exact copy of BitChord's `FullArtworkBlurBackdrop` for Pika Music's Lyrics background.
+ * Uses the zero-RenderEffect `BitChordArtworkMeshBackdrop` automatically on API < 31
+ * (e.g. Android 10 tablets) or when the bitmap decode hasn't landed yet.
  * Leaves `Lyrics.kt` layout/text completely untouched — only replaces the background behind it.
  */
 @Composable
@@ -400,7 +451,12 @@ internal fun BitChordFullArtworkBlurBackdrop(
 ) {
     val bitmap = rememberBitChordFullArtworkBlur(imageUrl)
     Box(modifier = modifier.fillMaxSize().background(FallbackBackdrop)) {
-        if (bitmap != null) {
+        if (!renderEffectBlurSupported || bitmap == null) {
+            BitChordArtworkMeshBackdrop(
+                imageUrl = imageUrl,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
             val painter = remember(bitmap) { BitmapPainter(bitmap) }
             Image(
                 painter = painter,

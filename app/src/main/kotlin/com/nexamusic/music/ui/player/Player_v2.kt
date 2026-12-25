@@ -163,7 +163,6 @@ import com.nexamusic.music.ui.player.customize.AnimatedPlayerGlyph
 import com.nexamusic.music.ui.player.customize.PlayerIconSlot
 import com.nexamusic.music.ui.player.customize.rememberDiyLayout
 import com.nexamusic.music.ui.player.customize.DiyOrientation
-import com.nexamusic.music.LocalPlayerConnection
 import kotlinx.coroutines.launch
 import com.nexamusic.music.ui.utils.Motion
 
@@ -535,7 +534,7 @@ private fun PlayerV2Content(
         }
     }
 
-    val selectedLook by rememberEnumPreference(key = PlayerLookKey, defaultValue = PlayerLook.SQUARED)
+    val selectedLook by rememberEnumPreference(key = PlayerLookKey, defaultValue = PlayerLook.HERO)
     val playerLook = if (auxiliaryPageState != null) PlayerLook.SQUARED else selectedLook
     val isHeroLook = playerLook == PlayerLook.HERO
     androidx.compose.runtime.DisposableEffect(Unit) {
@@ -652,13 +651,19 @@ private fun PlayerV2Content(
     val controlsShown = controlsVisible || isWidePlayerLayout
 
     // BitChord fullscreen Canvas presentation:
-    // Mounted once behind PlayerV2Frame whenever a real Canvas video URL is loaded in portrait COVER mode.
-    val canvasFullscreenEligible = canvasVideo.hasCanvasMedia &&
+    // Keep Canvas mounted behind BOTH COVER and LYRICS so Lyrics can live-blur the playing Canvas
+    // (just like BitChord's NowPlayingScreen / LockScreenPlayer). Fullscreen tap-to-hide and the
+    // bottom glass deck blur remain COVER-only.
+    val canvasMounted = canvasVideo.hasCanvasMedia &&
         !watchVideo &&
         !isWidePlayerLayout &&
-        playerState == PlayerInternalState.COVER &&
+        (playerState == PlayerInternalState.COVER || playerState == PlayerInternalState.LYRICS) &&
         !isPreviewOnly
+    val canvasFullscreenEligible = canvasMounted && playerState == PlayerInternalState.COVER
     val canvasPresentation = canvasFullscreenEligible && canvasVideo.hasRenderedCanvasFrame
+    val canvasLyricsLiveBackdrop = canvasMounted &&
+        playerState == PlayerInternalState.LYRICS &&
+        canvasVideo.hasRenderedCanvasFrame
     val lyricsUsesDarkBlur = playerState == PlayerInternalState.LYRICS && !lowEndMode && !thermalPaused
     val forceLightChrome = canvasPresentation || lyricsUsesDarkBlur
 
@@ -770,9 +775,10 @@ private fun PlayerV2Content(
         CompositionLocalProvider(
             LocalPooledGlass provides null,
         ) {
-        // Layer A: BitChord's exact FullArtworkBlurBackdrop (128px 3-pass box blur + FullArtworkScrim)
-        // behind the Lyrics screen. Leaves Lyrics.kt layout and text completely untouched.
-        if (lyricsBackdropAlpha > 0f) {
+        // Layer A: BitChord's exact FullArtworkBlurBackdrop (128px 3-pass box blur + FullArtworkScrim,
+        // with zero-RenderEffect BitChordArtworkMeshBackdrop fallback on API < 31 / Android 10)
+        // behind the Lyrics screen whenever no live Canvas video is active.
+        if (lyricsBackdropAlpha > 0f && !canvasLyricsLiveBackdrop) {
             BitChordFullArtworkBlurBackdrop(
                 imageUrl = artworkMetadata?.thumbnailUrl?.resize(600, 600),
                 modifier = Modifier
@@ -782,7 +788,8 @@ private fun PlayerV2Content(
         }
 
         // Layer B: BitChord's exact edge-to-edge fullscreen Canvas video, acting as the Haze live-blur source.
-        if (canvasFullscreenEligible) {
+        // Stays mounted during BOTH COVER and LYRICS so Lyrics blurs the live Canvas in real time.
+        if (canvasMounted) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -796,13 +803,24 @@ private fun PlayerV2Content(
             }
         }
 
-        // Layer C: BitChord's exact live Haze bottom glass blur (48dp, 0.18f scale, 0.28f vertical mask).
+        // Layer C: BitChord's exact live Haze bottom glass blur (48dp, 0.18f scale, 0.28f vertical mask) in COVER mode.
         BitChordCanvasBottomBlurLayer(
             visible = canvasPresentation && !isCanvasFullscreen,
             hazeState = canvasHaze,
             reduced = lowEndMode || thermalPaused || canvasOverlayBlockingBlur,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
+
+        // Layer C2: BitChord's exact full-screen live Haze blur (56dp, 0.18f scale + 0.22f soft veil)
+        // over the playing Canvas video whenever Lyrics are open. Leaves Lyrics.kt completely untouched.
+        if (canvasLyricsLiveBackdrop && lyricsBackdropAlpha > 0f) {
+            BitChordLyricsLiveBlurLayer(
+                alpha = lyricsBackdropAlpha,
+                hazeState = canvasHaze,
+                canvasLive = true,
+                reduced = lowEndMode || thermalPaused,
+            )
+        }
 
         // Layer D: BitChord's exact flat 50% dim drawn ABOVE the glass deck so the blur samples bright video.
         if (canvasPresentation || spotifyCanvasDim > 0f) {
@@ -1030,17 +1048,42 @@ private fun PlayerV2Content(
                         // In wide layout, keep artwork in the pane and show lyrics in the controls column.
                         targetState = if (wideLyrics) PlayerInternalState.COVER else playerState,
                         transitionSpec = {
-                            // Use one slow, critically damped curve so pane changes feel continuous.
-                            val enterFade = fadeIn(animationSpec = Motion.artwork())
-                            val exitFade = fadeOut(animationSpec = Motion.artwork())
-                            val enter = if (isHeroLook) enterFade else enterFade +
-                                scaleIn(initialScale = 0.95f, animationSpec = Motion.artwork())
-                            val exit = if (isHeroLook) exitFade else exitFade +
-                                scaleOut(targetScale = 0.97f, animationSpec = Motion.artwork())
-                            enter.togetherWith(exit).using(
-                                androidx.compose.animation.SizeTransform(clip = false)
-                            ).apply {
-                                targetContentZIndex = if (targetState == PlayerInternalState.LYRICS || targetState == PlayerInternalState.QUEUE) 1f else 0f
+                            // BitChord exact 420ms FastOutSlowInEasing cover-to-lyrics collapse/expand
+                            // so the album morph, header credits, and panel fade move on one shared clock.
+                            val isLyricsMove = targetState == PlayerInternalState.LYRICS ||
+                                initialState == PlayerInternalState.LYRICS
+                            if (isLyricsMove) {
+                                val enter = fadeIn(
+                                    animationSpec = tween(
+                                        durationMillis = if (targetState == PlayerInternalState.LYRICS) 240 else 360,
+                                        delayMillis = if (targetState == PlayerInternalState.LYRICS) 180 else 0,
+                                        easing = FastOutSlowInEasing,
+                                    )
+                                )
+                                val exit = fadeOut(
+                                    animationSpec = tween(
+                                        durationMillis = if (targetState == PlayerInternalState.LYRICS) 220 else 180,
+                                        easing = FastOutSlowInEasing,
+                                    )
+                                )
+                                enter.togetherWith(exit).using(
+                                    androidx.compose.animation.SizeTransform(clip = false)
+                                ).apply {
+                                    targetContentZIndex = if (targetState == PlayerInternalState.LYRICS) 1f else 0f
+                                }
+                            } else {
+                                // Use one slow, critically damped curve so queue changes feel continuous.
+                                val enterFade = fadeIn(animationSpec = Motion.artwork())
+                                val exitFade = fadeOut(animationSpec = Motion.artwork())
+                                val enter = if (isHeroLook) enterFade else enterFade +
+                                    scaleIn(initialScale = 0.95f, animationSpec = Motion.artwork())
+                                val exit = if (isHeroLook) exitFade else exitFade +
+                                    scaleOut(targetScale = 0.97f, animationSpec = Motion.artwork())
+                                enter.togetherWith(exit).using(
+                                    androidx.compose.animation.SizeTransform(clip = false)
+                                ).apply {
+                                    targetContentZIndex = if (targetState == PlayerInternalState.QUEUE) 1f else 0f
+                                }
                             }
                         },
                         modifier = Modifier.fillMaxSize(),
@@ -1383,7 +1426,12 @@ private fun PlayerV2Content(
                                         Modifier.sharedElement(
                                                 rememberSharedContentState(key = "coverArt"),
                                                 animatedVisibilityScope = this@AnimatedContent,
-                                                boundsTransform = { _, _ -> Motion.artwork() },
+                                                boundsTransform = { _, _ ->
+                                                    tween(
+                                                        durationMillis = SPOTIFY_CANVAS_CONTROLS_ANIMATION_MS,
+                                                        easing = FastOutSlowInEasing,
+                                                    )
+                                                },
                                             )
                                     } else {
                                         Modifier
@@ -1435,10 +1483,14 @@ private fun PlayerV2Content(
                                             bitmapStore = paneArtworkStore,
                                             modifier = Modifier.fillMaxSize(),
                                         )
-                                        CanvasVideoSurface(
-                                            controller = canvasVideo,
-                                            modifier = Modifier.fillMaxSize(),
-                                        )
+                                        // Avoid stealing the TextureView output when the fullscreen Canvas
+                                        // is actively feeding the live Haze blur behind Lyrics.
+                                        if (!canvasLyricsLiveBackdrop) {
+                                            CanvasVideoSurface(
+                                                controller = canvasVideo,
+                                                modifier = Modifier.fillMaxSize(),
+                                            )
+                                        }
                                     }
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Column(modifier = Modifier.weight(1f)) {
@@ -1761,6 +1813,10 @@ private fun PlayerV2Content(
                         onOpenQualitySettings = {
                             state.collapseSoft()
                             navController.navigate("settings/player")
+                        },
+                        onOpenPipeline = {
+                            state.collapseSoft()
+                            navController.navigate("settings/audio_pipeline")
                         },
                     )
 
@@ -2116,6 +2172,7 @@ private fun V2SeekSection(
     timeColor: Color,
     playerConnection: PlayerConnection,
     onOpenQualitySettings: () -> Unit,
+    onOpenPipeline: (() -> Unit)? = null,
 ) {
     val sliderStyle by rememberEnumPreference(SliderStyleKey, SliderStyle.SLIM)
     val trackInteractionSource = remember { MutableInteractionSource() }
@@ -2265,6 +2322,7 @@ private fun V2SeekSection(
             activeColor,
             chrome = additiveChrome,
             onOpenQualitySettings = onOpenQualitySettings,
+            onOpenPipeline = onOpenPipeline,
         )
         V2TimeText(
             { remainingPlaybackSeconds(durationProvider(), positionProvider()) },

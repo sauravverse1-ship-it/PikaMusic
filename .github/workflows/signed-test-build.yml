@@ -25,7 +25,7 @@ jobs:
       - name: Set Up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          cache-disabled: true
+          cache-read-only: false
 
       - name: Setup FFTW for Android
         uses: ./.github/actions/setup-fftw

@@ -53,8 +53,8 @@ import com.nexamusic.music.ui.utils.outerDarkRim
 data class GlassEffectConfig(
     val globalEnabled: Boolean = true,
     val vibrancy: Float = 2.0f,
-    /** Blur in dp applied to glass pills. Nav spec = 3dp (Q16). */
-    val blurRadius: Float = 3f,
+    /** Blur in dp applied to glass pills. Calibrated for clear refraction (6dp). */
+    val blurRadius: Float = 6f,
     /** 0..1, mapped to 0..[LENS_MAX_DP] dp of lens refraction height. Nav spec .60 (Q16). */
     val lensHeight: Float = 0.60f,
     /** 0..1, mapped to 0..[LENS_MAX_DP] dp of lens refraction amount. Nav spec .69 (Q16). */
@@ -74,7 +74,7 @@ data class GlassEffectConfig(
     val puckColor: Color = Color.Unspecified,
     /** Puck wash opacity at rest. It eases toward clear while pressed. */
     val puckOpacity: Float = 0.8f,
-    val surfaceOpacity: Float = 0.5f,
+    val surfaceOpacity: Float = 0.26f,
     /** [Color.Unspecified] means adaptive monochromatic label (dark over light
      *  content, light over dark) — resolved by [resolvedTextColor]. */
     val textColor: Color = Color.Unspecified,

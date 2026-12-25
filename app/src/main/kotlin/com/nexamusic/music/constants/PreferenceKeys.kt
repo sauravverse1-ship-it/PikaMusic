@@ -57,7 +57,10 @@ enum class AppFont(val value: String) {
     GOOGLE_SANS("google_sans"),
     SANS_FLEX("sans_flex"),
     OUTFIT("outfit"),
-    PLUS_JAKARTA_SANS("plus_jakarta_sans");
+    PLUS_JAKARTA_SANS("plus_jakarta_sans"),
+    SF_PRO_DISPLAY("sf_pro_display"),
+    SF_PRO_DISPLAY_LEGACY("sf_pro_display_legacy"),
+    VAZIRMATN("vazirmatn");
 
     companion object {
         fun fromValue(value: String): AppFont = entries.find { it.value == value } ?: SYSTEM
@@ -160,6 +163,8 @@ val EnableMusixmatchKey = booleanPreferencesKey("enableMusixmatch")
 val EnableUnisonKey = booleanPreferencesKey("enableUnison")
 val HideExplicitKey = booleanPreferencesKey("hideExplicit")
 val HideVideoSongsKey = booleanPreferencesKey("hideVideoSongs")
+/** Prefers official audio / music versions over music video uploads when searching & queuing. */
+val PreferMusicVersionOnlyKey = booleanPreferencesKey("preferMusicVersionOnly")
 val DataSaverEnabledKey = booleanPreferencesKey("dataSaverEnabled")
 /** Prefer Apple Music artwork, logos and colours where an item matches; YouTube art otherwise. */
 val AppleArtworkKey = booleanPreferencesKey("appleArtwork")
@@ -417,6 +422,15 @@ val WrappedSeenKey = booleanPreferencesKey("wrapped_seen")
 val HomeSignInCardDismissedKey = booleanPreferencesKey("home_sign_in_card_dismissed")
 val RandomizeHomeOrderKey = booleanPreferencesKey("randomizeHomeOrder")
 val AlbumCanvasEnabledKey = booleanPreferencesKey("albumCanvasEnabled")
+
+// Lock screen player (ported from TeamBitChord/BitChord, GPL-3.0)
+val LockScreenPlayerKey = booleanPreferencesKey("lockScreenPlayer")
+val LockScreenWhenPausedKey = booleanPreferencesKey("lockScreenWhenPaused")
+val LockScreenLargeClockKey = booleanPreferencesKey("lockScreenLargeClock")
+val LockScreenAnimatedArtworkKey = booleanPreferencesKey("lockScreenAnimatedArtwork")
+val LockScreenTallArtworkKey = booleanPreferencesKey("lockScreenTallArtwork")
+val LockScreenQuickActionsKey = booleanPreferencesKey("lockScreenQuickActions")
+val LockScreenKeepAwakeKey = booleanPreferencesKey("lockScreenKeepAwake")
 
 val ShowLikedPlaylistKey = booleanPreferencesKey("show_liked_playlist")
 val ShowDownloadedPlaylistKey = booleanPreferencesKey("show_downloaded_playlist")

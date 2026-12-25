@@ -398,6 +398,40 @@ private fun NewMiniPlayer(
                     }
                 } else baseModifier
             }
+            .then(
+                if (!isListenTogetherGuest) {
+                    Modifier.pointerInput(playerConnection) {
+                        androidx.compose.foundation.gestures.awaitEachGesture {
+                            val down = androidx.compose.foundation.gestures.awaitFirstDown(requireUnconsumed = false)
+                            var dy = 0f
+                            val dismissPx = 72.dp.toPx()
+                            val hit = androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation(down.id) { change, overSlop ->
+                                // Only claim downward drags so pulling UP still expands the player sheet.
+                                if (overSlop > 0f) {
+                                    dy = overSlop
+                                    change.consume()
+                                }
+                            }
+                            if (hit != null && dy > 0f) {
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                    if (!change.pressed) {
+                                        if (dy >= dismissPx) {
+                                            playerConnection.player.stop()
+                                            playerConnection.player.clearMediaItems()
+                                        }
+                                        break
+                                    }
+                                    val deltaY = change.position.y - change.previousPosition.y
+                                    dy += deltaY
+                                    if (deltaY > 0f) change.consume()
+                                }
+                            }
+                        }
+                    }
+                } else Modifier
+            )
     ) {
         Box(
             modifier = Modifier
@@ -879,6 +913,40 @@ private fun LegacyMiniPlayer(
                     }
                 } else baseModifier
             }
+            .then(
+                if (!isListenTogetherGuest) {
+                    Modifier.pointerInput(playerConnection) {
+                        androidx.compose.foundation.gestures.awaitEachGesture {
+                            val down = androidx.compose.foundation.gestures.awaitFirstDown(requireUnconsumed = false)
+                            var dy = 0f
+                            val dismissPx = 72.dp.toPx()
+                            val hit = androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation(down.id) { change, overSlop ->
+                                // Only claim downward drags so pulling UP still expands the player sheet.
+                                if (overSlop > 0f) {
+                                    dy = overSlop
+                                    change.consume()
+                                }
+                            }
+                            if (hit != null && dy > 0f) {
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                    if (!change.pressed) {
+                                        if (dy >= dismissPx) {
+                                            playerConnection.player.stop()
+                                            playerConnection.player.clearMediaItems()
+                                        }
+                                        break
+                                    }
+                                    val deltaY = change.position.y - change.previousPosition.y
+                                    dy += deltaY
+                                    if (deltaY > 0f) change.consume()
+                                }
+                            }
+                        }
+                    }
+                } else Modifier
+            )
     ) {
         // Progress bar - uses drawWithContent to avoid recomposition
         Box(

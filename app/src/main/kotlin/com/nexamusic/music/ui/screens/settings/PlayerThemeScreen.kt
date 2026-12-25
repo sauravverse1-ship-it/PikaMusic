@@ -166,7 +166,7 @@ fun PlayerThemeScreen(
         PlayerBackgroundStyleKey, defaultValue = PlayerBackgroundStyle.GRADIENT
     )
     val (sliderStyle, onSliderStyleChange) = rememberEnumPreference(
-        SliderStyleKey, defaultValue = SliderStyle.DEFAULT
+        SliderStyleKey, defaultValue = SliderStyle.SLIM
     )
     val (staticColorInt, onStaticColorChange) = rememberPreference(
         PlayerStaticColorKey, defaultValue = 0xFF1A1A1A.toInt()
@@ -181,7 +181,7 @@ fun PlayerThemeScreen(
         UseAppleMusicPlayerKey, defaultValue = true
     )
     val (playerLook, onPlayerLookChange) = rememberEnumPreference(
-        PlayerLookKey, defaultValue = PlayerLook.SQUARED
+        PlayerLookKey, defaultValue = PlayerLook.HERO
     )
     val (showPlayerThumbnailShadow, onShowPlayerThumbnailShadowChange) = rememberPreference(
         ShowPlayerThumbnailShadowKey, defaultValue = false

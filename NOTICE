@@ -33,17 +33,21 @@ Official music video matching is adapted from Square
 
 ## ThermalGuard, Audio Pipeline Inspector & Neo-Brutalist Paper accents
 
-`ThermalGuard`, the Audio Pipeline Inspector bit-exact verdict design, and Neo-Brutalist 3D Paper
+`ThermalGuard`, the Audio Pipeline Inspector bit-exact verdict design, Liquid Glass optical tuning
+(`ClearLiquidGlass.kt` / `GlassFill.kt` veil/rim calibration), and Neo-Brutalist 3D Paper
 color/shadow inspiration are adapted from Music Paglu
 (https://github.com/sudhanshu632008-hash/Musicpaglu), Copyright Sudhanshu Singh and contributors,
 licensed under GPL-3.0. See LICENSE.
 
 
-## Fullscreen Canvas, live blur & lyrics backdrop
+## Fullscreen Canvas, live blur, mesh backdrop, fonts & Lock Screen Player
 
 Fullscreen Canvas presentation, live Haze bottom glass blur (`48.dp`, `0.18f` scale, `0.28f` feather mask),
-`SlidingPlayerDeck`, `toggleSpotifyCanvasControlsOnTap`, and `FullArtworkBlurBackdrop` (`128px` 3-pass box
-blur + `FullArtworkScrim`) in `app/.../ui/player/BitChordCanvasChrome.kt` are adapted from TeamBitChord/BitChord
+`SlidingPlayerDeck`, `toggleSpotifyCanvasControlsOnTap`, `FullArtworkBlurBackdrop` (`128px` 3-pass box
+blur + `FullArtworkScrim`), zero-`RenderEffect` `ArtworkMeshBackdrop` (`6×6 → 32×32` smoothstep mesh),
+live Canvas lyrics blur (`56.dp`), bundled `sf_pro_display_*` and `vazirmatn_*` fonts, and the
+Lock Screen Player (`ui/lockscreen/*`: iOS 26 Liquid Glass `GlassText` clock, `LockScreenAccess`,
+`LockScreenController`, `LockScreenActivity`, `LockScreenPlayer`) are adapted from TeamBitChord/BitChord
 (https://github.com/TeamBitChord/BitChord), Copyright its contributors, licensed under GPL-3.0. See LICENSE.
 
 ## Base project

@@ -1344,7 +1344,7 @@
     <string name="color_black">Black</string>
 
     <!-- 8spine Modules -->
-    <string name="modules">Modules</string>
+    <string name="modules">Sources</string>
     <string name="module_sources">Module Sources</string>
     <string name="module_check">Check</string>
     <string name="module_ready">Ready to search</string>
@@ -1380,6 +1380,9 @@
     <string name="font_sans_flex">Sans Flex</string>
     <string name="font_outfit">Outfit</string>
     <string name="font_plus_jakarta_sans">Plus Jakarta Sans</string>
+    <string name="font_sf_pro_display">SF Pro Display (BitChord)</string>
+    <string name="font_sf_pro_display_legacy">SF Pro Display Heavy</string>
+    <string name="font_vazirmatn">Vazirmatn (BitChord)</string>
     <string name="typography_preview">Typography Preview</string>
     <string name="preview_text_quote">"Where words fail, music speaks."</string>
     <string name="font_system_desc">Use the default system typeface.</string>
@@ -1387,6 +1390,9 @@
     <string name="font_sans_flex_desc">A modern versatile flexible sans-serif.</string>
     <string name="font_outfit_desc">A clean and modern geometric sans-serif.</string>
     <string name="font_plus_jakarta_sans_desc">A premium warm geometric sans-serif typeface.</string>
+    <string name="font_sf_pro_display_desc">Apple Music weight-calibrated Display face from BitChord.</string>
+    <string name="font_sf_pro_display_legacy_desc">Original bold/heavy SF Pro Display cuts from BitChord.</string>
+    <string name="font_vazirmatn_desc">Crisp geometric face with full Arabic/Persian script support.</string>
     <!-- Album/playlist detail header -->
     <string name="lossless">Lossless</string>
     <string name="download">Download</string>
@@ -1449,4 +1455,31 @@
     <string name="jam_host_only_desc">Guests listen along but cannot pause, skip or change the queue.</string>
     <string name="jam_view_only">The host has turned off playback controls for guests.</string>
     <string name="jam_leave">Leave party</string>
+
+    <!-- Lock screen player (BitChord port) -->
+    <string name="lock_screen">Lock Screen</string>
+    <string name="lock_screen_player">Lock screen player</string>
+    <string name="lock_screen_player_subtitle">Shows the song full screen over the lock screen while music plays. Swipe up to unlock</string>
+    <string name="lock_screen_player_permission">Allow access</string>
+    <string name="lock_screen_player_permission_subtitle">Needs \"Display over other apps\" to appear when the screen turns off</string>
+    <string name="lock_screen_flashlight">Flashlight</string>
+    <string name="lock_screen_open_app">Open Pika Music</string>
+    <string name="lock_screen_footer">The player stands over your phone\'s own lock screen rather than replacing it, so your PIN, pattern and fingerprint still guard the phone. Swipe up or press Back to reach it.</string>
+    <string name="lock_screen_when_paused">Show while paused</string>
+    <string name="lock_screen_when_paused_subtitle">Also appears when a song is paused, not only while music plays</string>
+    <string name="lock_screen_clock">Clock</string>
+    <string name="lock_screen_clock_subtitle">A compact line beside the date, or the large Liquid Glass clock above the artwork</string>
+    <string name="lock_screen_clock_compact">Compact</string>
+    <string name="lock_screen_clock_large">Large</string>
+    <string name="lock_screen_animated_artwork">Animated artwork</string>
+    <string name="lock_screen_animated_artwork_subtitle">Plays Canvas and motion covers on the lock screen</string>
+    <string name="lock_screen_tall_artwork">Tall artwork</string>
+    <string name="lock_screen_tall_artwork_subtitle">Crops still covers to a tall 3:4 frame instead of a square</string>
+    <string name="lock_screen_quick_actions">Flashlight and Pika Music buttons</string>
+    <string name="lock_screen_quick_actions_subtitle">The two round glass buttons under the player: the flashlight, and one that unlocks into the app</string>
+    <string name="lock_screen_keep_awake">Keep screen awake</string>
+    <string name="lock_screen_keep_awake_subtitle">Stops the screen timing out while the player shows. Uses more battery</string>
+    <string name="prefer_music_version_only">Prefer music version only</string>
+    <string name="prefer_music_version_only_desc">Filter out unofficial music video uploads when searching and building queues</string>
+    <string name="audio_pipeline_button">Audio Pipeline</string>
 </resources>

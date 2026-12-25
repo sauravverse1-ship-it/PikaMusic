@@ -44,6 +44,7 @@ import com.nexamusic.music.constants.DisableLoadMoreWhenRepeatAllKey
 import com.nexamusic.music.constants.EnableSaavnStreamingKey
 import com.nexamusic.music.constants.HistoryDuration
 import com.nexamusic.music.constants.PersistentShuffleAcrossQueuesKey
+import com.nexamusic.music.constants.PreferMusicVersionOnlyKey
 import com.nexamusic.music.constants.PreventDuplicateTracksInQueueKey
 import com.nexamusic.music.constants.SaavnAudioQuality
 import com.nexamusic.music.constants.SaavnAudioQualityKey
@@ -137,6 +138,14 @@ fun PlayerAdvancedSettings(
         defaultValue = false
     )
 
+    val (hideVideoSongsFallback, _) = rememberPreference(
+        com.nexamusic.music.constants.HideVideoSongsKey,
+        defaultValue = false
+    )
+    val (preferMusicVersionOnly, onPreferMusicVersionOnlyChange) = rememberPreference(
+        PreferMusicVersionOnlyKey,
+        defaultValue = true
+    )
     val (stopMusicOnTaskClear, onStopMusicOnTaskClearChange) = rememberPreference(
         StopMusicOnTaskClearKey,
         defaultValue = false
@@ -178,6 +187,26 @@ fun PlayerAdvancedSettings(
                                 onClick = { onCrossfadeGaplessChange(!crossfadeGapless) }
                             ))
                         }
+                        add(IosSettingsItem(
+                            icon = painterResource(R.drawable.music_note),
+                            title = { Text(stringResource(R.string.prefer_music_version_only)) },
+                            description = {
+                                Text(
+                                    if (hideVideoSongsFallback) {
+                                        stringResource(R.string.prefer_music_version_only_desc) + " (Hide video songs is also on)"
+                                    } else {
+                                        stringResource(R.string.prefer_music_version_only_desc)
+                                    }
+                                )
+                            },
+                            trailingContent = {
+                                Switch(
+                                    checked = preferMusicVersionOnly,
+                                    onCheckedChange = onPreferMusicVersionOnlyChange
+                                )
+                            },
+                            onClick = { onPreferMusicVersionOnlyChange(!preferMusicVersionOnly) }
+                        ))
                         add(IosSettingsItem(
                             icon = painterResource(R.drawable.library_music),
                             title = { Text(stringResource(R.string.show_video_switch)) },
