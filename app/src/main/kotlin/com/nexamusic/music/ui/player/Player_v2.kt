@@ -151,7 +151,6 @@ import com.nexamusic.music.LocalTabView
 import com.nexamusic.music.constants.ShowUpNextKey
 import com.nexamusic.music.constants.HideVolumeBarKey
 import com.nexamusic.music.constants.LowEndPerformanceModeKey
-import com.nexamusic.music.utils.ThermalGuard
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -313,7 +312,6 @@ private fun PlayerV2Content(
     val canvasHaze = remember { HazeState() }
     val canvasDeckReveal = remember { Animatable(1f) }
     val (lowEndMode) = rememberPreference(LowEndPerformanceModeKey, false)
-    val thermalPaused by ThermalGuard.pauseDecorative.collectAsStateWithLifecycle()
     val videoLifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     LaunchedEffect(canvasVideo, watchVideo, videoStream?.videoId, state.isCollapsed, videoLifecycleOwner) {
         if (!watchVideo || videoStream == null || state.isCollapsed) return@LaunchedEffect
@@ -664,7 +662,8 @@ private fun PlayerV2Content(
     val canvasLyricsLiveBackdrop = canvasMounted &&
         playerState == PlayerInternalState.LYRICS &&
         canvasVideo.hasRenderedCanvasFrame
-    val lyricsUsesDarkBlur = playerState == PlayerInternalState.LYRICS && !lowEndMode && !thermalPaused
+    // ThermalGuard pauses decorative theme animations only, keeping in-player lyrics blur intact.
+    val lyricsUsesDarkBlur = playerState == PlayerInternalState.LYRICS && !lowEndMode
     val forceLightChrome = canvasPresentation || lyricsUsesDarkBlur
 
     val adaptivePrimary by animateColorAsState(
@@ -807,7 +806,7 @@ private fun PlayerV2Content(
         BitChordCanvasBottomBlurLayer(
             visible = canvasPresentation && !isCanvasFullscreen,
             hazeState = canvasHaze,
-            reduced = lowEndMode || thermalPaused || canvasOverlayBlockingBlur,
+            reduced = lowEndMode || canvasOverlayBlockingBlur,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
 
@@ -818,7 +817,7 @@ private fun PlayerV2Content(
                 alpha = lyricsBackdropAlpha,
                 hazeState = canvasHaze,
                 canvasLive = true,
-                reduced = lowEndMode || thermalPaused,
+                reduced = lowEndMode,
             )
         }
 
@@ -2047,8 +2046,15 @@ private fun PlayerV2Content(
                         .padding(top = 12.dp, bottom = bottomBarPad),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                // Use a lighter tint for icons over the vibrant artwork.
-                val bottomTint = if (additiveChrome) adaptivePrimary.copy(alpha = 0.62f) else adaptiveSecondary
+                // Use a lighter tint for icons over the vibrant artwork, gently warmed by the active theme.
+                val bottomOverride = com.nexamusic.music.ui.theme.LocalThemeOverrideControls.current
+                val bottomDecorSpec = if (bottomOverride) com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current else null
+                val baseBottomTint = if (additiveChrome) adaptivePrimary.copy(alpha = 0.62f) else adaptiveSecondary
+                val bottomTint = if (bottomDecorSpec?.theme == com.nexamusic.music.ui.theme.AppDecorationTheme.NEW_YEAR) {
+                    androidx.compose.ui.graphics.lerp(baseBottomTint, Color(0xFFFDE68A), 0.34f)
+                } else {
+                    baseBottomTint
+                }
                 // Chrome is applied per tab, not on the whole row: an additive layer would turn the selected
                 // tab's dark glyph into a hole.
                 val tabChrome = Modifier

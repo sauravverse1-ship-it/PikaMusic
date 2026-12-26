@@ -24,6 +24,11 @@ enum class AppDecorationTheme(
         subtitle = "Original frosted glass & dynamic colors",
         badge = "GLASS",
     ),
+    NEW_YEAR(
+        displayName = "New Year 2027",
+        subtitle = "Midnight obsidian, champagne gold & rising fireworks",
+        badge = "2027",
+    ),
     COLD_WINTER(
         displayName = "Cold Winter",
         subtitle = "Glacial ice blues, frost rims & falling snow",
@@ -210,6 +215,26 @@ fun AppDecorationTheme.paletteSpec(
                 particleSecondary = Color(0xFFBAE6FD),
             )
         }
+        AppDecorationTheme.NEW_YEAR -> DecorationPaletteSpec(
+            theme = this,
+            isDark = true,
+            background = Color(0xFF060711),
+            elevatedBackground = Color(0xFF0D0F1E),
+            cardBackground = Color(0xFF13162B),
+            cardSecondaryBackground = Color(0xFF1B1F3A),
+            borderColor = Color(0xFF5C4E2A),
+            accentColor = Color(0xFFF5C542),
+            primaryText = Color(0xFFFFFCF2),
+            secondaryText = Color(0xFFE6D6A8),
+            tertiaryText = Color(0xFF9C9175),
+            fillColor = Color(0xFF232747),
+            glassTintColor = Color(0xFF101326),
+            glassHighlightColor = Color(0xFFFDE68A),
+            topWashColor = Color(0xFFD97706),
+            usesPaperSurface = false,
+            particlePrimary = Color(0xFFFDE68A),
+            particleSecondary = Color(0xFFFB7185),
+        )
         AppDecorationTheme.CHRISTMAS -> DecorationPaletteSpec(
             theme = this,
             isDark = true,
@@ -622,7 +647,7 @@ fun ColorScheme.applyDecorationSpec(spec: DecorationPaletteSpec, pureBlack: Bool
     onSurface = spec.primaryText,
     onSurfaceVariant = spec.secondaryText,
     primary = spec.accentColor,
-    onPrimary = if (spec.isDark && spec.accentColor != Color(0xFF5CE1FF) && spec.accentColor != Color(0xFFF59E0B) && spec.accentColor != Color(0xFF2DD4BF)) Color.White else Color.Black,
+    onPrimary = if (spec.isDark && spec.accentColor != Color(0xFF5CE1FF) && spec.accentColor != Color(0xFFF59E0B) && spec.accentColor != Color(0xFFF5C542) && spec.accentColor != Color(0xFF2DD4BF)) Color.White else Color.Black,
     primaryContainer = spec.cardSecondaryBackground,
     onPrimaryContainer = spec.primaryText,
     secondary = spec.accentColor,

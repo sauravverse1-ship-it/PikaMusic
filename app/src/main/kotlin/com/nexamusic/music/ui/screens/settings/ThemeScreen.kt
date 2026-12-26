@@ -128,7 +128,7 @@ fun ThemeScreen(
     val (_, onDynamicThemeChange) = rememberPreference(DynamicThemeKey, defaultValue = true)
     val (decorationTheme, onDecorationThemeChange) = rememberEnumPreference(
         AppDecorationThemeKey,
-        AppDecorationTheme.CHRISTMAS,
+        AppDecorationTheme.NEW_YEAR,
     )
     val (ambientDecorationsEnabled, onAmbientDecorationsChange) = rememberPreference(
         AmbientDecorationsEnabledKey,
@@ -575,6 +575,47 @@ private fun DecorationThemeControls(
                     Switch(
                         checked = touchAnimsEnabled,
                         onCheckedChange = setTouchAnimsEnabled,
+                    )
+                }
+            }
+
+            AnimatedVisibility(visible = decorationTheme == AppDecorationTheme.NEW_YEAR) {
+                var showNewYearPreview by remember { mutableStateOf(false) }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(AppTheme.colorScheme.surface)
+                        .clickable { showNewYearPreview = true }
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = "Preview Jan 1 New Year Banner",
+                            style = AppTheme.typography.bodyMedium,
+                            color = AppTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = "Auto-pops once on January 1 in Liquid Glass with interactive fireworks.",
+                            style = AppTheme.typography.bodySmall,
+                            color = AppTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        text = "Preview",
+                        style = AppTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFF5C542),
+                    )
+                }
+                if (showNewYearPreview) {
+                    com.nexamusic.music.ui.component.NewYearGlassBannerDialog(
+                        year = 2027,
+                        themeAlreadyActive = true,
+                        onApplyTheme = {},
+                        onDismiss = { showNewYearPreview = false },
                     )
                 }
             }

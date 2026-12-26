@@ -104,16 +104,23 @@ internal object ModulePlaybackResolver {
             val completion = launch { jobs.joinAll(); answers.close() }
             try {
                 val first = answers.receiveCatching().getOrNull() ?: return@supervisorScope null
-                if (first.priority == 0) return@supervisorScope first
+                val firstIsHiFi = first.lossless || first.atmos
+                if (firstIsHiFi && first.priority == 0) return@supervisorScope first
                 val candidates = mutableListOf(first)
-                val grace = minOf(400L, deadline - System.nanoTime() / 1_000_000 - 20L)
+                // Give other enabled sources a brief window to deliver lossless/Atmos even if
+                // a faster source replied first with only a lossy AAC/MP3 stream.
+                val graceMs = if (firstIsHiFi) 400L else 900L
+                val grace = minOf(graceMs, deadline - System.nanoTime() / 1_000_000 - 20L)
                 if (grace > 0) withTimeoutOrNull(grace) {
                     for (answer in answers) {
                         candidates.add(answer)
-                        if (answer.priority == 0) break
+                        if ((answer.lossless || answer.atmos) && answer.priority == 0) break
                     }
                 }
-                candidates.minByOrNull { it.priority }
+                candidates.minWithOrNull(
+                    compareByDescending<Match> { it.lossless || it.atmos }
+                        .thenBy { it.priority },
+                )
             } finally {
                 jobs.forEach { it.cancel() }
                 completion.cancel()
@@ -151,7 +158,13 @@ internal object ModulePlaybackResolver {
             duration = request.duration,
             settings = settingsFor(wanted),
         )
-        val tiers = (listOf(wanted) +
+        val losslessUpgradeTier = if (request.allowLossless && !request.forceSelectedQuality && request.audioQuality != AudioQuality.LOW && !tierIsLossless(wanted)) {
+            listOf(compatibleQuality(loaded, "LOSSLESS"))
+        } else {
+            emptyList()
+        }
+        val tiers = (losslessUpgradeTier +
+            listOf(wanted) +
             (if (wantsAtmos(wanted)) listOf(stereoQuality(loaded)) else emptyList()) +
             (if (wanted != "LOW") listOf("HIGH") else emptyList())).distinct()
 
@@ -168,7 +181,7 @@ internal object ModulePlaybackResolver {
                 val atmos = isAtmos(stream, mime)
                 if (atmos && (!supportsAtmos || request.forceSelectedQuality)) continue
 
-                val lossless = mime.contains("flac", true) || mime.contains("alac", true)
+                val lossless = mime.contains("flac", true) || mime.contains("alac", true) || mime.contains("wav", true)
                 if (lossless && (!request.allowLossless || request.forceSelectedQuality)) continue
                 if (tierIsLossless(tier) && !lossless) continue
                 if (wantsAtmos(tier) && !atmos) continue
@@ -197,7 +210,7 @@ internal object ModulePlaybackResolver {
             )
             val mime = mimeType(directStream, track, directUrl)
             val atmos = isAtmos(directStream, mime)
-            val lossless = mime.contains("flac", true) || mime.contains("alac", true)
+            val lossless = mime.contains("flac", true) || mime.contains("alac", true) || mime.contains("wav", true)
             if (atmos && (!supportsAtmos || request.forceSelectedQuality)) continue
             if (lossless && (!request.allowLossless || request.forceSelectedQuality)) continue
             return Match(
@@ -294,7 +307,8 @@ internal object ModulePlaybackResolver {
         return when {
             "EAC3" in description || "EC-3" in description || "ATMOS" in description -> "audio/mp4; codecs=\"ec-3\""
             "ALAC" in description -> "audio/mp4; codecs=\"alac\""
-            "FLAC" in description || "LOSSLESS" in description || "HIRES" in description -> "audio/flac"
+            "FLAC" in description || "LOSSLESS" in description || "HIRES" in description || "HI_RES" in description || "HI-RES" in description -> "audio/flac"
+            "WAV" in description || "PCM" in description -> "audio/wav"
             "OPUS" in description -> "audio/ogg; codecs=\"opus\""
             "AAC" in description || ".M4A" in description -> "audio/mp4"
             else -> "audio/mpeg"

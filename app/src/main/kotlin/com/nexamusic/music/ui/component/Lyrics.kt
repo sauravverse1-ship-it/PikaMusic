@@ -456,7 +456,7 @@ fun Lyrics(
     val romanizeHindiLyrics by rememberPreference(LyricsRomanizeHindiKey, true)
     val romanizePunjabiLyrics by rememberPreference(LyricsRomanizePunjabiKey, true)
     val lyricsGlowEffect by rememberPreference(LyricsGlowEffectKey, true)
-    val lyricsAnimationStyle by rememberEnumPreference(LyricsAnimationStyleKey, LyricsAnimationStyle.FLAMINGO)
+    val lyricsAnimationStyle by rememberEnumPreference(LyricsAnimationStyleKey, LyricsAnimationStyle.BITCHORD)
     val lyricsFontSelection by rememberPreference(com.nexamusic.music.constants.LyricsFontKey, "default")
     val lyricsFontFamily = com.nexamusic.music.lyrics.rememberLyricsFont(lyricsFontSelection)
     val lyricsTextSize by rememberPreference(LyricsTextSizeKey, 30f)
@@ -681,13 +681,14 @@ fun Lyrics(
     var showMaxSelectionToast by remember { mutableStateOf(false) }
 
     val isLyricsProviderShown = lyricsEntity?.provider != null && lyricsEntity?.provider != "Unknown" && !isSelectionModeActive
+    val usesBitChordRenderer = lyricsAnimationStyle == LyricsAnimationStyle.BITCHORD && lines.isNotEmpty()
     val usesAppleMusicV3Renderer = lyricsAnimationStyle == LyricsAnimationStyle.APPLE_V3 && lines.isNotEmpty()
     val usesArchiveTuneRenderer = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
         lyricsAnimationStyle == LyricsAnimationStyle.ARCHIVE_TUNE &&
         lines.hasKaraokeTimings()
     val usesFlamingoRenderer = lyricsAnimationStyle == LyricsAnimationStyle.FLAMINGO && lines.isNotEmpty()
     val usesCrawlRenderer = lyricsAnimationStyle == LyricsAnimationStyle.STAR_CRAWL && lines.isNotEmpty()
-    val hasProviderRow = isLyricsProviderShown && !usesAppleMusicV3Renderer && !usesArchiveTuneRenderer && !usesFlamingoRenderer && !usesCrawlRenderer
+    val hasProviderRow = isLyricsProviderShown && !usesBitChordRenderer && !usesAppleMusicV3Renderer && !usesArchiveTuneRenderer && !usesFlamingoRenderer && !usesCrawlRenderer
 
     val lazyListState = rememberLazyListState()
     val rubber = rememberLyricRubber(lazyListState)
@@ -790,7 +791,7 @@ fun Lyrics(
         initialScrollDone = false
     }
     LaunchedEffect(currentLineIndex, lastPreviewTime, initialScrollDone, isAutoScrollEnabled, scrollLyrics, isSeeking, hasProviderRow, lines, lazyListState.layoutInfo.totalItemsCount) {
-        if (!isSynced || usesFlamingoRenderer || usesCrawlRenderer || usesArchiveTuneRenderer || !scrollLyrics) return@LaunchedEffect
+        if (!isSynced || usesBitChordRenderer || usesAppleMusicV3Renderer || usesFlamingoRenderer || usesCrawlRenderer || usesArchiveTuneRenderer || !scrollLyrics) return@LaunchedEffect
         // The playhead-to-line lookup starts asynchronously. Don't interpret its
         // initial -1 as line zero and briefly jump to the start of the lyrics.
         if (currentLineIndex < 0) return@LaunchedEffect
@@ -836,6 +837,48 @@ fun Lyrics(
 
         if (lyrics == LYRICS_NOT_FOUND || (lyrics != null && lines.all { it.text.isBlank() })) {
             LyricsEmptyNote(fontFamily = lyricsFontFamily, color = AppTheme.colorScheme.secondary)
+        } else if (usesBitChordRenderer) {
+            val lyricsOffset = currentSong?.song?.lyricsOffset?.toLong() ?: 0L
+            val showRomanized = currentSong?.romanizeLyrics == true && (
+                romanizeJapaneseLyrics || romanizeKoreanLyrics || romanizeRussianLyrics ||
+                    romanizeUkrainianLyrics || romanizeSerbianLyrics || romanizeBulgarianLyrics ||
+                    romanizeBelarusianLyrics || romanizeKyrgyzLyrics || romanizeMacedonianLyrics ||
+                    romanizeChineseLyrics || romanizeHindiLyrics || romanizePunjabiLyrics
+                )
+            val lyricsIsPlaying by playerConnection.isPlaying.collectAsStateWithLifecycle()
+            BitChordLyricsPanel(
+                lines = lines,
+                positionMs = { (sliderPositionProvider() ?: playerConnection.player.currentPosition) + lyricsOffset },
+                isPlaying = lyricsIsPlaying,
+                isSynced = isSynced,
+                autoScrollEnabled = scrollLyrics && isAutoScrollEnabled,
+                useBlur = lyricsStandardBlur,
+                glow = lyricsGlowEffect,
+                showTranslation = hasActiveTranslations,
+                showRomanized = showRomanized,
+                textColor = textColor,
+                onSeek = { targetMs ->
+                    if (isSynced && changeLyrics && !isGuest) {
+                        playerConnection.player.seekTo((targetMs - lyricsOffset).coerceAtLeast(0L))
+                    }
+                },
+                onLineLongPress = { index ->
+                    if (!isSelectionModeActive) {
+                        isSelectionModeActive = true
+                        selectedIndices.add(index)
+                    } else if (selectedIndices.contains(index)) {
+                        selectedIndices.remove(index)
+                        if (selectedIndices.isEmpty()) isSelectionModeActive = false
+                    } else if (selectedIndices.size < maxSelectionLimit) {
+                        selectedIndices.add(index)
+                    } else {
+                        showMaxSelectionToast = true
+                    }
+                },
+                selectedIndices = selectedIndices.toSet(),
+                isSelectionModeActive = isSelectionModeActive,
+                modifier = Modifier.fillMaxSize(),
+            )
         } else if (usesAppleMusicV3Renderer) {
             val lyricsOffset = currentSong?.song?.lyricsOffset?.toLong() ?: 0L
             AppleMusicV3Lyrics(

@@ -255,7 +255,7 @@ internal fun AppRootContent(
     val themeColor = Color(selectedThemeColorInt)
     val decorationTheme by rememberEnumPreference(
         com.nexamusic.music.constants.AppDecorationThemeKey,
-        defaultValue = AppDecorationTheme.CHRISTMAS,
+        defaultValue = AppDecorationTheme.NEW_YEAR,
     )
     val (ambientDecorationsEnabled) = rememberPreference(
         com.nexamusic.music.constants.AmbientDecorationsEnabledKey,
@@ -338,7 +338,7 @@ internal fun AppRootContent(
 
             val (innerTubeCookie) = rememberPreference(InnerTubeCookieKey, "")
             val (hideYouTubeLoginReminder, setHideYouTubeLoginReminder) =
-                rememberPreference(HideYouTubeLoginReminderKey, defaultValue = false)
+                rememberPreference(HideYouTubeLoginReminderKey, defaultValue = true)
             val isYouTubeLoggedIn = remember(innerTubeCookie) {
                 val authenticatedCookies = setOf(
                     "SID", "HSID", "SSID", "APISID", "SAPISID",
@@ -384,10 +384,10 @@ internal fun AppRootContent(
             val glassEffectConfig = glassConfigState.config
             val darkGlassEffectConfig = rememberGlassConfigState(artworkChromeDark = true).config
             val thermalPaused by com.nexamusic.music.utils.ThermalGuard.pauseDecorative.collectAsStateWithLifecycle()
-            // Gate backdrop capture once for devices that cannot render glass, low-end performance mode, thermal throttling, or solid paper mode.
+            // Gate backdrop capture once for devices that cannot render glass, low-end performance mode, or solid paper mode.
+            // ThermalGuard only pauses decorative theme animations, keeping Liquid Glass & in-player blur intact.
             val glassAllowed = isGlassAllowed() &&
                 !lowEndPerformanceMode &&
-                !thermalPaused &&
                 decorationTheme != AppDecorationTheme.PINTEREST_PAPER &&
                 decorationTheme != AppDecorationTheme.NEO_PAPER
 
@@ -1472,6 +1472,51 @@ internal fun AppRootContent(
                         onNavigate = { route ->
                             showSettingDialoge = false
                             navController.navigateToAppRoute(route)
+                        },
+                    )
+                }
+                // Interactive Liquid Glass "Happy New Year" banner shown automatically on January 1 each year.
+                val (newYearDismissedYear, setNewYearDismissedYear) = rememberPreference(
+                    com.nexamusic.music.constants.NewYearBannerDismissedYearKey,
+                    defaultValue = 0,
+                )
+                val todayCal = remember { java.util.Calendar.getInstance() }
+                val isNewYearsDay = todayCal.get(java.util.Calendar.MONTH) == java.util.Calendar.JANUARY &&
+                    todayCal.get(java.util.Calendar.DAY_OF_MONTH) == 1
+                val currentYear = todayCal.get(java.util.Calendar.YEAR)
+                val showNewYearBanner = isNewYearsDay && newYearDismissedYear != currentYear
+                if (showNewYearBanner) {
+                    val (_, setDecorationThemePref) = rememberEnumPreference(
+                        AppDecorationThemeKey,
+                        defaultValue = AppDecorationTheme.NEW_YEAR,
+                    )
+                    com.nexamusic.music.ui.component.NewYearGlassBannerDialog(
+                        year = currentYear,
+                        themeAlreadyActive = decorationTheme == AppDecorationTheme.NEW_YEAR,
+                        onApplyTheme = { setDecorationThemePref(AppDecorationTheme.NEW_YEAR) },
+                        onDismiss = { setNewYearDismissedYear(currentYear) },
+                    )
+                }
+                // Recurring 7-day Telegram channel invite popup (never stacks on top of the Jan 1 banner).
+                val (telegramLastShownMs, setTelegramLastShownMs) = rememberPreference(
+                    com.nexamusic.music.constants.TelegramPopupLastShownMsKey,
+                    defaultValue = 0L,
+                )
+                val (telegramJoined, setTelegramJoined) = rememberPreference(
+                    com.nexamusic.music.constants.TelegramPopupJoinedKey,
+                    defaultValue = false,
+                )
+                val nowMs = remember { System.currentTimeMillis() }
+                if (!showNewYearBanner && !telegramJoined &&
+                    (telegramLastShownMs == 0L || nowMs - telegramLastShownMs >= com.nexamusic.music.ui.component.TELEGRAM_POPUP_INTERVAL_MS)
+                ) {
+                    com.nexamusic.music.ui.component.TelegramJoinPopupDialog(
+                        onJoin = {
+                            setTelegramJoined(true)
+                            setTelegramLastShownMs(System.currentTimeMillis())
+                        },
+                        onLater = {
+                            setTelegramLastShownMs(System.currentTimeMillis())
                         },
                     )
                 }

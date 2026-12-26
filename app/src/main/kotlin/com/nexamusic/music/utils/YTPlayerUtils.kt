@@ -115,9 +115,10 @@ private fun isAgeRestrictedStatus(status: String): Boolean =
 private val SEARCH_QUERY_WHITESPACE = Regex("\\s+")
 private val YOUTUBE_TOPIC_SUFFIX = Regex("(?i)\\s*-\\s*topic\\b")
 private val YOUTUBE_VEVO_SUFFIX = Regex("(?i)\\s*VEVO\\b")
-private val YOUTUBE_OFFICIAL_TAG = Regex("(?i)\\(\\s*official\\s*(video|music\\s*video|audio)?\\s*\\)")
+private val YOUTUBE_OFFICIAL_TAG = Regex("(?i)\\(\\s*(?:official\\s*(?:video|music\\s*video|audio)?|audio|full\\s*video|lyrical|4k|hd)\\s*\\)")
 private val YOUTUBE_LYRICS_TAG = Regex("(?i)\\(\\s*lyrics?\\s*\\)")
 private val YOUTUBE_BRACKETED_TAG = Regex("\\[.*?\\]")
+private val YOUTUBE_PIPE_SUFFIX = Regex("\\s*\\|.*$")
 private val MUSIC_NOTES = Regex("[\\u266A\\u266B]")
 
 private fun normalizeSearchQuery(query: String): String =
@@ -136,7 +137,7 @@ private fun resolveArtists(songArtists: List<String>?, author: String): List<Str
 }
 
 private fun cleanYouTubeTitle(title: String, artists: List<String>): String {
-    var cleaned = title
+    var cleaned = title.replace(YOUTUBE_PIPE_SUFFIX, "")
     for (artist in artists) {
         val artistPrefix = Regex("(?i)^\\s*${Regex.escape(artist)}\\s*[-–—]\\s*")
         cleaned = cleaned.replace(artistPrefix, "")
@@ -369,10 +370,33 @@ object YTPlayerUtils {
         preferAac: Boolean = false,
     ): Result<PlaybackData> {
         if (context != null) {
-            // Honor selected quality only when Saavn is enabled.
-            val forceSelectedQuality = context.dataStore.get(EnableSaavnStreamingKey, false) &&
+            // Saavn's quality toggle only applies to Saavn itself — never block lossless
+            // streams from user-added Sources (Spine) or Tidal.
+            val saavnEnabled = context.dataStore.get(EnableSaavnStreamingKey, false)
+            val forceSelectedQuality = saavnEnabled &&
                 context.dataStore.get(ForceSelectedQualityKey, false)
+            val tidalEnabled = context.dataStore.get(EnableTidalStreamingKey, false)
 
+            // Share one metadata lookup across Spine, Tidal, and JioSaavn so slow networks
+            // do not burn three consecutive timeouts and silently skip lossless sources.
+            var cachedMetaLoaded = false
+            var cachedSong: com.music.innertube.models.SongItem? = null
+            var cachedMeta: PlayerResponse? = null
+            suspend fun loadMetadata(timeoutMs: Long = 8_000L): Pair<com.music.innertube.models.SongItem?, PlayerResponse?> {
+                if (!cachedMetaLoaded) {
+                    val fetched = withTimeoutOrNull(timeoutMs) {
+                        resolvePlaybackMetadata(videoId, playlistId)
+                    }
+                    if (fetched != null) {
+                        cachedSong = fetched.first
+                        cachedMeta = fetched.second
+                        cachedMetaLoaded = true
+                    }
+                }
+                return cachedSong to cachedMeta
+            }
+
+            var lossySourceFallback: PlaybackData? = null
             if (!forceStandardAudio) {
                 Timber.tag(TAG).d("═══ SPINE INTERCEPT START ═══ videoId=$videoId")
                 val enabledModulesJson = context.dataStore.get(EnabledModulesKey, "[]")
@@ -400,10 +424,8 @@ object YTPlayerUtils {
 
                     Timber.tag(TAG).d("  Resolving YouTube metadata for search query...")
 
-                    val metadata = withTimeoutOrNull(5_000L) {
-                        resolvePlaybackMetadata(videoId, playlistId)
-                    } ?: return@runCatching null
-                    val (currentSong, meta) = metadata
+                    val (currentSong, meta) = loadMetadata(8_000L)
+                    if (!cachedMetaLoaded) return@runCatching null
 
                     val title = currentSong?.title ?: meta?.videoDetails?.title.orEmpty()
                     Timber.tag(TAG).d("  Resolved title=\"$title\" from ${if (currentSong != null) "YouTube.next" else "videoDetails"}")
@@ -429,11 +451,18 @@ object YTPlayerUtils {
                         query = query,
                         audioQuality = audioQuality,
                         allowLossless = allowLossless,
-                        forceSelectedQuality = forceSelectedQuality,
+                        forceSelectedQuality = false,
                     ) ?: return@runCatching null
 
                     val playback = with(ModulePlaybackResolver) { match.playbackData(meta) }
-                    return Result.success(playback)
+                    if (match.lossless || match.atmos || !saavnEnabled) {
+                        return Result.success(playback)
+                    }
+                    // Source only had lossy audio while JioSaavn is enabled: hold it so we can
+                    // still check Tidal Lossless and JioSaavn 320kbps before falling back.
+                    Timber.tag(TAG).d("SPINE returned non-lossless (${match.mimeType}); checking lossless Tidal / Saavn fallback first")
+                    lossySourceFallback = playback
+                    null
                 }.onFailure { e ->
                     if (e is kotlinx.coroutines.CancellationException) throw e
                     Timber.tag(TAG).e(e, "═══ SPINE INTERCEPT ERROR ═══")
@@ -442,10 +471,10 @@ object YTPlayerUtils {
             } // !forceStandardAudio
 
             // Try Tidal lossless before Saavn when enabled.
-            if (!forceStandardAudio && !forceSelectedQuality && allowLossless && context.dataStore.get(EnableTidalStreamingKey, false)) {
+            if (!forceStandardAudio && allowLossless && tidalEnabled) {
                 Timber.tag(TAG).d("Lossless enabled — trying TIDAL for videoId=$videoId")
                 val tidalResult = runCatching {
-                    val (currentSong, meta) = resolvePlaybackMetadata(videoId, playlistId)
+                    val (currentSong, meta) = loadMetadata(8_000L)
 
                     val title = currentSong?.title ?: meta?.videoDetails?.title.orEmpty()
                     if (title.isBlank()) return@runCatching null
@@ -534,11 +563,10 @@ object YTPlayerUtils {
                 Timber.tag(TAG).d("TIDAL intercept failed or returned null — trying next source")
             }
 
-            val saavnEnabled = context.dataStore.get(EnableSaavnStreamingKey, false)
-            if (saavnEnabled && !preferAac) {
+            if (saavnEnabled && (!preferAac || forceSelectedQuality)) {
                 Timber.tag(TAG).d("JioSaavn streaming enabled — trying Saavn for videoId=$videoId")
                 val saavnResult = runCatching {
-                    val (currentSong, meta) = resolvePlaybackMetadata(videoId, playlistId)
+                    val (currentSong, meta) = loadMetadata(8_000L)
 
                     // Prefer the YouTube Music next() title; fall back to videoDetails title
                     val title = currentSong?.title
@@ -659,12 +687,21 @@ object YTPlayerUtils {
                 if (saavnResult != null) {
                     return Result.success(saavnResult)
                 }
+                val fallback = lossySourceFallback
+                if (fallback != null) {
+                    Timber.tag(TAG).d("Saavn had no match — falling back to non-lossless source match")
+                    return Result.success(fallback)
+                }
                 if (!context.dataStore.get(SaavnFallbackToYouTubeKey, true)) {
                     Timber.tag(TAG).d("Saavn intercept failed and YouTube fallback is off — failing playback")
                     return Result.failure(IOException("No matching track found on JioSaavn"))
                 }
                 // Any exception or null → fall through to YouTube below
                 Timber.tag(TAG).d("Saavn intercept failed or returned null — falling back to YouTube")
+            }
+            val remainingFallback = lossySourceFallback
+            if (remainingFallback != null) {
+                return Result.success(remainingFallback)
             }
         }
 
@@ -776,6 +813,16 @@ object YTPlayerUtils {
         val isLoggedIn = YouTube.cookie != null
         Timber.tag(logTag).d("Session authentication status: ${if (isLoggedIn) "Logged in" else "Not logged in"}")
 
+        // On a fresh install before App.kt finishes fetching visitorData asynchronously, fetch
+        // one lazily so the very first anonymous playback request carries X-Goog-Visitor-Id.
+        if (!isLoggedIn && YouTube.visitorData.isNullOrBlank()) {
+            val freshVisitorData = YouTube.visitorData().getOrNull()?.takeIf { it.isNotBlank() && it != "null" }
+            if (freshVisitorData != null) {
+                YouTube.visitorData = freshVisitorData
+                Timber.tag(logTag).d("Fetched guest visitorData lazily for anonymous playback")
+            }
+        }
+
         // Extracting a timestamp downloads and parses player JavaScript, so do it only
         // for clients that require one and at most once per playback attempt.
         var signatureTimestampValue: Int? = null
@@ -830,14 +877,21 @@ object YTPlayerUtils {
 
         Timber.tag(logTag).d("Attempting to get player response using MAIN_CLIENT: ${MAIN_CLIENT.clientName}")
         PlaybackLogManager.log(PlaybackLogLevel.DEBUG, "Trying ${MAIN_CLIENT.clientName} (Main)")
-        var mainPlayerResponse =
-            YouTube.player(videoId, playlistId, MAIN_CLIENT, signatureTimestampFor(MAIN_CLIENT), poToken?.playerRequestPoToken).getOrThrow()
+        var mainPlayerResponse: PlayerResponse? =
+            YouTube.player(videoId, playlistId, MAIN_CLIENT, signatureTimestampFor(MAIN_CLIENT), poToken?.playerRequestPoToken).getOrNull()
 
         var usedAgeRestrictedClient: YouTubeClient? = null
         val wasOriginallyAgeRestricted: Boolean
 
         // ANDROID_VR uses LOGIN_REQUIRED for bot detection, not age gating.
-        val mainStatus = mainPlayerResponse.playabilityStatus.status
+        val mainStatus = mainPlayerResponse?.playabilityStatus?.status.orEmpty()
+        if (!isLoggedIn && (mainPlayerResponse == null || mainStatus == "LOGIN_REQUIRED")) {
+            val refreshedVisitor = YouTube.visitorData().getOrNull()?.takeIf { it.isNotBlank() && it != "null" }
+            if (refreshedVisitor != null && refreshedVisitor != YouTube.visitorData) {
+                YouTube.visitorData = refreshedVisitor
+                Timber.tag(logTag).d("Rotated guest visitorData after main client returned ${mainStatus.ifBlank { "null" }}")
+            }
+        }
         val isAgeRestrictedFromResponse = isAgeRestrictedStatus(mainStatus)
         wasOriginallyAgeRestricted = isAgeRestrictedFromResponse
 
@@ -859,7 +913,7 @@ object YTPlayerUtils {
         var streamPlayerResponse: PlayerResponse? = null
         var retryMainPlayerResponse: PlayerResponse? = if (usedAgeRestrictedClient != null) mainPlayerResponse else null
 
-        val currentStatus = mainPlayerResponse.playabilityStatus.status
+        val currentStatus = mainPlayerResponse?.playabilityStatus?.status.orEmpty()
         val isAgeRestricted = isAgeRestrictedStatus(currentStatus)
 
         if (isAgeRestricted) {
@@ -867,13 +921,14 @@ object YTPlayerUtils {
             Timber.tag(TAG).i("Age-restricted content detected: videoId=$videoId, status=$currentStatus")
         }
 
-        val isPrivateTrack = mainPlayerResponse.videoDetails?.musicVideoType == "MUSIC_VIDEO_TYPE_PRIVATELY_OWNED_TRACK"
+        val isPrivateTrack = mainPlayerResponse?.videoDetails?.musicVideoType == "MUSIC_VIDEO_TYPE_PRIVATELY_OWNED_TRACK"
 
-        // Uploads start at TVHTML5; age-restricted videos skip the main client.
-        // Other tracks try the main client first.
+        // Uploads start at TVHTML5; missing/failed/non-OK main responses jump straight to fallbacks.
         val startIndex = when {
             isPrivateTrack -> STREAM_FALLBACK_CLIENTS.indexOf(TVHTML5).coerceAtLeast(0)
+            mainPlayerResponse == null -> 0
             isAgeRestricted -> 0
+            mainStatus != "OK" -> 0
             else -> -1
         }
 
@@ -992,7 +1047,7 @@ object YTPlayerUtils {
                     break@clientLoop
                 }
 
-                if (validateStatus(streamUrl)) {
+                if (validateStatus(streamUrl, currentClient)) {
                     Timber.tag(logTag).d("Stream validated successfully with client: ${currentClient.clientName}")
                     PlaybackLogManager.log(PlaybackLogLevel.INFO, "Stream validated", currentClient.clientName)
                     Timber.tag(TAG).i("Playback: client=${currentClient.clientName}, videoId=$videoId")
@@ -1008,7 +1063,7 @@ object YTPlayerUtils {
                             val nTransformed = CipherDeobfuscator.transformNParamInUrl(streamUrl)
                             if (nTransformed != streamUrl) {
                                 Timber.tag(logTag).d("CipherDeobfuscator n-transform applied, re-validating...")
-                                if (validateStatus(nTransformed)) {
+                                if (validateStatus(nTransformed, currentClient)) {
                                     Timber.tag(logTag).d("N-transformed URL VALIDATED OK!")
                                     streamUrl = nTransformed
                                     nTransformWorked = true
@@ -1083,9 +1138,15 @@ object YTPlayerUtils {
             Timber.tag(logTag).w("Metadata not ready within ${MetadataWaitMs}ms -- playing without it")
         }
         PlaybackData(
-            metadataResponse?.playerConfig?.audioConfig ?: mainPlayerResponse.playerConfig?.audioConfig,
-            metadataResponse?.videoDetails ?: mainPlayerResponse.videoDetails,
-            metadataResponse?.playbackTracking ?: mainPlayerResponse.playbackTracking,
+            metadataResponse?.playerConfig?.audioConfig
+                ?: mainPlayerResponse?.playerConfig?.audioConfig
+                ?: streamPlayerResponse.playerConfig?.audioConfig,
+            metadataResponse?.videoDetails
+                ?: mainPlayerResponse?.videoDetails
+                ?: streamPlayerResponse.videoDetails,
+            metadataResponse?.playbackTracking
+                ?: mainPlayerResponse?.playbackTracking
+                ?: streamPlayerResponse.playbackTracking,
             format,
             streamUrl,
             expiresInSeconds,
@@ -1108,15 +1169,25 @@ object YTPlayerUtils {
             .onFailure { Timber.tag(logTag).e(it, "Failed to fetch metadata") }
     }
 
-    private fun validateStatus(url: String): Boolean {
+    private fun validateStatus(url: String, client: YouTubeClient? = null): Boolean {
         Timber.tag(logTag).d("Validating stream URL status")
         try {
-            // Use a one-byte ranged GET: YouTube can accept HEAD for a stream it won't serve.
+            // Match BitChord's PlayerClient.mediaHeaders(): dress the ranged probe as the client
+            // that minted the URL so googlevideo does not 403 native iOS/visionOS/VR URLs.
             val requestBuilder = okhttp3.Request.Builder()
                 .get()
                 .url(url)
                 .header("Range", "bytes=0-0")
-                .header("User-Agent", YouTubeClient.USER_AGENT_WEB)
+                .header("User-Agent", client?.userAgent ?: YouTubeClient.USER_AGENT_WEB)
+            if (client != null && (client.clientName.startsWith("WEB") || client.clientName.startsWith("TVHTML5"))) {
+                val origin = if (client.clientName == "WEB_REMIX") {
+                    YouTubeClient.ORIGIN_YOUTUBE_MUSIC
+                } else {
+                    "https://www.youtube.com"
+                }
+                requestBuilder.header("Origin", origin)
+                requestBuilder.header("Referer", "$origin/")
+            }
 
             // Do NOT add Cookie header — googlevideo.com CDN rejects account cookies with 403.
             // Stream URLs are already authenticated via signed URL parameters.

@@ -53,8 +53,8 @@ import com.nexamusic.music.ui.utils.outerDarkRim
 data class GlassEffectConfig(
     val globalEnabled: Boolean = true,
     val vibrancy: Float = 2.0f,
-    /** Blur in dp applied to glass pills. Calibrated for clear refraction (6dp). */
-    val blurRadius: Float = 6f,
+    /** Blur in dp applied to glass pills. Nav spec = 3dp for smooth 60–120fps performance. */
+    val blurRadius: Float = 3f,
     /** 0..1, mapped to 0..[LENS_MAX_DP] dp of lens refraction height. Nav spec .60 (Q16). */
     val lensHeight: Float = 0.60f,
     /** 0..1, mapped to 0..[LENS_MAX_DP] dp of lens refraction amount. Nav spec .69 (Q16). */

@@ -73,7 +73,7 @@ object GlassTintTokens {
 
     // Nav-bar glass physics (Q16) vs all other glass (Q17).
     const val NavVibrancy = 2.0f
-    const val NavBlurDp = 6f
+    const val NavBlurDp = 3f
     const val NavLensHeight = 0.60f
     const val NavLensAmount = 0.69f
     const val OtherLensHeight = 0.35f
@@ -100,10 +100,10 @@ object GlassTintTokens {
     const val PillSelectedFillOpacityLight = 0.80f
 
     // §2 & §5B. Blur Radii
-    val NavBarBlurDark: Dp = 6.dp
-    val NavBarBlurLight: Dp = 6.dp
-    val TabBarBlurDark: Dp = 6.dp
-    val TabBarBlurLight: Dp = 6.dp
+    val NavBarBlurDark: Dp = 3.dp
+    val NavBarBlurLight: Dp = 3.dp
+    val TabBarBlurDark: Dp = 3.dp
+    val TabBarBlurLight: Dp = 3.dp
     val SheetBlurDark: Dp = 14.dp
     val SheetBlurLight: Dp = 12.dp
 

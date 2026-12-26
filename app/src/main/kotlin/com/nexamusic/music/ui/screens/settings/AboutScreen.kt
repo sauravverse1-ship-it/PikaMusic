@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import com.composables.sfsymbols.SfSymbols
 import com.composables.sfsymbols.monochrome.SFArrowDownApp
 import com.composables.sfsymbols.monochrome.SFChevronLeftForwardslashChevronRight
+import com.composables.sfsymbols.monochrome.SFPaperplane
 import com.composables.sfsymbols.monochrome.SFHeart
 import com.composables.sfsymbols.monochrome.SFInfoCircle
 import com.composables.sfsymbols.monochrome.SFPersonCropCircleBadgeExclamationmark
@@ -175,7 +176,13 @@ fun AboutScreen(
                     title = { Text(stringResource(R.string.github_repository)) },
                     description = { Text(stringResource(R.string.view_source_code)) },
                     onClick = { uriHandler.safeOpenUri(context, "https://github.com/sauravverse1-ship-it/PikaMusic") }
-                )
+                ),
+                IosSettingsItem(
+                    icon = rememberVectorPainter(SfSymbols.Monochrome.SFPaperplane),
+                    title = { Text(stringResource(R.string.telegram_channel)) },
+                    description = { Text(stringResource(R.string.join_telegram) + " (@pikamusicgit)") },
+                    onClick = { uriHandler.safeOpenUri(context, com.nexamusic.music.ui.component.PIKA_TELEGRAM_CHANNEL_URL) }
+                ),
             )
         )
 

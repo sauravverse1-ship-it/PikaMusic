@@ -55,6 +55,13 @@ private class ParticlePool(
     val isCrystal: BooleanArray,
 )
 
+private val NewYearLightColors = listOf(
+    Color(0xFFF5C542), // champagne gold
+    Color(0xFFFFFCF2), // warm ivory
+    Color(0xFFFB7185), // firework rose
+    Color(0xFFFDE68A), // pale gold
+)
+
 private val ChristmasLightColors = listOf(
     Color(0xFFFF3B4D), // ruby
     Color(0xFFFFC947), // warm gold
@@ -223,7 +230,11 @@ fun AppDecorationOverlay(
                     )
                 } else null
                 val frostPath = if (theme == AppDecorationTheme.COLD_WINTER || theme == AppDecorationTheme.REZERO_SPIRIT || theme == AppDecorationTheme.WINTER_CAROL) buildFrostCornersPath(size) else null
-                val garlandPath = if (theme == AppDecorationTheme.CHRISTMAS || theme == AppDecorationTheme.WINTER_CAROL) buildGarlandWirePath(size.width, 16.dp.toPx()) else null
+                val garlandPath = if (
+                    theme == AppDecorationTheme.CHRISTMAS ||
+                    theme == AppDecorationTheme.WINTER_CAROL ||
+                    theme == AppDecorationTheme.NEW_YEAR
+                ) buildGarlandWirePath(size.width, 16.dp.toPx()) else null
                 val sakuraBranch = if (theme == AppDecorationTheme.SAKURA_SPRING) buildSakuraBranchPath(size.width) else null
                 val toranPath = if (theme == AppDecorationTheme.GOLDEN_FESTIVE) buildToranBuntingPath(size.width) else null
                 val sunBeamBrush = if (theme == AppDecorationTheme.VINYL_LOFI) {
@@ -446,6 +457,25 @@ fun AppDecorationOverlay(
                             }
                         }
 
+                        AppDecorationTheme.NEW_YEAR -> {
+                            garlandPath?.let {
+                                drawPath(it, color = Color(0xFF5C4E2A).copy(alpha = 0.72f), style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round))
+                            }
+                            if (ambientEnabled) {
+                                // Champagne-gold & firework-rose top hairline + subtle corner starburst & confetti overlays.
+                                drawRect(
+                                    brush = Brush.horizontalGradient(
+                                        listOf(Color(0xFFF5C542), Color(0xFFFFFCF2), Color(0xFFFB7185), Color(0xFFF5C542))
+                                    ),
+                                    topLeft = Offset.Zero,
+                                    size = Size(size.width, 2.2.dp.toPx()),
+                                    alpha = 0.85f,
+                                )
+                                drawNewYearCornerOverlay(size, Color(0xFFFDE68A), Color(0xFFFB7185))
+                                drawThemeSideRails(size, Color(0xFFF5C542), Color(0xFFFB7185))
+                            }
+                        }
+
                         AppDecorationTheme.CHRISTMAS -> {
                             garlandPath?.let {
                                 drawPath(it, color = WireStrokeColor.copy(alpha = 0.85f), style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round))
@@ -585,7 +615,31 @@ fun AppDecorationOverlay(
                                     }
                                     drawFallingSnow(pool, t, spec.particlePrimary, spec.particleSecondary, withCrystals = true, sizeScale = sizeScale)
                                 }
-                                AppDecorationTheme.CHRISTMAS -> {
+                                AppDecorationTheme.NEW_YEAR -> {
+                                    drawNewYearStringLights(t)
+                                    drawNewYearFireworksScene(t, spec.particlePrimary, spec.particleSecondary)
+                                    drawSpiritDiamonds(pool, t * 0.72f, spec.particlePrimary, spec.particleSecondary, sizeScale = sizeScale * 0.90f)
+                                }
+                                AppDecorationTheme.NEW_YEAR -> {
+                            garlandPath?.let {
+                                drawPath(it, color = Color(0xFF5C4E2A).copy(alpha = 0.72f), style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round))
+                            }
+                            if (ambientEnabled) {
+                                // Champagne-gold & firework-rose top hairline + subtle corner starburst & confetti overlays.
+                                drawRect(
+                                    brush = Brush.horizontalGradient(
+                                        listOf(Color(0xFFF5C542), Color(0xFFFFFCF2), Color(0xFFFB7185), Color(0xFFF5C542))
+                                    ),
+                                    topLeft = Offset.Zero,
+                                    size = Size(size.width, 2.2.dp.toPx()),
+                                    alpha = 0.85f,
+                                )
+                                drawNewYearCornerOverlay(size, Color(0xFFFDE68A), Color(0xFFFB7185))
+                                drawThemeSideRails(size, Color(0xFFF5C542), Color(0xFFFB7185))
+                            }
+                        }
+
+                        AppDecorationTheme.CHRISTMAS -> {
                                     drawSideStarlightCurtain(t)
                                     drawChristmasBulbs(t)
                                     drawFallingSnow(pool, t, spec.particlePrimary, spec.particleSecondary, withCrystals = true, sizeScale = sizeScale)
@@ -635,6 +689,29 @@ fun AppDecorationOverlay(
                         }
                         if (theme == AppDecorationTheme.CHRISTMAS || theme == AppDecorationTheme.WINTER_CAROL || theme == AppDecorationTheme.COLD_WINTER) {
                             drawSnowflakeStar(Offset(cx, cy), r * 0.58f, p1.copy(alpha = alpha))
+                        } else if (theme == AppDecorationTheme.NEW_YEAR) {
+                            // Crisp 8-ray cracker firework pop on touch (champagne gold + rose + white core).
+                            drawCircle(Color.White, (3.2f * (1f - p * 0.45f)) * d, Offset(cx, cy), alpha = alpha * 0.92f)
+                            for (k in 0 until 8) {
+                                val ang = (k * 45f + p * 28f) * (PI.toFloat() / 180f)
+                                val rayStart = r * 0.30f
+                                val rayEnd = r * (0.85f + (k % 2) * 0.25f)
+                                val rayColor = if (k % 2 == 0) p1 else p2
+                                drawLine(
+                                    color = rayColor,
+                                    start = Offset(cx + cos(ang) * rayStart, cy + sin(ang) * rayStart),
+                                    end = Offset(cx + cos(ang) * rayEnd, cy + sin(ang) * rayEnd),
+                                    strokeWidth = (1.9f * (1f - p * 0.35f)) * d,
+                                    cap = StrokeCap.Round,
+                                    alpha = alpha,
+                                )
+                                drawCircle(
+                                    color = if (k % 2 == 0) Color.White else p1,
+                                    radius = (1.8f * (1f - p * 0.4f)) * d,
+                                    center = Offset(cx + cos(ang) * rayEnd, cy + sin(ang) * rayEnd),
+                                    alpha = alpha * 0.95f,
+                                )
+                            }
                         } else {
                             for (k in 0 until 4) {
                                 val ang = (k * 90f + p * 75f) * (PI.toFloat() / 180f)
@@ -677,6 +754,22 @@ fun ThemeCardEffectPreview(
                 drawCircle(p1.copy(alpha = 0.8f), 2.2.dp.toPx(), Offset(size.width * 0.32f, size.height * 0.42f))
                 drawCircle(p2.copy(alpha = 0.7f), 1.6.dp.toPx(), Offset(size.width * 0.55f, size.height * 0.68f))
                 drawSnowflakeStar(Offset(size.width * 0.74f, size.height * 0.38f), 4.5.dp.toPx(), p1.copy(alpha = 0.85f))
+            }
+            AppDecorationTheme.NEW_YEAR -> {
+                val wire = buildGarlandWirePath(size.width, 7.dp.toPx(), sagDp = 5f)
+                drawPath(wire, color = Color(0xFF5C4E2A), style = Stroke(1.3.dp.toPx()))
+                for (i in 0..4) {
+                    val x = size.width * (0.14f + i * 0.18f)
+                    val y = 7.dp.toPx() + sin((i / 4f) * PI.toFloat()) * 4.dp.toPx()
+                    val c = NewYearLightColors[i % NewYearLightColors.size]
+                    drawCircle(c.copy(alpha = 0.34f), 4.8.dp.toPx(), Offset(x, y))
+                    drawCircle(c, 1.9.dp.toPx(), Offset(x, y))
+                }
+                // Mini cracker rocket trail + twin starburst fireworks.
+                drawLine(p1.copy(alpha = 0.65f), Offset(size.width * 0.44f, size.height * 0.88f), Offset(size.width * 0.30f, size.height * 0.40f), strokeWidth = 1.3.dp.toPx(), cap = StrokeCap.Round)
+                drawSnowflakeStar(Offset(size.width * 0.30f, size.height * 0.40f), 6.5.dp.toPx(), p1.copy(alpha = 0.92f))
+                drawSnowflakeStar(Offset(size.width * 0.74f, size.height * 0.38f), 5.2.dp.toPx(), p2.copy(alpha = 0.88f))
+                drawCircle(Color.White.copy(alpha = 0.90f), 1.6.dp.toPx(), Offset(size.width * 0.52f, size.height * 0.66f))
             }
             AppDecorationTheme.CHRISTMAS -> {
                 val wire = buildGarlandWirePath(size.width, 7.dp.toPx(), sagDp = 5f)
@@ -831,6 +924,7 @@ fun ThemeCardEffectPreview(
 private fun buildTopWashBrush(theme: AppDecorationTheme, spec: DecorationPaletteSpec, height: Float): Brush? {
     if (theme == AppDecorationTheme.PINTEREST_PAPER || theme == AppDecorationTheme.NEO_PAPER || theme == AppDecorationTheme.AMOLED_ONYX) return null
     val end = height * when (theme) {
+        AppDecorationTheme.NEW_YEAR -> 0.32f
         AppDecorationTheme.COLD_WINTER -> 0.30f
         AppDecorationTheme.CHRISTMAS -> 0.28f
         AppDecorationTheme.SAKURA_SPRING -> 0.30f
@@ -839,6 +933,7 @@ private fun buildTopWashBrush(theme: AppDecorationTheme, spec: DecorationPalette
         else -> 0.26f
     }
     val alpha = when (theme) {
+        AppDecorationTheme.NEW_YEAR -> 0.24f
         AppDecorationTheme.COLD_WINTER -> if (spec.isDark) 0.26f else 0.22f
         AppDecorationTheme.CHRISTMAS -> 0.24f
         AppDecorationTheme.SAKURA_SPRING -> 0.23f
@@ -1309,6 +1404,7 @@ private fun DrawScope.drawRainRipples(t: Float, color: Color) {
 
 private fun buildParticlePool(theme: AppDecorationTheme): ParticlePool {
     val count = when (theme) {
+        AppDecorationTheme.NEW_YEAR -> 22
         AppDecorationTheme.COLD_WINTER -> 32
         AppDecorationTheme.CHRISTMAS -> 26
         AppDecorationTheme.WINTER_CAROL -> 30
@@ -1372,6 +1468,11 @@ fun themedTransportTint(spec: DecorationPaletteSpec, slot: Int, fallback: Color)
         1 -> Color(0xFFE0E7FF)
         else -> Color(0xFFC4B5FD)
     }
+    AppDecorationTheme.NEW_YEAR -> when (slot) {
+        0 -> Color(0xFFFDE68A) // Champagne gold
+        2 -> Color(0xFFFB7185) // Firework rose
+        else -> Color(0xFFFFFCF2)
+    }
     AppDecorationTheme.CHRISTMAS -> when (slot) {
         1 -> Color(0xFFFDE68A)
         else -> fallback
@@ -1419,6 +1520,152 @@ fun themedTransportDiscModifier(
     spec: DecorationPaletteSpec,
     isMainPlay: Boolean,
 ): Modifier = base
+
+private fun DrawScope.drawNewYearStringLights(t: Float) {
+    val count = 11
+    val d = density
+    val step = size.width / (count + 1)
+    val baseY = 13.6f * d
+    val haloRadius = 13f * d
+    val coreRadius = 2.9f * d
+    val glintRadius = coreRadius * 0.42f
+    val twoPi = (2.0 * PI).toFloat()
+    for (i in 0 until count) {
+        val norm = (i + 1).toFloat() / (count + 1)
+        val sag = abs(sin(norm * twoPi)) * 18f
+        val cx = step * (i + 1)
+        val cy = baseY + sag
+        val center = Offset(cx, cy)
+        val pulse = 0.48f + 0.52f * ((sin(t * 2.9f + i * 1.25f) + 1f) * 0.5f)
+        val c = NewYearLightColors[i % NewYearLightColors.size]
+        drawCircle(c, haloRadius, center, alpha = 0.26f * pulse)
+        drawCircle(c, coreRadius, center, alpha = 0.96f * pulse)
+        drawCircle(Color.White, glintRadius, Offset(cx - 0.6f, cy - 0.6f), alpha = 0.78f * pulse)
+    }
+}
+
+private fun DrawScope.drawNewYearCornerOverlay(size: Size, gold: Color, rose: Color) {
+    val d = density
+    // Festive metallic corner starbursts & angled confetti ribbons (static cached layer).
+    drawSnowflakeStar(Offset(18f * d, 22f * d), 7.5f * d, gold, alpha = 0.72f, strokeWidth = 1.2f * d)
+    drawSnowflakeStar(Offset(size.width - 18f * d, 22f * d), 7.5f * d, rose, alpha = 0.72f, strokeWidth = 1.2f * d)
+    drawCircle(Color.White, 1.8f * d, Offset(18f * d, 22f * d), alpha = 0.85f)
+    drawCircle(Color.White, 1.8f * d, Offset(size.width - 18f * d, 22f * d), alpha = 0.85f)
+    rotate(-26f, pivot = Offset(34f * d, 30f * d)) {
+        drawRoundRect(rose.copy(alpha = 0.58f), Offset(28f * d, 28f * d), Size(12f * d, 3.5f * d), CornerRadius(1.5f * d, 1.5f * d))
+    }
+    rotate(28f, pivot = Offset(size.width - 34f * d, 30f * d)) {
+        drawRoundRect(gold.copy(alpha = 0.58f), Offset(size.width - 40f * d, 28f * d), Size(12f * d, 3.5f * d), CornerRadius(1.5f * d, 1.5f * d))
+    }
+    rotate(42f, pivot = Offset(16f * d, 48f * d)) {
+        drawRoundRect(gold.copy(alpha = 0.44f), Offset(12f * d, 46.5f * d), Size(8f * d, 2.8f * d), CornerRadius(1.2f * d, 1.2f * d))
+    }
+    rotate(-38f, pivot = Offset(size.width - 16f * d, 48f * d)) {
+        drawRoundRect(rose.copy(alpha = 0.44f), Offset(size.width - 20f * d, 46.5f * d), Size(8f * d, 2.8f * d), CornerRadius(1.2f * d, 1.2f * d))
+    }
+}
+
+private fun DrawScope.drawNewYearCrackerBurst(
+    phase: Float,
+    launchX: Float,
+    launchStartY: Float,
+    burstX: Float,
+    burstY: Float,
+    maxRadius: Float,
+    primary: Color,
+    secondary: Color,
+    rotationOffset: Float,
+    rayCount: Int,
+) {
+    val d = density
+    if (phase < 0.34f) {
+        // Rising cracker/rocket phase with glowing tracer tail.
+        val lp = phase / 0.34f
+        val ease = 1f - (1f - lp) * (1f - lp)
+        val hx = launchX + (burstX - launchX) * ease
+        val hy = launchStartY + (burstY - launchStartY) * ease
+        val tailEase = (ease - 0.16f).coerceAtLeast(0f)
+        val tx = launchX + (burstX - launchX) * tailEase
+        val ty = launchStartY + (burstY - launchStartY) * tailEase
+        drawLine(primary.copy(alpha = 0.55f), Offset(tx, ty), Offset(hx, hy), strokeWidth = 1.9f * d, cap = StrokeCap.Round)
+        drawCircle(primary, 6.5f * d, Offset(hx, hy), alpha = 0.25f)
+        drawCircle(Color.White, 2.1f * d, Offset(hx, hy), alpha = 0.92f)
+    } else {
+        // Burst & shimmering spark-fall phase (simulated gravity droop, zero allocations).
+        val bp = ((phase - 0.34f) / 0.66f).coerceIn(0f, 1f)
+        val spread = 1f - (1f - bp) * (1f - bp)
+        val r = (10f * d) + spread * maxRadius
+        val droop = bp * bp * 20f * d
+        val alpha = (1f - bp).coerceIn(0f, 1f) * 0.68f
+        val flashAlpha = ((1f - bp * 4f).coerceIn(0f, 1f)) * 0.55f
+        if (flashAlpha > 0.01f) {
+            drawCircle(Color.White, radius = (14f + bp * 20f) * d, center = Offset(burstX, burstY), alpha = flashAlpha)
+        }
+        drawCircle(primary, radius = r * 0.72f, center = Offset(burstX, burstY + droop * 0.25f), alpha = alpha * 0.16f)
+        val step = (2.0 * PI / rayCount).toFloat()
+        for (i in 0 until rayCount) {
+            val ang = i * step + rotationOffset
+            val cx = cos(ang)
+            val sy = sin(ang)
+            val innerScale = 0.34f + bp * 0.22f
+            val sx = burstX + cx * r * innerScale
+            val syPos = burstY + sy * r * innerScale + droop * 0.45f
+            val ex = burstX + cx * r
+            val ey = burstY + sy * r + droop
+            val rayCol = if (i % 2 == 0) primary else secondary
+            drawLine(rayCol.copy(alpha = alpha), Offset(sx, syPos), Offset(ex, ey), strokeWidth = (1.8f * (1f - bp * 0.45f)) * d, cap = StrokeCap.Round)
+            drawCircle(Color.White.copy(alpha = alpha * 0.90f), radius = (1.6f * (1f - bp * 0.35f)) * d, center = Offset(ex, ey))
+            // Secondary glittering inner ember ring.
+            val mx = burstX + cx * r * 0.62f
+            val my = burstY + sy * r * 0.62f + droop * 0.65f
+            drawCircle(secondary.copy(alpha = alpha * 0.78f), radius = 1.15f * d, center = Offset(mx, my))
+        }
+    }
+}
+
+private fun DrawScope.drawNewYearFireworksScene(t: Float, gold: Color, rose: Color) {
+    val w = size.width
+    val h = size.height
+    val d = density
+    val ivory = Color(0xFFFFFCF2)
+    // Three staggered rising cracker/rocket fireworks bursting across the upper sky (zero allocations).
+    drawNewYearCrackerBurst(
+        phase = (t * 0.25f) % 1f,
+        launchX = w * 0.18f,
+        launchStartY = h * 0.56f,
+        burstX = w * 0.23f,
+        burstY = h * 0.16f,
+        maxRadius = 58f * d,
+        primary = gold,
+        secondary = rose,
+        rotationOffset = t * 0.08f,
+        rayCount = 12,
+    )
+    drawNewYearCrackerBurst(
+        phase = ((t * 0.22f) + 0.36f) % 1f,
+        launchX = w * 0.84f,
+        launchStartY = h * 0.52f,
+        burstX = w * 0.77f,
+        burstY = h * 0.14f,
+        maxRadius = 54f * d,
+        primary = rose,
+        secondary = gold,
+        rotationOffset = -t * 0.06f + 0.28f,
+        rayCount = 12,
+    )
+    drawNewYearCrackerBurst(
+        phase = ((t * 0.19f) + 0.71f) % 1f,
+        launchX = w * 0.52f,
+        launchStartY = h * 0.48f,
+        burstX = w * 0.50f,
+        burstY = h * 0.22f,
+        maxRadius = 64f * d,
+        primary = ivory,
+        secondary = gold,
+        rotationOffset = t * 0.05f + 0.15f,
+        rayCount = 10,
+    )
+}
 
 private fun DrawScope.drawRemRamTwinScene(t: Float, blue: Color, pink: Color) {
     val w = size.width

@@ -106,6 +106,14 @@ private val historyLink = SettingsLink("History", R.drawable.music_history, { sy
 private val statsLink = SettingsLink("Stats", R.drawable.stats, { systemYellow }, SettingsAction.Route("stats"))
 private val listenTogetherLink = SettingsLink("Listen Together", R.drawable.group, { systemCyan }, SettingsAction.Route("listen_together_from_topbar"))
 private val updateLink = SettingsLink("Software Update", R.drawable.network_update, { systemGray }, SettingsAction.Route("settings/update"))
+private val telegramLink = SettingsLink(
+    "Telegram Channel",
+    R.drawable.link,
+    { systemCyan },
+    SettingsAction.ExternalUrl(com.nexamusic.music.ui.component.PIKA_TELEGRAM_CHANNEL_URL),
+    "Join @pikamusicgit for updates & previews",
+    "telegram channel community updates support",
+)
 
 /** The root, grouped the way the categories are read: Sources up top (like BitChord), then what you hear, see, data & help. */
 private val rootGroups = listOf(
@@ -113,7 +121,7 @@ private val rootGroups = listOf(
     listOf(SettingsHubs.player.asLink(), SettingsHubs.playback.asLink(), SettingsHubs.appearance.asLink()),
     listOf(SettingsHubs.library.asLink(), SettingsHubs.accounts.asLink()),
     listOf(SettingsHubs.privacy.asLink(), historyLink, statsLink),
-    listOf(updateLink, SettingsHubs.help.asLink()),
+    listOf(updateLink, telegramLink, SettingsHubs.help.asLink()),
 )
 
 /** Wider than this, the root becomes a sidebar with the chosen category beside it. */
@@ -285,7 +293,7 @@ private fun SearchResults(entries: List<SearchEntry>, query: String, onAction: (
 /** 2x2 quick-access studio bento grid for the most-used Pika Music features. */
 @Composable
 private fun QuickStudioGrid(onAction: (SettingsAction) -> Unit) {
-    val activeTheme by rememberEnumPreference(AppDecorationThemeKey, AppDecorationTheme.CHRISTMAS)
+    val activeTheme by rememberEnumPreference(AppDecorationThemeKey, AppDecorationTheme.NEW_YEAR)
     val colors = IosTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {

@@ -50,6 +50,7 @@ import com.nexamusic.music.ui.ios.foundation.iosRowPress
 /** What a settings row does when tapped. */
 sealed interface SettingsAction {
     data class Route(val route: String) : SettingsAction
+    data class ExternalUrl(val url: String) : SettingsAction
     data object PlayerDesign : SettingsAction
     data object LyricsStyle : SettingsAction
     data object AppleMusicImport : SettingsAction
@@ -272,6 +273,14 @@ object SettingsHubs {
                     SettingsLink("Crash report", R.drawable.bug_report, { systemRed }, route("settings/help/crash_logs"), "View or share the latest crash"),
                     SettingsLink("Playback logs", R.drawable.bug_report, { systemOrange }, route("settings/content/advanced"), "Troubleshoot playback", "logs client probe"),
                     SettingsLink("Changelog", R.drawable.network_update, { systemBlue }, route("settings/changelog"), "What's new"),
+                    SettingsLink(
+                        "Telegram Channel",
+                        R.drawable.link,
+                        { systemCyan },
+                        SettingsAction.ExternalUrl(com.nexamusic.music.ui.component.PIKA_TELEGRAM_CHANNEL_URL),
+                        "Join @pikamusicgit for updates & previews",
+                        "telegram channel community updates support",
+                    ),
                     SettingsLink("About", R.drawable.info, { systemBlue }, route("settings/about"), "Version, licenses and project"),
                 ),
             ),
@@ -291,10 +300,18 @@ object SettingsSheets {
 
 /** Runs a row's action: a page, or one of the sheets that open over the current screen. */
 @Composable
-fun rememberSettingsActionHandler(navController: NavController): (SettingsAction) -> Unit = { action ->
-    when (action) {
-        is SettingsAction.Route -> navController.navigate(action.route)
-        SettingsAction.PlayerDesign, SettingsAction.LyricsStyle, SettingsAction.AppleMusicImport -> SettingsSheets.open = action
+fun rememberSettingsActionHandler(navController: NavController): (SettingsAction) -> Unit {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    return { action ->
+        when (action) {
+            is SettingsAction.Route -> navController.navigate(action.route)
+            is SettingsAction.ExternalUrl -> runCatching {
+                context.startActivity(
+                    android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(action.url)),
+                )
+            }
+            SettingsAction.PlayerDesign, SettingsAction.LyricsStyle, SettingsAction.AppleMusicImport -> SettingsSheets.open = action
+        }
     }
 }
 

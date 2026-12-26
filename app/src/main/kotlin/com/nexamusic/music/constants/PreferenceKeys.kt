@@ -179,10 +179,16 @@ val LocalAlbumsByYearKey = booleanPreferencesKey("localAlbumsByYear")
 val LocalOnlyModeKey = booleanPreferencesKey("localOnlyMode")
 /** Disables heavy blur, liquid glass capture, and ambient decoration particles for smoother performance on low-end devices. */
 val LowEndPerformanceModeKey = booleanPreferencesKey("lowEndPerformanceMode")
-/** Enables automatic ThermalGuard animation/blur throttling when the device warms up or enters Battery Saver. */
+/** Enables automatic ThermalGuard theme animation throttling when the device warms up or enters Battery Saver (preserves in-player blur). */
 val ThermalGuardEnabledKey = booleanPreferencesKey("thermalGuardEnabled")
-/** Selected full-app seasonal or paper theme (defaults to untouched Liquid Glass). */
+/** Selected full-app seasonal or paper theme (defaults to New Year 2027). */
 val AppDecorationThemeKey = stringPreferencesKey("appDecorationTheme")
+/** Year for which the January 1 Liquid Glass Happy New Year banner has been dismissed. */
+val NewYearBannerDismissedYearKey = intPreferencesKey("newYearBannerDismissedYear")
+/** Last epoch ms when the 7-day Telegram community join popup was shown/dismissed. */
+val TelegramPopupLastShownMsKey = longPreferencesKey("telegramPopupLastShownMs")
+/** Set true once the user taps Join Telegram so they are not prompted again. */
+val TelegramPopupJoinedKey = booleanPreferencesKey("telegramPopupJoined")
 /** Enables/disables ambient decorative particles and holiday lights overlay when supported. */
 val AmbientDecorationsEnabledKey = booleanPreferencesKey("ambientDecorationsEnabled")
 /** When true, the active decoration theme styles the seekbar and player transport controls without erasing saved user customizations. */

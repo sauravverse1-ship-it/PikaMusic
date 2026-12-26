@@ -29,7 +29,6 @@ import coil3.toBitmap
 import com.nexamusic.music.constants.LowEndPerformanceModeKey
 import com.nexamusic.music.ui.component.BlurredBackdropImage
 import com.nexamusic.music.ui.utils.resize
-import com.nexamusic.music.utils.ThermalGuard
 import com.nexamusic.music.utils.rememberPreference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -161,9 +160,9 @@ fun NowPlayingBackground(
         label = "nowPlayingBottom",
     )
     val (lowEndMode) = rememberPreference(LowEndPerformanceModeKey, false)
-    val thermalPaused by ThermalGuard.pauseDecorative.collectAsStateWithLifecycle()
     val blurModel = videoLook?.representative ?: artworkUrl
-    val useArtworkBlur = blurModel != null && !lowEndMode && !thermalPaused
+    // ThermalGuard only disables decorative theme animations, never the in-player blur.
+    val useArtworkBlur = blurModel != null && !lowEndMode
 
     val vividFilter = remember {
         ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(1.38f) })
