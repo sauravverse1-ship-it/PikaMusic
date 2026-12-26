@@ -647,10 +647,22 @@
 
     <!-- App icon -->
     <string name="app_icon">App icon</string>
-    <string name="app_icon_desc">Classic, Glass, Anime &amp; Paper styles</string>
+    <string name="app_icon_desc">13 Liquid Glass Pika Music icons</string>
     <string name="app_icon_available_soon_message">Custom home screen icons will be available soon.</string>
     <string name="app_icon_change_warning">The icon may take a few seconds to update, and some launchers drop the shortcut from your home screen until you re-add it.</string>
-    <string name="app_icon_classic">Crimson</string>
+    <string name="app_icon_classic">Crimson (Default)</string>
+    <string name="app_icon_ruby_liquid">Ruby Liquid</string>
+    <string name="app_icon_crimson_cloud">Crimson Cloud</string>
+    <string name="app_icon_amber_flame">Amber Flame</string>
+    <string name="app_icon_silver_frost">Silver Frost</string>
+    <string name="app_icon_jade_mint">Jade Mint</string>
+    <string name="app_icon_lilac_blossom">Lilac Blossom</string>
+    <string name="app_icon_sakura_crystal">Sakura Crystal</string>
+    <string name="app_icon_rose_cloud">Rose Cloud</string>
+    <string name="app_icon_ocean_teal">Ocean Teal</string>
+    <string name="app_icon_midnight_starlight">Midnight Starlight</string>
+    <string name="app_icon_amethyst_nebula">Amethyst Nebula</string>
+    <string name="app_icon_obsidian_violet">Obsidian Violet</string>
     <string name="app_icon_black">Obsidian</string>
     <string name="app_icon_white">White</string>
     <string name="app_icon_purple">Amethyst</string>

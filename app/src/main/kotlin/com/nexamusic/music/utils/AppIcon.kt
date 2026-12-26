@@ -14,10 +14,9 @@ import com.nexamusic.music.R
 import com.nexamusic.music.WelcomeActivity
 
 enum class AppIconCategory(val title: String) {
-    CLASSIC("Classic"),
-    GLASS("Glass"),
-    ANIME("Anime"),
-    THEMED("Paper & Seasonal"),
+    SIGNATURE("Signature"),
+    LIGHT("Frost & Bloom"),
+    DARK("Cosmic & Deep"),
 }
 
 /**
@@ -32,33 +31,24 @@ enum class AppIcon(
     @DrawableRes val fgRes: Int,
     @StringRes val labelRes: Int,
 ) {
-    // Classic
-    CLASSIC("pika_classic", ".LauncherWhite", AppIconCategory.CLASSIC, R.drawable.ic_pika_bg_pika_classic, R.drawable.ic_pika_fg_pika_classic, R.string.app_icon_classic),
-    BLACK("black", ".LauncherBlack", AppIconCategory.CLASSIC, R.drawable.ic_pika_bg_black, R.drawable.ic_pika_fg_black, R.string.app_icon_black),
-    WHITE_MIN("white_min", ".LauncherWhiteMin", AppIconCategory.CLASSIC, R.drawable.ic_pika_bg_white_min, R.drawable.ic_pika_fg_white_min, R.string.app_icon_white),
-    PURPLE("purple", ".LauncherPurple", AppIconCategory.CLASSIC, R.drawable.ic_pika_bg_purple, R.drawable.ic_pika_fg_purple, R.string.app_icon_purple),
+    // Signature (Default: Crimson Liquid Glass)
+    CLASSIC("crimson_default", ".LauncherWhite", AppIconCategory.SIGNATURE, R.drawable.ic_pika_bg_crimson_default, R.drawable.ic_pika_fg_crimson_default, R.string.app_icon_classic),
+    RUBY_LIQUID("ruby_liquid", ".LauncherBlack", AppIconCategory.SIGNATURE, R.drawable.ic_pika_bg_ruby_liquid, R.drawable.ic_pika_fg_ruby_liquid, R.string.app_icon_ruby_liquid),
+    CRIMSON_CLOUD("crimson_cloud", ".LauncherAnimeSlayer", AppIconCategory.SIGNATURE, R.drawable.ic_pika_bg_crimson_cloud, R.drawable.ic_pika_fg_crimson_cloud, R.string.app_icon_crimson_cloud),
+    AMBER_FLAME("amber_flame", ".LauncherGold", AppIconCategory.SIGNATURE, R.drawable.ic_pika_bg_amber_flame, R.drawable.ic_pika_fg_amber_flame, R.string.app_icon_amber_flame),
 
-    // Glass
-    GLASS_FROST("glass_frost", ".LauncherGlassFrost", AppIconCategory.GLASS, R.drawable.ic_pika_bg_glass_frost, R.drawable.ic_pika_fg_glass_frost, R.string.app_icon_glass_frost),
-    GLASS_DARK("glass_dark", ".LauncherGlassDark", AppIconCategory.GLASS, R.drawable.ic_pika_bg_glass_dark, R.drawable.ic_pika_fg_glass_dark, R.string.app_icon_glass_dark),
-    GLASS_PRISM("glass_prism", ".LauncherGlassPrism", AppIconCategory.GLASS, R.drawable.ic_pika_bg_glass_prism, R.drawable.ic_pika_fg_glass_prism, R.string.app_icon_glass_prism),
+    // Frost & Bloom
+    SILVER_FROST("silver_frost", ".LauncherWhiteMin", AppIconCategory.LIGHT, R.drawable.ic_pika_bg_silver_frost, R.drawable.ic_pika_fg_silver_frost, R.string.app_icon_silver_frost),
+    JADE_MINT("jade_mint", ".LauncherEmerald", AppIconCategory.LIGHT, R.drawable.ic_pika_bg_jade_mint, R.drawable.ic_pika_fg_jade_mint, R.string.app_icon_jade_mint),
+    LILAC_BLOSSOM("lilac_blossom", ".LauncherGlassFrost", AppIconCategory.LIGHT, R.drawable.ic_pika_bg_lilac_blossom, R.drawable.ic_pika_fg_lilac_blossom, R.string.app_icon_lilac_blossom),
+    SAKURA_CRYSTAL("sakura_crystal", ".LauncherAnimeSakura", AppIconCategory.LIGHT, R.drawable.ic_pika_bg_sakura_crystal, R.drawable.ic_pika_fg_sakura_crystal, R.string.app_icon_sakura_crystal),
+    ROSE_CLOUD("rose_cloud", ".LauncherAnimeCrimsonMoon", AppIconCategory.LIGHT, R.drawable.ic_pika_bg_rose_cloud, R.drawable.ic_pika_fg_rose_cloud, R.string.app_icon_rose_cloud),
 
-    // Anime
-    ANIME_REZERO("anime_rezero", ".LauncherAnimeRezero", AppIconCategory.ANIME, R.drawable.ic_pika_bg_anime_rezero, R.drawable.ic_pika_fg_anime_rezero, R.string.app_icon_anime_rezero),
-    ANIME_SLAYER("anime_slayer", ".LauncherAnimeSlayer", AppIconCategory.ANIME, R.drawable.ic_pika_bg_anime_slayer, R.drawable.ic_pika_fg_anime_slayer, R.string.app_icon_anime_slayer),
-    ANIME_SAKURA("anime_sakura", ".LauncherAnimeSakura", AppIconCategory.ANIME, R.drawable.ic_pika_bg_anime_sakura, R.drawable.ic_pika_fg_anime_sakura, R.string.app_icon_anime_sakura),
-    ANIME_CYBER("anime_cyber", ".LauncherAnimeCyber", AppIconCategory.ANIME, R.drawable.ic_pika_bg_anime_cyber, R.drawable.ic_pika_fg_anime_cyber, R.string.app_icon_anime_cyber),
-    ANIME_BLUE_FLAME("anime_blue_flame", ".LauncherAnimeBlueFlame", AppIconCategory.ANIME, R.drawable.ic_pika_bg_anime_blue_flame, R.drawable.ic_pika_fg_anime_blue_flame, R.string.app_icon_anime_blue_flame),
-    ANIME_CRIMSON_MOON("anime_crimson_moon", ".LauncherAnimeCrimsonMoon", AppIconCategory.ANIME, R.drawable.ic_pika_bg_anime_crimson_moon, R.drawable.ic_pika_fg_anime_crimson_moon, R.string.app_icon_anime_crimson_moon),
-    ANIME_VOID("anime_void", ".LauncherAnimeVoid", AppIconCategory.ANIME, R.drawable.ic_pika_bg_anime_void, R.drawable.ic_pika_fg_anime_void, R.string.app_icon_anime_void),
-    ANIME_THUNDER("anime_thunder", ".LauncherAnimeThunder", AppIconCategory.ANIME, R.drawable.ic_pika_bg_anime_thunder, R.drawable.ic_pika_fg_anime_thunder, R.string.app_icon_anime_thunder),
-
-    // Paper & Seasonal
-    PAPER_ZINE("paper_zine", ".LauncherPaperZine", AppIconCategory.THEMED, R.drawable.ic_pika_bg_paper_zine, R.drawable.ic_pika_fg_paper_zine, R.string.app_icon_paper_zine),
-    PAPER_IVORY("paper_ivory", ".LauncherPaperIvory", AppIconCategory.THEMED, R.drawable.ic_pika_bg_paper_ivory, R.drawable.ic_pika_fg_paper_ivory, R.string.app_icon_paper_ivory),
-    CHRISTMAS("christmas", ".LauncherChristmas", AppIconCategory.THEMED, R.drawable.ic_pika_bg_christmas, R.drawable.ic_pika_fg_christmas, R.string.app_icon_christmas),
-    EMERALD("emerald", ".LauncherEmerald", AppIconCategory.THEMED, R.drawable.ic_pika_bg_emerald, R.drawable.ic_pika_fg_emerald, R.string.app_icon_emerald),
-    GOLD("gold", ".LauncherGold", AppIconCategory.THEMED, R.drawable.ic_pika_bg_gold, R.drawable.ic_pika_fg_gold, R.string.app_icon_gold),
+    // Cosmic & Deep
+    OCEAN_TEAL("ocean_teal", ".LauncherGlassDark", AppIconCategory.DARK, R.drawable.ic_pika_bg_ocean_teal, R.drawable.ic_pika_fg_ocean_teal, R.string.app_icon_ocean_teal),
+    MIDNIGHT_STARLIGHT("midnight_starlight", ".LauncherAnimeVoid", AppIconCategory.DARK, R.drawable.ic_pika_bg_midnight_starlight, R.drawable.ic_pika_fg_midnight_starlight, R.string.app_icon_midnight_starlight),
+    AMETHYST_NEBULA("amethyst_nebula", ".LauncherPurple", AppIconCategory.DARK, R.drawable.ic_pika_bg_amethyst_nebula, R.drawable.ic_pika_fg_amethyst_nebula, R.string.app_icon_amethyst_nebula),
+    OBSIDIAN_VIOLET("obsidian_violet", ".LauncherGlassPrism", AppIconCategory.DARK, R.drawable.ic_pika_bg_obsidian_violet, R.drawable.ic_pika_fg_obsidian_violet, R.string.app_icon_obsidian_violet),
     ;
 
     companion object {
@@ -78,16 +68,28 @@ enum class AppIcon(
             ".LauncherRose",
             ".LauncherCopper",
             ".LauncherRust",
+            ".LauncherAnimeRezero",
+            ".LauncherAnimeCyber",
+            ".LauncherAnimeBlueFlame",
+            ".LauncherAnimeThunder",
+            ".LauncherPaperZine",
+            ".LauncherPaperIvory",
+            ".LauncherChristmas",
         )
 
         fun fromId(id: String?): AppIcon =
             entries.firstOrNull { it.id == id }
                 ?: when (id) {
-                    "white" -> CLASSIC
-                    "violet" -> PURPLE
-                    "midnight" -> BLACK
-                    "rose" -> ANIME_SAKURA
-                    "copper" -> GOLD
+                    "pika_classic", "white" -> CLASSIC
+                    "black", "anime_crimson_moon" -> RUBY_LIQUID
+                    "gold", "copper" -> AMBER_FLAME
+                    "white_min", "glass_frost" -> SILVER_FROST
+                    "emerald" -> JADE_MINT
+                    "purple", "violet" -> AMETHYST_NEBULA
+                    "glass_prism" -> OBSIDIAN_VIOLET
+                    "glass_dark", "anime_blue_flame" -> OCEAN_TEAL
+                    "anime_void", "midnight" -> MIDNIGHT_STARLIGHT
+                    "anime_sakura", "rose" -> SAKURA_CRYSTAL
                     else -> DEFAULT
                 }
 
