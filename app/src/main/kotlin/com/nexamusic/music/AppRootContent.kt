@@ -1487,7 +1487,7 @@ internal fun AppRootContent(
                 val showNewYearBanner = isNewYearsDay && newYearDismissedYear != currentYear
                 if (showNewYearBanner) {
                     val (_, setDecorationThemePref) = rememberEnumPreference(
-                        AppDecorationThemeKey,
+                        com.nexamusic.music.constants.AppDecorationThemeKey,
                         defaultValue = AppDecorationTheme.NEW_YEAR,
                     )
                     com.nexamusic.music.ui.component.NewYearGlassBannerDialog(

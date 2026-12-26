@@ -620,26 +620,7 @@ fun AppDecorationOverlay(
                                     drawNewYearFireworksScene(t, spec.particlePrimary, spec.particleSecondary)
                                     drawSpiritDiamonds(pool, t * 0.72f, spec.particlePrimary, spec.particleSecondary, sizeScale = sizeScale * 0.90f)
                                 }
-                                AppDecorationTheme.NEW_YEAR -> {
-                            garlandPath?.let {
-                                drawPath(it, color = Color(0xFF5C4E2A).copy(alpha = 0.72f), style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round))
-                            }
-                            if (ambientEnabled) {
-                                // Champagne-gold & firework-rose top hairline + subtle corner starburst & confetti overlays.
-                                drawRect(
-                                    brush = Brush.horizontalGradient(
-                                        listOf(Color(0xFFF5C542), Color(0xFFFFFCF2), Color(0xFFFB7185), Color(0xFFF5C542))
-                                    ),
-                                    topLeft = Offset.Zero,
-                                    size = Size(size.width, 2.2.dp.toPx()),
-                                    alpha = 0.85f,
-                                )
-                                drawNewYearCornerOverlay(size, Color(0xFFFDE68A), Color(0xFFFB7185))
-                                drawThemeSideRails(size, Color(0xFFF5C542), Color(0xFFFB7185))
-                            }
-                        }
-
-                        AppDecorationTheme.CHRISTMAS -> {
+                                AppDecorationTheme.CHRISTMAS -> {
                                     drawSideStarlightCurtain(t)
                                     drawChristmasBulbs(t)
                                     drawFallingSnow(pool, t, spec.particlePrimary, spec.particleSecondary, withCrystals = true, sizeScale = sizeScale)
