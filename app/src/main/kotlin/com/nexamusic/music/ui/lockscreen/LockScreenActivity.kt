@@ -23,6 +23,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,11 +34,17 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.nexamusic.music.LocalDatabase
+import com.nexamusic.music.LocalDownloadUtil
 import com.nexamusic.music.constants.LockScreenKeepAwakeKey
 import com.nexamusic.music.constants.LockScreenPlayerKey
 import com.nexamusic.music.constants.LockScreenQuickActionsKey
+import com.nexamusic.music.db.MusicDatabase
+import com.nexamusic.music.playback.DownloadUtil
 import com.nexamusic.music.ui.theme.NexaMusicTheme
 import com.nexamusic.music.utils.rememberPreference
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 /**
  * The lock screen player's window: drawn over the keyguard
@@ -48,7 +55,14 @@ import com.nexamusic.music.utils.rememberPreference
  * unlocked by any route — the swipe, a fingerprint, a face — and Back puts the
  * system lock screen back on top for the rest of this lock.
  */
+@AndroidEntryPoint
 class LockScreenActivity : ComponentActivity() {
+
+    @Inject
+    lateinit var downloadUtil: dagger.Lazy<DownloadUtil>
+
+    @Inject
+    lateinit var database: dagger.Lazy<MusicDatabase>
 
     /** Bumped when an unlock that was asked for is called off, so the player settles back down. */
     private var unlockCancels by mutableIntStateOf(0)
@@ -124,15 +138,20 @@ class LockScreenActivity : ComponentActivity() {
             }
             BackHandler { dismissToSystemLockScreen() }
             NexaMusicTheme(darkTheme = true, pureBlack = false) {
-                LockScreenPlayer(
-                    unlockCancels = unlockCancels,
-                    onUnlock = ::requestUnlock,
-                    quickActions = quickActions,
-                    torchAvailable = torchCamera != null,
-                    torchOn = torchOn,
-                    onToggleTorch = ::toggleTorch,
-                    onOpenApp = ::openApp,
-                )
+                CompositionLocalProvider(
+                    LocalDownloadUtil provides downloadUtil,
+                    LocalDatabase provides database,
+                ) {
+                    LockScreenPlayer(
+                        unlockCancels = unlockCancels,
+                        onUnlock = ::requestUnlock,
+                        quickActions = quickActions,
+                        torchAvailable = torchCamera != null,
+                        torchOn = torchOn,
+                        onToggleTorch = ::toggleTorch,
+                        onOpenApp = ::openApp,
+                    )
+                }
             }
         }
     }
