@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/pikamusic-icon.png" width="180" alt="Pika Music icon">
+  <img src="https://raw.githubusercontent.com/sauravverse1-ship-it/PikaMusic/main/icon.png" width="180" alt="Pika Music icon">
   <h1>🎵 Pika Music ✨</h1>
   <p><strong>The All-in-One Open-Source Android Music Player, 12-Preset DSP Audio Lab &amp; Pro Dual-Deck DJ Remix Studio — crafted in Liquid Glass UI.</strong></p>
   <p>
