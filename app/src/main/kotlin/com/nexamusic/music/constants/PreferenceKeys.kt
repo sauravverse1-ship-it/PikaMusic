@@ -189,6 +189,8 @@ val NewYearBannerDismissedYearKey = intPreferencesKey("newYearBannerDismissedYea
 val TelegramPopupLastShownMsKey = longPreferencesKey("telegramPopupLastShownMs")
 /** Set true once the user taps Join Telegram so they are not prompted again. */
 val TelegramPopupJoinedKey = booleanPreferencesKey("telegramPopupJoined")
+/** App versionCode for which the background playback permission prompt has already been shown. */
+val BgPermissionPromptVersionKey = intPreferencesKey("bgPermissionPromptVersion")
 /** Enables/disables ambient decorative particles and holiday lights overlay when supported. */
 val AmbientDecorationsEnabledKey = booleanPreferencesKey("ambientDecorationsEnabled")
 /** When true, the active decoration theme styles the seekbar and player transport controls without erasing saved user customizations. */

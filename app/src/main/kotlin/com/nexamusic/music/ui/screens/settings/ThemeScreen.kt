@@ -616,6 +616,7 @@ private fun DecorationThemeControls(
                         themeAlreadyActive = true,
                         onApplyTheme = {},
                         onDismiss = { showNewYearPreview = false },
+                        isPreview = true,
                     )
                 }
             }

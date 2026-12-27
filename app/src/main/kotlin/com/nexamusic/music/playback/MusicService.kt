@@ -4225,13 +4225,23 @@ class MusicService :
         return super.onUnbind(intent)
     }
 
-    /** Stops playback when the app task is removed, if the user enabled that setting. */
+    /** Keep playback alive when swiped from recents unless the user explicitly enabled stop-on-clear. */
     override fun onTaskRemoved(rootIntent: Intent?) {
         if (dataStore.get(StopMusicOnTaskClearKey, false)) {
             Timber.tag(TAG).d("Task removed with stop-on-task-clear enabled, stopping playback")
             player.stop()
-            // Release the session so its notification also disappears.
             stopSelf()
+            super.onTaskRemoved(rootIntent)
+            return
+        }
+        // Do NOT call super.onTaskRemoved() when a track is playing or queued: Media3 / OEM ROMs
+        // may otherwise tear down the foreground service and kill background playback.
+        val hasActiveMedia = playerInitialized.value &&
+            (player.isPlaying || player.playWhenReady || player.mediaItemCount > 0)
+        if (hasActiveMedia) {
+            Timber.tag(TAG).d("Task removed while media is active — keeping foreground MusicService alive")
+            runCatching { notificationUpdater.updateNotification() }
+            return
         }
         super.onTaskRemoved(rootIntent)
     }

@@ -151,39 +151,42 @@ private fun UpdateScreenLegacy(navController: NavHostController) {
         DownloadNotificationManager.initialize(context)
     }
 
-    // Observe WorkManager for download progress
-    LaunchedEffect(Unit) {
-        WorkManager.getInstance(context)
-            .getWorkInfosForUniqueWorkLiveData("update_download")
-            .observeForever { workInfos ->
-                val workInfo = workInfos?.firstOrNull() ?: return@observeForever
+    // Observe WorkManager for download progress (cleaned up cleanly on dispose to avoid leaks).
+    val downloadLiveData = remember(context) {
+        WorkManager.getInstance(context).getWorkInfosForUniqueWorkLiveData("update_download")
+    }
+    androidx.compose.runtime.DisposableEffect(downloadLiveData) {
+        val observer = androidx.lifecycle.Observer<List<WorkInfo>> { workInfos ->
+            val workInfo = workInfos.firstOrNull() ?: return@Observer
 
-                when (workInfo.state) {
-                    WorkInfo.State.RUNNING -> {
-                        isDownloading = true
-                        downloadProgress = workInfo.progress.getFloat("progress", 0f)
-                    }
-                    WorkInfo.State.SUCCEEDED -> {
-                        isDownloading = false
-                        isDownloadComplete = true
-                        val filePath = workInfo.outputData.getString("file_path")
-                        if (filePath != null) {
-                            downloadedFile = File(filePath)
-                        }
-                    }
-                    WorkInfo.State.FAILED -> {
-                        isDownloading = false
-                        scope.launch {
-                            snackbarHostState.showSnackbar(context.getString(R.string.download_failed))
-                        }
-                    }
-                    WorkInfo.State.CANCELLED -> {
-                        isDownloading = false
-                        downloadProgress = 0f
-                    }
-                    else -> {}
+            when (workInfo.state) {
+                WorkInfo.State.RUNNING -> {
+                    isDownloading = true
+                    downloadProgress = workInfo.progress.getFloat("progress", 0f)
                 }
+                WorkInfo.State.SUCCEEDED -> {
+                    isDownloading = false
+                    isDownloadComplete = true
+                    val filePath = workInfo.outputData.getString("file_path")
+                    if (filePath != null) {
+                        downloadedFile = File(filePath)
+                    }
+                }
+                WorkInfo.State.FAILED -> {
+                    isDownloading = false
+                    scope.launch {
+                        snackbarHostState.showSnackbar(context.getString(R.string.download_failed))
+                    }
+                }
+                WorkInfo.State.CANCELLED -> {
+                    isDownloading = false
+                    downloadProgress = 0f
+                }
+                else -> {}
             }
+        }
+        downloadLiveData.observeForever(observer)
+        onDispose { downloadLiveData.removeObserver(observer) }
     }
 
     LaunchedEffect(isDownloadComplete, downloadedFile) {
@@ -590,8 +593,68 @@ fun saveUpdateAvailableState(context: Context, available: Boolean) {
     updatePrefs().encode(KEY_UPDATE_AVAILABLE, available)
 }
 
+private const val KEY_AUTO_UPDATE_REENABLED_V1 = "auto_update_reenabled_v1"
+private const val KEY_LATEST_UPDATE_TAG = "latest_update_tag"
+private const val KEY_LATEST_UPDATE_CHANGELOG = "latest_update_changelog"
+private const val KEY_LATEST_UPDATE_SIZE = "latest_update_size"
+private const val KEY_LATEST_UPDATE_APK_URL = "latest_update_apk_url"
+
+data class StoredUpdateInfo(
+    val tag: String,
+    val changelog: String,
+    val size: String,
+    val apkUrl: String,
+)
+
+fun saveLatestUpdateInfo(tag: String, changelog: String, size: String, apkUrl: String) {
+    val prefs = updatePrefs()
+    prefs.encode(KEY_LATEST_UPDATE_TAG, tag)
+    prefs.encode(KEY_LATEST_UPDATE_CHANGELOG, changelog)
+    prefs.encode(KEY_LATEST_UPDATE_SIZE, size)
+    prefs.encode(KEY_LATEST_UPDATE_APK_URL, apkUrl)
+}
+
+fun getLatestUpdateInfo(): StoredUpdateInfo? {
+    val prefs = updatePrefs()
+    val tag = prefs.decodeString(KEY_LATEST_UPDATE_TAG, "")?.takeIf { it.isNotBlank() } ?: return null
+    if (!isNewerVersion(tag, BuildConfig.VERSION_NAME)) {
+        clearLatestUpdateInfo()
+        return null
+    }
+    return StoredUpdateInfo(
+        tag = tag,
+        changelog = prefs.decodeString(KEY_LATEST_UPDATE_CHANGELOG, "").orEmpty(),
+        size = prefs.decodeString(KEY_LATEST_UPDATE_SIZE, "").orEmpty(),
+        apkUrl = prefs.decodeString(KEY_LATEST_UPDATE_APK_URL, "").orEmpty(),
+    )
+}
+
+fun clearLatestUpdateInfo() {
+    val prefs = updatePrefs()
+    prefs.removeValueForKey(KEY_LATEST_UPDATE_TAG)
+    prefs.removeValueForKey(KEY_LATEST_UPDATE_CHANGELOG)
+    prefs.removeValueForKey(KEY_LATEST_UPDATE_SIZE)
+    prefs.removeValueForKey(KEY_LATEST_UPDATE_APK_URL)
+}
+
+/**
+ * Ensures auto-update checks and update notifications are ON by default, and re-enables them
+ * once for users upgrading from older versions where they had turned them off.
+ */
+fun ensureAutoUpdateEnabledByDefault(context: Context) {
+    val prefs = updatePrefs()
+    if (!prefs.decodeBool(KEY_AUTO_UPDATE_REENABLED_V1, false)) {
+        prefs.encode(KEY_AUTO_UPDATE_CHECK, true)
+        prefs.encode(KEY_UPDATE_NOTIFICATIONS, true)
+        prefs.encode(KEY_AUTO_UPDATE_REENABLED_V1, true)
+    }
+    if (getAutoUpdateCheckSetting(context)) {
+        scheduleAutomaticUpdateChecks(context)
+    }
+}
+
 fun getAutoUpdateCheckSetting(context: Context): Boolean =
-    !AUTOMATIC_UPDATE_ALERTS_PAUSED && updatePrefs().decodeBool(KEY_AUTO_UPDATE_CHECK, false)
+    !AUTOMATIC_UPDATE_ALERTS_PAUSED && updatePrefs().decodeBool(KEY_AUTO_UPDATE_CHECK, true)
 
 private const val AUTO_UPDATE_CHECK_WORK = "nexamusic_automatic_update_check"
 private const val AUTO_UPDATE_CHECK_NOW_WORK = "nexamusic_automatic_update_check_now"
@@ -648,7 +711,7 @@ fun saveAutoUpdateCheckSetting(context: Context, enabled: Boolean) {
 const val KEY_UPDATE_NOTIFICATIONS = "update_notifications"
 
 fun getUpdateNotificationsSetting(context: Context): Boolean =
-    !AUTOMATIC_UPDATE_ALERTS_PAUSED && updatePrefs().decodeBool(KEY_UPDATE_NOTIFICATIONS, false)
+    !AUTOMATIC_UPDATE_ALERTS_PAUSED && updatePrefs().decodeBool(KEY_UPDATE_NOTIFICATIONS, true)
 
 fun saveUpdateNotificationsSetting(context: Context, enabled: Boolean) {
     updatePrefs().encode(KEY_UPDATE_NOTIFICATIONS, enabled)

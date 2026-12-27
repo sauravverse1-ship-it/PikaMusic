@@ -233,7 +233,14 @@ internal fun AppRootContent(
     syncUtils: dagger.Lazy<SyncUtils>,
     historyDataSource: dagger.Lazy<HistoryLocalDataSource>,
 ) {
-    AppStartupEffects(activity, playerConnection)
+    var availableUpdate by remember {
+        mutableStateOf(com.nexamusic.music.core.updater.getLatestUpdateInfo())
+    }
+    AppStartupEffects(
+        activity = activity,
+        playerConnection = playerConnection,
+        onUpdateInfoChanged = { availableUpdate = it },
+    )
 
     val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
     val playerBackgroundStyle by rememberEnumPreference(
@@ -1475,29 +1482,19 @@ internal fun AppRootContent(
                         },
                     )
                 }
-                // Interactive Liquid Glass "Happy New Year" banner shown automatically on January 1 each year.
+                // Strict single-popup-per-app-open priority coordinator:
+                //   1. Unskippable Jan 1 New Year + Birthday celebration (once per device on Jan 1)
+                //   2. App update popup (every app open while an update is available)
+                //   3. Background playback permissions prompt (max once per app versionCode)
+                //   4. Recurring 7-day Telegram channel invite (stops permanently once tapped)
                 val (newYearDismissedYear, setNewYearDismissedYear) = rememberPreference(
                     com.nexamusic.music.constants.NewYearBannerDismissedYearKey,
                     defaultValue = 0,
                 )
-                val todayCal = remember { java.util.Calendar.getInstance() }
-                val isNewYearsDay = todayCal.get(java.util.Calendar.MONTH) == java.util.Calendar.JANUARY &&
-                    todayCal.get(java.util.Calendar.DAY_OF_MONTH) == 1
-                val currentYear = todayCal.get(java.util.Calendar.YEAR)
-                val showNewYearBanner = isNewYearsDay && newYearDismissedYear != currentYear
-                if (showNewYearBanner) {
-                    val (_, setDecorationThemePref) = rememberEnumPreference(
-                        com.nexamusic.music.constants.AppDecorationThemeKey,
-                        defaultValue = AppDecorationTheme.NEW_YEAR,
-                    )
-                    com.nexamusic.music.ui.component.NewYearGlassBannerDialog(
-                        year = currentYear,
-                        themeAlreadyActive = decorationTheme == AppDecorationTheme.NEW_YEAR,
-                        onApplyTheme = { setDecorationThemePref(AppDecorationTheme.NEW_YEAR) },
-                        onDismiss = { setNewYearDismissedYear(currentYear) },
-                    )
-                }
-                // Recurring 7-day Telegram channel invite popup (never stacks on top of the Jan 1 banner).
+                val (bgPromptVersion, setBgPromptVersion) = rememberPreference(
+                    com.nexamusic.music.constants.BgPermissionPromptVersionKey,
+                    defaultValue = 0,
+                )
                 val (telegramLastShownMs, setTelegramLastShownMs) = rememberPreference(
                     com.nexamusic.music.constants.TelegramPopupLastShownMsKey,
                     defaultValue = 0L,
@@ -1506,19 +1503,85 @@ internal fun AppRootContent(
                     com.nexamusic.music.constants.TelegramPopupJoinedKey,
                     defaultValue = false,
                 )
+                val todayCal = remember { java.util.Calendar.getInstance() }
+                val isNewYearsDay = todayCal.get(java.util.Calendar.MONTH) == java.util.Calendar.JANUARY &&
+                    todayCal.get(java.util.Calendar.DAY_OF_MONTH) == 1
+                val currentYear = todayCal.get(java.util.Calendar.YEAR)
                 val nowMs = remember { System.currentTimeMillis() }
-                if (!showNewYearBanner && !telegramJoined &&
+
+                val wantsNewYear = isNewYearsDay && newYearDismissedYear != currentYear
+                val wantsUpdate = availableUpdate != null &&
+                    com.nexamusic.music.core.updater.getAutoUpdateCheckSetting(activity)
+                val wantsBgPerms = remember(bgPromptVersion) {
+                    bgPromptVersion < BuildConfig.VERSION_CODE &&
+                        com.nexamusic.music.ui.component.needsBackgroundPlaybackPermissions(activity)
+                }
+                val wantsTelegram = !telegramJoined &&
                     (telegramLastShownMs == 0L || nowMs - telegramLastShownMs >= com.nexamusic.music.ui.component.TELEGRAM_POPUP_INTERVAL_MS)
-                ) {
-                    com.nexamusic.music.ui.component.TelegramJoinPopupDialog(
-                        onJoin = {
-                            setTelegramJoined(true)
-                            setTelegramLastShownMs(System.currentTimeMillis())
-                        },
-                        onLater = {
-                            setTelegramLastShownMs(System.currentTimeMillis())
-                        },
-                    )
+
+                val candidatePopupSlot = when {
+                    wantsNewYear -> "new_year"
+                    wantsUpdate -> "update"
+                    wantsBgPerms -> "bg_perms"
+                    wantsTelegram -> "telegram"
+                    else -> null
+                }
+                var sessionPopupSlot by rememberSaveable { mutableStateOf<String?>(null) }
+                var sessionPopupDismissed by rememberSaveable { mutableStateOf(false) }
+
+                LaunchedEffect(candidatePopupSlot) {
+                    if (sessionPopupSlot == null && !sessionPopupDismissed && candidatePopupSlot != null) {
+                        sessionPopupSlot = candidatePopupSlot
+                    }
+                }
+
+                when (if (sessionPopupDismissed) null else sessionPopupSlot) {
+                    "new_year" -> {
+                        val (_, setDecorationThemePref) = rememberEnumPreference(
+                            com.nexamusic.music.constants.AppDecorationThemeKey,
+                            defaultValue = AppDecorationTheme.NEW_YEAR,
+                        )
+                        com.nexamusic.music.ui.component.NewYearGlassBannerDialog(
+                            year = currentYear,
+                            themeAlreadyActive = decorationTheme == AppDecorationTheme.NEW_YEAR,
+                            onApplyTheme = { setDecorationThemePref(AppDecorationTheme.NEW_YEAR) },
+                            onDismiss = {
+                                setNewYearDismissedYear(currentYear)
+                                sessionPopupDismissed = true
+                            },
+                            isPreview = false,
+                        )
+                    }
+                    "update" -> {
+                        availableUpdate?.let { updateInfo ->
+                            com.nexamusic.music.ui.component.AppUpdatePopupDialog(
+                                update = updateInfo,
+                                onLater = { sessionPopupDismissed = true },
+                                onStartUpdate = { sessionPopupDismissed = true },
+                            )
+                        }
+                    }
+                    "bg_perms" -> {
+                        com.nexamusic.music.ui.component.BackgroundPermissionDialog(
+                            onDismiss = {
+                                setBgPromptVersion(BuildConfig.VERSION_CODE)
+                                sessionPopupDismissed = true
+                            },
+                        )
+                    }
+                    "telegram" -> {
+                        com.nexamusic.music.ui.component.TelegramJoinPopupDialog(
+                            onJoin = {
+                                setTelegramJoined(true)
+                                setTelegramLastShownMs(System.currentTimeMillis())
+                                sessionPopupDismissed = true
+                            },
+                            onLater = {
+                                setTelegramLastShownMs(System.currentTimeMillis())
+                                sessionPopupDismissed = true
+                            },
+                        )
+                    }
                 }
                 com.nexamusic.music.ui.player.FullscreenVideoOverlay(fullscreenVideo)
                 val lowRam = com.nexamusic.music.ui.component.isLowRamDevice()

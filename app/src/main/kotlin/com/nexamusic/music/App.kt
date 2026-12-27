@@ -45,8 +45,7 @@ import com.nexamusic.music.utils.dataStore
 import com.nexamusic.music.utils.migrateSharedPreferencesToMMKV
 import com.nexamusic.music.utils.warmPreferenceMirror
 import com.nexamusic.music.utils.reportException
-import com.nexamusic.music.core.updater.getAutoUpdateCheckSetting
-import com.nexamusic.music.core.updater.scheduleAutomaticUpdateChecks
+import com.nexamusic.music.core.updater.ensureAutoUpdateEnabledByDefault
 import com.tencent.mmkv.MMKV
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -130,10 +129,9 @@ class App : Application(), SingletonImageLoader.Factory {
         migrateSharedPreferencesToMMKV(this, "vivi_eq_prefs")
         migrateSharedPreferencesToMMKV(this, "settings")
 
-        // Restore periodic GitHub update checks for users who already enabled the setting.
-        if (getAutoUpdateCheckSetting(this)) {
-            scheduleAutomaticUpdateChecks(this)
-        }
+        // Ensure auto-update checks and notifications are ON by default (re-enabling once
+        // if turned off in an older version) and schedule periodic GitHub release checks.
+        ensureAutoUpdateEnabledByDefault(this)
 
         // Spotify's native engine: report whether it loaded, without ever failing startup over it.
         applicationScope.launch(Dispatchers.IO) {

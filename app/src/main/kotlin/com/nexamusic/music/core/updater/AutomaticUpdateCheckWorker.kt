@@ -26,6 +26,7 @@ class AutomaticUpdateCheckWorker(
     private data class DetectedUpdate(
         val tag: String,
         val available: Boolean,
+        val changelogText: String,
         val size: String,
         val apkUrl: String?
     )
@@ -38,8 +39,11 @@ class AutomaticUpdateCheckWorker(
             var detectedUpdate: DetectedUpdate? = null
             checkForUpdate(
                 context = context,
-                onSuccess = { tag, available, _, size, _, _, _, apkUrl ->
-                    detectedUpdate = DetectedUpdate(tag, available, size, apkUrl)
+                onSuccess = { tag, available, changelog, size, _, _, _, apkUrl ->
+                    val changelogText = changelog.flatMap { section ->
+                        section.items.map { "• $it" }
+                    }.joinToString("\n").trim()
+                    detectedUpdate = DetectedUpdate(tag, available, changelogText, size, apkUrl)
                 },
                 onError = {
                     detectedUpdate = null
@@ -59,11 +63,18 @@ class AutomaticUpdateCheckWorker(
 
         if (!update.available) {
             saveUpdateAvailableState(context, false)
+            clearLatestUpdateInfo()
             UpdateNotificationHelper.cancelUpdateNotification(context)
             return Result.success()
         }
 
         saveUpdateAvailableState(context, true)
+        saveLatestUpdateInfo(
+            tag = update.tag,
+            changelog = update.changelogText,
+            size = update.size,
+            apkUrl = update.apkUrl.orEmpty(),
+        )
 
         if (getUpdateNotificationsSetting(context) &&
             getLastNotifiedUpdateTag() != update.tag

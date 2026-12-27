@@ -94,6 +94,31 @@ object Motion {
         stiffness = PressStiffness,
     )
 
+    /** Bouncy tactile feedback for primary pills, celebration CTAs, and play/pause taps. */
+    fun <T> bouncyPress(): FiniteAnimationSpec<T> = spring(
+        dampingRatio = 0.58f,
+        stiffness = 780f,
+    )
+
+    /** Smooth spring for staggered list item placement and reorder settles at 60–120fps. */
+    fun listItemSpring(): FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset> = spring(
+        dampingRatio = 0.86f,
+        stiffness = 520f,
+        visibilityThreshold = androidx.compose.ui.unit.IntOffset(1, 1),
+    )
+
+    /** Glassmorphism dialog / overlay enter spring (subtle pop without harsh overshoot). */
+    fun <T> dialogEnter(): FiniteAnimationSpec<T> = spring(
+        dampingRatio = 0.80f,
+        stiffness = 480f,
+    )
+
+    /** Fast, clean exit curve for glassmorphism dialogs and sheets. */
+    fun <T> dialogExit(): FiniteAnimationSpec<T> = tween(
+        durationMillis = 190,
+        easing = CubicBezierEasing(0.4f, 0f, 1f, 1f),
+    )
+
     /**
      * Something arriving or leaving in place: a sheet, a chip row, an inline error.
      */

@@ -5,9 +5,11 @@
 
 package com.nexamusic.music.ui.screens.settings
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import com.nexamusic.music.ui.utils.bounceClick
 import com.nexamusic.music.ui.utils.combinedBounceClick
 import androidx.compose.foundation.layout.Arrangement
@@ -40,7 +42,10 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -78,7 +83,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun AboutScreen(
     navController: NavController,
@@ -88,6 +93,7 @@ fun AboutScreen(
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
     val unknownString = stringResource(R.string.unknown)
+    var showCelebrationPreview by remember { mutableStateOf(false) }
 
     val cookieShape = MaterialShapes.Cookie7Sided.toShape()
     
@@ -128,6 +134,11 @@ fun AboutScreen(
 
             Row(
                 modifier = Modifier
+                    .clip(CircleShape)
+                    .combinedClickable(
+                        onClick = {},
+                        onLongClick = { showCelebrationPreview = true },
+                    )
                     .border(
                         width = 1.5.dp,
                         color = AppTheme.colorScheme.primary.copy(alpha = 0.5f),
@@ -147,6 +158,15 @@ fun AboutScreen(
                     text = "v${BuildConfig.VERSION_NAME} • ${stringResource(if (BuildConfig.IS_NIGHTLY) R.string.build_nightly else R.string.build_stable)}",
                     style = AppTheme.typography.titleMedium,
                     color = AppTheme.colorScheme.primary
+                )
+            }
+            if (showCelebrationPreview) {
+                com.nexamusic.music.ui.component.NewYearGlassBannerDialog(
+                    year = 2027,
+                    themeAlreadyActive = true,
+                    onApplyTheme = {},
+                    onDismiss = { showCelebrationPreview = false },
+                    isPreview = true,
                 )
             }
         }

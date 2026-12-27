@@ -17,10 +17,13 @@ import androidx.compose.ui.platform.LocalContext
 import com.nexamusic.music.R
 import com.nexamusic.music.constants.EnableHighRefreshRateKey
 import com.nexamusic.music.core.UpdateNotificationHelper
+import com.nexamusic.music.core.updater.StoredUpdateInfo
 import com.nexamusic.music.core.updater.checkForUpdate
+import com.nexamusic.music.core.updater.clearLatestUpdateInfo
 import com.nexamusic.music.core.updater.getAutoUpdateCheckSetting
 import com.nexamusic.music.core.updater.getLastNotifiedUpdateTag
 import com.nexamusic.music.core.updater.saveLastNotifiedUpdateTag
+import com.nexamusic.music.core.updater.saveLatestUpdateInfo
 import com.nexamusic.music.core.updater.getUpdateNotificationsSetting
 import com.nexamusic.music.core.updater.saveUpdateAvailableState
 import com.nexamusic.music.playback.PlayerConnection
@@ -36,7 +39,11 @@ import timber.log.Timber
     ExperimentalFoundationApi::class,
 )
 @Composable
-fun AppStartupEffects(activity: android.app.Activity, playerConnection: PlayerConnection?) {
+fun AppStartupEffects(
+    activity: android.app.Activity,
+    playerConnection: PlayerConnection?,
+    onUpdateInfoChanged: (StoredUpdateInfo?) -> Unit = {},
+) {
     val enableHighRefreshRate by rememberPreference(EnableHighRefreshRateKey, defaultValue = true)
     val context = LocalContext.current
 
@@ -46,15 +53,37 @@ fun AppStartupEffects(activity: android.app.Activity, playerConnection: PlayerCo
         delay(2000L.milliseconds)
         checkForUpdate(
             context = context,
-            onSuccess = { latestVersion, isAvailable, _, _, _, _, _, _ ->
+            onSuccess = { latestVersion, isAvailable, changelog, size, _, _, _, apkUrl ->
                 val currentVersion = BuildConfig.VERSION_NAME
                 Timber.tag("UpdateCheck").d("Startup check success. Latest: $latestVersion, Current: $currentVersion, isAvailable: $isAvailable")
                 saveUpdateAvailableState(context, isAvailable)
 
-                if (isAvailable && getUpdateNotificationsSetting(context) && getLastNotifiedUpdateTag() != latestVersion) {
-                    saveLastNotifiedUpdateTag(latestVersion)
-                    Timber.tag("UpdateCheck").d("Posting update notification for $latestVersion")
-                    UpdateNotificationHelper.showUpdateNotification(context, latestVersion)
+                if (isAvailable) {
+                    val changelogText = changelog.flatMap { section ->
+                        section.items.map { "• $it" }
+                    }.joinToString("\n").trim()
+                    saveLatestUpdateInfo(
+                        tag = latestVersion,
+                        changelog = changelogText,
+                        size = size,
+                        apkUrl = apkUrl.orEmpty(),
+                    )
+                    onUpdateInfoChanged(
+                        StoredUpdateInfo(
+                            tag = latestVersion,
+                            changelog = changelogText,
+                            size = size,
+                            apkUrl = apkUrl.orEmpty(),
+                        ),
+                    )
+                    if (getUpdateNotificationsSetting(context) && getLastNotifiedUpdateTag() != latestVersion) {
+                        saveLastNotifiedUpdateTag(latestVersion)
+                        Timber.tag("UpdateCheck").d("Posting update notification for $latestVersion")
+                        UpdateNotificationHelper.showUpdateNotification(context, latestVersion, apkUrl)
+                    }
+                } else {
+                    clearLatestUpdateInfo()
+                    onUpdateInfoChanged(null)
                 }
             },
             onError = {
