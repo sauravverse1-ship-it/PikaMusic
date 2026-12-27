@@ -406,7 +406,7 @@ fun PikaRecapScreen(
                         data = data,
                         accent1 = accent1,
                         accent2 = accent2,
-                        confettiPool = confettiPool,
+                        confetti = confettiPool,
                         onNext = { if (currentSlide < RECAP_SLIDE_COUNT - 1) currentSlide++ },
                     )
                     3 -> SlideTopSongs(data, accent1, accent2)
@@ -1090,7 +1090,7 @@ private fun SlideStreaksAndHabits(data: RecapData, accent1: Color, accent2: Colo
     val h = data.habits
     val labels = listOf("Morning", "Afternoon", "Evening", "Night")
     val maxTod = (h.timeOfDayMinutes.maxOrNull() ?: 1L).coerceAtLeast(1L)
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalArrangement = Arrangement.Start) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.Start) {
         Text("STREAKS & HABITS", fontFamily = SFProDisplayFontFamily, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp, color = accent2)
         Spacer(Modifier.height(10.dp))
         Text("🔥 ${h.longestStreakDays}-day streak", fontFamily = SFProDisplayFontFamily, fontWeight = FontWeight.Black, fontSize = 36.sp, color = Color.White)

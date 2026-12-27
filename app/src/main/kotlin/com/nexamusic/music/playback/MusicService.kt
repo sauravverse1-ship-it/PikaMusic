@@ -4167,6 +4167,7 @@ class MusicService :
                     albumId = meta?.album?.id.orEmpty(),
                     albumName = meta?.album?.title ?: mediaItem.mediaMetadata.albumTitle?.toString().orEmpty(),
                     albumArt = meta?.thumbnailUrl ?: mediaItem.mediaMetadata.artworkUri?.toString(),
+                    listenedSeconds = (playbackStats.totalPlayTimeMs / 1000L).toInt().coerceAtLeast(30),
                     durationSeconds = (meta?.duration ?: 0).coerceAtLeast(0),
                     isRepeat = cachedRepeatMode == REPEAT_MODE_ONE,
                 )
