@@ -92,7 +92,7 @@ fun PrivacySettings(
                         database.query {
                             clearListenHistory()
                         }
-                        com.nexamusic.music.recap.PikaRecapStore.clearAll(context)
+                        com.nexamusic.music.data.stats.ListeningStats.clearAll(context)
                     },
                 ) {
                     Text(text = stringResource(android.R.string.ok))
@@ -160,7 +160,7 @@ fun PrivacySettings(
                 IosSettingsItem(
                     icon = painterResource(R.drawable.delete_history),
                     title = { Text(stringResource(R.string.clear_listen_history)) },
-                    description = { Text("Also clears on-device Pika Recap data") },
+                    description = { Text("Also clears on-device Replay data") },
                     onClick = { showClearListenHistoryDialog = true }
                 )
             )

@@ -711,7 +711,7 @@ fun NavGraphBuilder.navigationBuilder(
     }
 
     sharedComposable("recap") {
-        com.nexamusic.music.ui.screens.recap.PikaRecapScreen(navController)
+        com.nexamusic.music.ui.replay.ReplayHostScreen(navController)
     }
 
     sharedComposable("ambient_mode") {

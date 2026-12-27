@@ -119,6 +119,7 @@ class App : Application(), SingletonImageLoader.Factory {
 
         // Initialize MMKV before migrating preferences or restoring session state.
         MMKV.initialize(this)
+        com.nexamusic.music.data.stats.ListeningStats.init(this)
         // Start loading DataStore preferences immediately, without blocking the launcher thread.
         applicationScope.launch(Dispatchers.IO) { dataStore.warmPreferenceMirror() }
         com.nexamusic.music.ui.theme.colorengine.ColorEngine.init(this)

@@ -52,13 +52,13 @@ import com.nexamusic.music.ui.utils.outerDarkRim
 @Stable
 data class GlassEffectConfig(
     val globalEnabled: Boolean = true,
-    val vibrancy: Float = 2.0f,
-    /** Blur in dp applied to glass pills. Nav spec = 3dp for smooth 60–120fps performance. */
-    val blurRadius: Float = 3f,
-    /** 0..1, mapped to 0..[LENS_MAX_DP] dp of lens refraction height. Nav spec .60 (Q16). */
-    val lensHeight: Float = 0.60f,
-    /** 0..1, mapped to 0..[LENS_MAX_DP] dp of lens refraction amount. Nav spec .69 (Q16). */
-    val lensAmount: Float = 0.69f,
+    val vibrancy: Float = 1.5f,
+    /** Blur in dp applied to glass pills. BitChord Apple-matched = 8dp at 0.30x scale for silky 60–120fps glass. */
+    val blurRadius: Float = 8f,
+    /** 0..1, mapped to 0..[LENS_MAX_DP] dp of lens refraction height. */
+    val lensHeight: Float = 0.50f,
+    /** 0..1, mapped to 0..[LENS_MAX_DP] dp of lens refraction amount. */
+    val lensAmount: Float = 0.50f,
     val chromaticAberration: Boolean = false,
     val depthEffect: Boolean = false,
     /** [Color.Unspecified] means adaptive: derived from the theme surface. */
@@ -74,7 +74,7 @@ data class GlassEffectConfig(
     val puckColor: Color = Color.Unspecified,
     /** Puck wash opacity at rest. It eases toward clear while pressed. */
     val puckOpacity: Float = 0.8f,
-    val surfaceOpacity: Float = 0.26f,
+    val surfaceOpacity: Float = 0.36f,
     /** [Color.Unspecified] means adaptive monochromatic label (dark over light
      *  content, light over dark) — resolved by [resolvedTextColor]. */
     val textColor: Color = Color.Unspecified,

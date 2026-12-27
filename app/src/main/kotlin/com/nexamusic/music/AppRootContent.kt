@@ -1572,9 +1572,7 @@ internal fun AppRootContent(
                         }
                     }
                     "recap_intro" -> {
-                        com.nexamusic.music.ui.component.PikaRecapReadyDialog(
-                            title = "Introducing Pika Recap",
-                            subtitle = "Your Spotify Wrapped-style story is here — top songs, artist race, listening personality, age & 1080×1920 share cards. 100% private on your device.",
+                        com.nexamusic.music.ui.replay.ReplayIntroDialog(
                             onOpenRecap = {
                                 setRecapIntroShownVersion(BuildConfig.VERSION_CODE)
                                 sessionPopupDismissed = true

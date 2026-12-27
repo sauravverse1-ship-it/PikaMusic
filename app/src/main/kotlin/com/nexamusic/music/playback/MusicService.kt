@@ -2558,16 +2558,6 @@ class MusicService :
                 if (song.liked && dataStore.get(AutoDownloadOnLikeKey, false)) {
                     downloadUtil.get().onSongLiked(song)
                 }
-                if (song.liked && !dataStore.get(PauseListenHistoryKey, false)) {
-                    com.nexamusic.music.recap.PikaRecapStore.recordAction(
-                        context = this@MusicService,
-                        songId = song.id,
-                        title = song.title,
-                        artistName = it.artists.firstOrNull()?.name.orEmpty(),
-                        albumArt = song.thumbnailUrl,
-                        isLiked = true,
-                    )
-                }
                 currentMediaMetadata.value = player.currentMetadata
             }
         }
@@ -2744,50 +2734,10 @@ class MusicService :
     @Volatile private var cachedDisableLoadMoreWhenRepeatAll = false
     @Volatile private var cachedPersistentQueue = true
 
-    private var lastRecapSongId: String? = null
-    private var lastRecapTitle: String = ""
-    private var lastRecapArtist: String = ""
-    private var lastRecapAlbum: String = ""
-    private var lastRecapArt: String? = null
-    private var lastRecapStartedAtMs: Long = 0L
-
     override fun onMediaItemTransition(
         mediaItem: MediaItem?,
         reason: Int,
     ) {
-        // Record a manual skip (< 30s) cleanly without false-positives during normal playback.
-        val prevId = lastRecapSongId
-        val prevStarted = lastRecapStartedAtMs
-        val nowMs = System.currentTimeMillis()
-        if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK &&
-            prevId != null &&
-            prevId != mediaItem?.mediaId &&
-            prevStarted > 0L &&
-            (nowMs - prevStarted) in 1_500L..29_999L &&
-            !dataStore.get(PauseListenHistoryKey, false)
-        ) {
-            com.nexamusic.music.recap.PikaRecapStore.recordSkip(
-                context = this@MusicService,
-                songId = prevId,
-                title = lastRecapTitle,
-                artistName = lastRecapArtist,
-                albumName = lastRecapAlbum,
-                albumArt = lastRecapArt,
-                listenedSeconds = ((nowMs - prevStarted) / 1000L).toInt().coerceIn(1, 29),
-            )
-        }
-        if (mediaItem != null) {
-            val newMeta = mediaItem.metadata
-            lastRecapSongId = mediaItem.mediaId
-            lastRecapTitle = newMeta?.title ?: mediaItem.mediaMetadata.title?.toString().orEmpty()
-            lastRecapArtist = newMeta?.artists?.firstOrNull()?.name ?: mediaItem.mediaMetadata.artist?.toString().orEmpty()
-            lastRecapAlbum = newMeta?.album?.title ?: mediaItem.mediaMetadata.albumTitle?.toString().orEmpty()
-            lastRecapArt = newMeta?.thumbnailUrl ?: mediaItem.mediaMetadata.artworkUri?.toString()
-            lastRecapStartedAtMs = nowMs
-        } else {
-            lastRecapSongId = null
-            lastRecapStartedAtMs = 0L
-        }
         audioEffects.applyAudioEffectStyle()
         // A failed transition may need standard audio once. Let a later visit to
         // that track try the preferred lossless source again without restarting.
@@ -4154,28 +4104,28 @@ class MusicService :
                         // A track can be removed between playback and event insertion.
                     }
                 }
-                // Log rich local-only Pika Recap event (counts play ONLY when >= 30s listened).
+                // Log on-device BitChord-style Replay aggregate (play counts only when >= 30s listened).
                 val meta = mediaItem.metadata
                 val firstArtist = meta?.artists?.firstOrNull()
-                com.nexamusic.music.recap.PikaRecapStore.recordPlay(
+                com.nexamusic.music.data.stats.ListeningStats.record(
                     context = this@MusicService,
-                    songId = mediaItem.mediaId,
-                    title = meta?.title ?: mediaItem.mediaMetadata.title?.toString().orEmpty(),
-                    artistId = firstArtist?.id.orEmpty(),
-                    artistName = firstArtist?.name ?: mediaItem.mediaMetadata.artist?.toString().orEmpty(),
-                    artistArt = meta?.thumbnailUrl,
-                    albumId = meta?.album?.id.orEmpty(),
-                    albumName = meta?.album?.title ?: mediaItem.mediaMetadata.albumTitle?.toString().orEmpty(),
-                    albumArt = meta?.thumbnailUrl ?: mediaItem.mediaMetadata.artworkUri?.toString(),
-                    listenedSeconds = (playbackStats.totalPlayTimeMs / 1000L).toInt().coerceAtLeast(30),
-                    durationSeconds = (meta?.duration ?: 0).coerceAtLeast(0),
-                    isRepeat = cachedRepeatMode == REPEAT_MODE_ONE,
+                    song = com.nexamusic.music.data.stats.ReplaySong(
+                        videoId = mediaItem.mediaId,
+                        title = meta?.title ?: mediaItem.mediaMetadata.title?.toString().orEmpty().ifBlank { "Unknown" },
+                        artist = firstArtist?.name ?: mediaItem.mediaMetadata.artist?.toString().orEmpty().ifBlank { "Unknown Artist" },
+                        artistId = firstArtist?.id,
+                        album = meta?.album?.title ?: mediaItem.mediaMetadata.albumTitle?.toString(),
+                        albumId = meta?.album?.id,
+                        thumbnailUrl = meta?.thumbnailUrl ?: mediaItem.mediaMetadata.artworkUri?.toString(),
+                        durationSeconds = (meta?.duration ?: 0).coerceAtLeast(0),
+                    ),
+                    listenedMs = playbackStats.totalPlayTimeMs,
                 )
             }
         }
 
         if (playbackStats.totalPlayTimeMs >= historyDurationMs) {
-            CoroutineScope(Dispatchers.IO).launch {
+            scope.launch(Dispatchers.IO) {
                 val playbackUrl = database.format(mediaItem.mediaId).first()?.playbackUrl
                     ?: YTPlayerUtils.playerResponseForMetadata(mediaItem.mediaId, null)
                         .getOrNull()?.playbackTracking?.videostatsPlaybackUrl?.baseUrl

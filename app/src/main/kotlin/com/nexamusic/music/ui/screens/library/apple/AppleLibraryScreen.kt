@@ -189,8 +189,8 @@ fun AppleLibraryScreen(
                 defaultValue = true,
             )
             if (recapEnabled) {
-                com.nexamusic.music.ui.component.PikaRecapCard(
-                    title = "Pika Recap",
+                com.nexamusic.music.ui.replay.ReplayEntryCard(
+                    title = "Replay",
                     subtitle = "Your private listening story",
                     badge = "NEW",
                     onClick = { navController.navigate("recap") },

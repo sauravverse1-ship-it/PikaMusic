@@ -1,79 +1,49 @@
 /**
- * Pika Music / NexaMusic cold-start splash intro.
- * Deep maroon liquid-glass reveal with the Crimson default icon, diagonal glass shine sweep,
- * anime-style radial speed lines, and pooled ruby/gold sparks. Designed to stay fast (~1.35s).
+ * NexaMusic cold-start intro.
+ * Uses the existing NexaMusic vector mark and exact original animation on a deep maroon glass background.
  */
 package com.nexamusic.music.ui.component
 
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.provider.Settings
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.VectorPath
+import androidx.compose.ui.graphics.vector.toPath
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nexamusic.music.R
-import com.nexamusic.music.ui.ios.compat.Text
-import com.nexamusic.music.ui.theme.SFProDisplayFontFamily
-import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.pow
-import kotlin.math.sin
-import kotlin.random.Random
 
-private val DeepMaroonTop = Color(0xFF310812)
-private val DeepMaroonMid = Color(0xFF170409)
-private val DeepMaroonBottom = Color(0xFF090204)
-private val CrimsonGlow = Color(0xFFFF375F)
-private val RubyAccent = Color(0xFFE11D48)
-private val ChampagneGold = Color(0xFFF5C542)
-private val WarmIvory = Color(0xFFFFF5F7)
-
-private class SplashParticlePool(val count: Int) {
-    private val rng = Random(727)
-    val angles = FloatArray(count) { (rng.nextFloat() * 2f * PI).toFloat() }
-    val baseRadius = FloatArray(count) { 0.16f + rng.nextFloat() * 0.34f }
-    val speed = FloatArray(count) { 0.25f + rng.nextFloat() * 0.55f }
-    val sizeDp = FloatArray(count) { 1.6f + rng.nextFloat() * 2.8f }
-    val isGold = BooleanArray(count) { rng.nextFloat() > 0.58f }
-}
-
-private class SplashSpeedLines(val count: Int) {
-    private val rng = Random(2027)
-    val angles = FloatArray(count) { (it.toFloat() / count) * 2f * PI.toFloat() + (rng.nextFloat() - 0.5f) * 0.12f }
-    val innerFrac = FloatArray(count) { 0.26f + rng.nextFloat() * 0.16f }
-    val lengthFrac = FloatArray(count) { 0.18f + rng.nextFloat() * 0.38f }
-    val strokeDp = FloatArray(count) { 0.9f + rng.nextFloat() * 1.4f }
-    val alphaScale = FloatArray(count) { 0.25f + rng.nextFloat() * 0.55f }
-}
+private val MaroonTop = Color(0xFF340914)
+private val MaroonMid = Color(0xFF19040A)
+private val MaroonBottom = Color(0xFF0A0204)
+private val MaroonGlassGlow = Color(0xFFFF375F)
+private val LogoInk = Color(0xFFFFF5F7)
+private val NexaInk = Color(0xFFFF5C7F)
+private val MusicInk = Color(0xFFFFF5F7)
+private val TaglineInk = Color(0xFFFFC7D3)
 
 @Composable
 fun NexaMusicIntro(onFinished: () -> Unit) {
@@ -86,11 +56,10 @@ fun NexaMusicIntro(onFinished: () -> Unit) {
         ) == 0f
     }
     val clock = remember { mutableFloatStateOf(0f) }
-    val particles = remember { SplashParticlePool(28) }
-    val speedLines = remember { SplashSpeedLines(22) }
 
     LaunchedEffect(reducedMotion) {
         if (reducedMotion) {
+            // Reduced motion: show the finished composition, hold briefly, then fade.
             var elapsed = 0f
             var last = withFrameNanos { it }
             while (elapsed < REDUCED_HOLD_MS) {
@@ -98,7 +67,7 @@ fun NexaMusicIntro(onFinished: () -> Unit) {
                 elapsed += ((now - last) / 1_000_000f).coerceAtMost(MAX_FRAME_STEP_MS)
                 last = now
             }
-            clock.floatValue = HOLD_MS
+            clock.floatValue = MIN_HOLD_MS
         }
         var last = withFrameNanos { it }
         while (clock.floatValue < TOTAL_MS) {
@@ -110,229 +79,175 @@ fun NexaMusicIntro(onFinished: () -> Unit) {
         onFinished()
     }
 
-    val rawT = if (reducedMotion) HOLD_MS else clock.floatValue
-    val exit = phase(clock.floatValue, HOLD_MS, TOTAL_MS)
-    val exitEased = easeIn(exit)
-    val rootAlpha = 1f - exitEased
-    val rootScale = 1f + 0.08f * exitEased
-
-    val iconEnter = easeOutBack(phase(rawT, 40f, 520f))
-    val iconAlpha = easeOut(phase(rawT, 20f, 260f))
-    val shineProgress = phase(rawT, 320f, 860f)
-    val titleProgress = easeOut(phase(rawT, 240f, 640f))
-    val taglineProgress = easeOut(phase(rawT, 420f, 780f))
-
-    val iconShape = remember { RoundedCornerShape(28.dp) }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .graphicsLayer {
-                alpha = rootAlpha
-                scaleX = rootScale
-                scaleY = rootScale
-            }
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(DeepMaroonTop, DeepMaroonMid, DeepMaroonBottom),
-                ),
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        // Layer 1: Ambient radial glow, anime speed-lines, shockwave rings, and spark particles.
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val cx = size.width / 2f
-            val cy = size.height * 0.455f
-            val minDim = minOf(size.width, size.height)
-            val maxDim = maxOf(size.width, size.height)
-            val center = Offset(cx, cy)
-
-            val glowPulse = easeOut(phase(rawT, 0f, 500f))
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        CrimsonGlow.copy(alpha = 0.34f * glowPulse),
-                        RubyAccent.copy(alpha = 0.14f * glowPulse),
-                        Color.Transparent,
-                    ),
-                    center = center,
-                    radius = minDim * (0.48f + 0.12f * glowPulse),
-                ),
-                radius = minDim * 0.65f,
-                center = center,
-            )
-
-            // Anime-style burst speed lines radiating from behind the icon.
-            val linesPhase = phase(rawT, 80f, 760f)
-            val linesFade = if (linesPhase < 0.35f) linesPhase / 0.35f else (1f - linesPhase) / 0.65f
-            if (linesFade > 0.01f) {
-                for (i in 0 until speedLines.count) {
-                    val angle = speedLines.angles[i]
-                    val cosA = cos(angle)
-                    val sinA = sin(angle)
-                    val r0 = minDim * (speedLines.innerFrac[i] + 0.08f * linesPhase)
-                    val r1 = r0 + maxDim * speedLines.lengthFrac[i] * (0.45f + 0.55f * easeOut(linesPhase))
-                    drawLine(
-                        color = (if (i % 4 == 0) ChampagneGold else CrimsonGlow)
-                            .copy(alpha = speedLines.alphaScale[i] * linesFade * 0.55f),
-                        start = Offset(cx + cosA * r0, cy + sinA * r0),
-                        end = Offset(cx + cosA * r1, cy + sinA * r1),
-                        strokeWidth = speedLines.strokeDp[i].dp.toPx(),
-                        cap = StrokeCap.Round,
-                    )
-                }
-            }
-
-            // Two crisp shockwave glass rings expanding outward.
-            val ring1 = phase(rawT, 120f, 780f)
-            if (ring1 > 0f && ring1 < 1f) {
-                val e1 = easeOut(ring1)
-                drawCircle(
-                    color = CrimsonGlow.copy(alpha = 0.55f * (1f - ring1)),
-                    radius = minDim * (0.14f + 0.42f * e1),
-                    center = center,
-                    style = Stroke(width = (2.2f * (1f - e1 * 0.6f)).dp.toPx()),
-                )
-            }
-            val ring2 = phase(rawT, 240f, 940f)
-            if (ring2 > 0f && ring2 < 1f) {
-                val e2 = easeOut(ring2)
-                drawCircle(
-                    color = ChampagneGold.copy(alpha = 0.42f * (1f - ring2)),
-                    radius = minDim * (0.12f + 0.50f * e2),
-                    center = center,
-                    style = Stroke(width = (1.5f * (1f - e2 * 0.5f)).dp.toPx()),
-                )
-            }
-
-            // Diagonal anime katana-style highlight arcs.
-            val arcP = phase(rawT, 160f, 720f)
-            if (arcP > 0f && arcP < 1f) {
-                val arcAlpha = sin(arcP * PI).toFloat() * 0.55f
-                rotate(degrees = -28f, pivot = center) {
-                    val r = minDim * (0.24f + 0.14f * easeOut(arcP))
-                    drawArc(
-                        color = ChampagneGold.copy(alpha = arcAlpha),
-                        startAngle = -50f,
-                        sweepAngle = 100f * easeOut(arcP),
-                        useCenter = false,
-                        topLeft = Offset(cx - r, cy - r),
-                        size = androidx.compose.ui.geometry.Size(r * 2f, r * 2f),
-                        style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round),
-                    )
-                    drawArc(
-                        color = CrimsonGlow.copy(alpha = arcAlpha * 0.85f),
-                        startAngle = 130f,
-                        sweepAngle = 95f * easeOut(arcP),
-                        useCenter = false,
-                        topLeft = Offset(cx - r * 1.12f, cy - r * 1.12f),
-                        size = androidx.compose.ui.geometry.Size(r * 2.24f, r * 2.24f),
-                        style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round),
-                    )
-                }
-            }
-
-            // Zero-allocation pooled ruby & champagne-gold spark particles.
-            val pTime = phase(rawT, 60f, TOTAL_MS)
-            if (pTime > 0f) {
-                val pFade = (if (pTime < 0.2f) pTime / 0.2f else 1f - (pTime - 0.2f) * 0.65f).coerceIn(0f, 1f)
-                for (i in 0 until particles.count) {
-                    val r = minDim * (particles.baseRadius[i] + particles.speed[i] * 0.26f * easeOut(pTime))
-                    val a = particles.angles[i]
-                    val px = cx + cos(a) * r
-                    val py = cy + sin(a) * r
-                    val dotColor = if (particles.isGold[i]) ChampagneGold else CrimsonGlow
-                    drawCircle(
-                        color = dotColor.copy(alpha = 0.72f * pFade),
-                        radius = particles.sizeDp[i].dp.toPx(),
-                        center = Offset(px, py),
-                    )
-                }
+    val logoVector = ImageVector.vectorResource(R.drawable.nexamusic_logo_mark)
+    val logoPath = remember(logoVector) {
+        Path().apply {
+            logoVector.root.filterIsInstance<VectorPath>().forEach {
+                addPath(it.pathData.toPath())
             }
         }
+    }
+    val logoViewportWidth = logoVector.viewportWidth
+    val logoViewportHeight = logoVector.viewportHeight
 
-        // Layer 2: Glass-framed Crimson default icon with diagonal shine sweep + wordmark.
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(124.dp)
-                    .graphicsLayer {
-                        alpha = iconAlpha
-                        scaleX = 0.72f + 0.28f * iconEnter
-                        scaleY = 0.72f + 0.28f * iconEnter
-                    }
-                    .clip(iconShape)
-                    .drawWithContent {
-                        drawContent()
-                        if (shineProgress in 0.01f..0.99f) {
-                            val sweepX = size.width * (-0.8f + 2.6f * easeOut(shineProgress))
-                            drawRect(
-                                brush = Brush.linearGradient(
-                                    colors = listOf(
-                                        Color.Transparent,
-                                        Color.White.copy(alpha = 0.42f),
-                                        ChampagneGold.copy(alpha = 0.22f),
-                                        Color.Transparent,
-                                    ),
-                                    start = Offset(sweepX - size.width * 0.35f, 0f),
-                                    end = Offset(sweepX + size.width * 0.25f, size.height),
-                                ),
+    val wordPaint = remember {
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textAlign = Paint.Align.LEFT
+            typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
+        }
+    }
+    val taglinePaint = remember {
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textAlign = Paint.Align.CENTER
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
+    }
+
+    Canvas(
+        Modifier.fillMaxSize().graphicsLayer {
+            alpha = 1f - easeIn(phase(clock.floatValue, MIN_HOLD_MS, TOTAL_MS))
+        },
+    ) {
+        // Deep maroon glass background with subtle crimson ambient bloom and diagonal glass sheen.
+        drawRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(MaroonTop, MaroonMid, MaroonBottom),
+            ),
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    MaroonGlassGlow.copy(alpha = 0.24f),
+                    MaroonTop.copy(alpha = 0.12f),
+                    Color.Transparent,
+                ),
+                center = Offset(size.width * 0.5f, size.height * 0.44f),
+                radius = minOf(size.width, size.height) * 0.72f,
+            ),
+            radius = minOf(size.width, size.height) * 0.72f,
+            center = Offset(size.width * 0.5f, size.height * 0.44f),
+        )
+        drawRect(
+            brush = Brush.linearGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.06f),
+                    Color.Transparent,
+                    Color.White.copy(alpha = 0.03f),
+                    Color.Transparent,
+                ),
+                start = Offset(0f, 0f),
+                end = Offset(size.width, size.height),
+            ),
+        )
+
+        val t = if (reducedMotion) TOTAL_MS - EXIT_MS else clock.floatValue
+        val logoWidth = minOf(size.width * 0.48f, 200.dp.toPx())
+        val logoHeight = logoWidth * (logoViewportHeight / logoViewportWidth)
+        val wordSize = 46.sp.toPx()
+        val taglineSize = 16.sp.toPx()
+        val logoGap = 40.dp.toPx()
+        val taglineGap = 6.dp.toPx()
+        val totalHeight = logoHeight + logoGap + wordSize + taglineGap + taglineSize
+        val centerX = size.width / 2f
+        val logoTop = (size.height - totalHeight) / 2f
+        val logoLeft = centerX - logoWidth / 2f
+        val logoBottom = logoTop + logoHeight
+        val wordTop = logoBottom + logoGap
+        val wordBaseline = wordTop + wordSize * 0.88f
+        val taglineBaseline = wordTop + wordSize + taglineGap + taglineSize * 0.82f
+
+        val exit = phase(t, MIN_HOLD_MS, TOTAL_MS)
+        val exitScale = 1f + 0.18f * easeIn(exit)
+        val exitAlpha = 1f - easeIn(exit)
+
+        withTransform({
+            scale(exitScale, exitScale, Offset(centerX, size.height / 2f))
+        }) {
+            // Logo reveal: a clean bottom-to-top wipe with a gentle scale settle.
+            val wipe = phase(t, LOGO_START_MS, LOGO_START_MS + LOGO_WIPE_MS)
+            val logoScale = 0.94f + 0.06f * easeOut(phase(t, LOGO_START_MS, LOGO_SCALE_END_MS))
+            val visibleTop = logoBottom - logoHeight * wipe
+            if (wipe > 0f) {
+                clipRect(
+                    left = logoLeft,
+                    top = visibleTop,
+                    right = logoLeft + logoWidth,
+                    bottom = logoBottom,
+                ) {
+                    withTransform({
+                        scale(logoScale, logoScale, Offset(centerX, logoTop + logoHeight / 2f))
+                    }) {
+                        withTransform({
+                            // Place the viewport first, then scale its contents.
+                            // Reversing these operations scales the translation too,
+                            // shifting the visible mark toward the left edge.
+                            translate(logoLeft, logoTop)
+                            scale(
+                                logoWidth / logoViewportWidth,
+                                logoHeight / logoViewportHeight,
+                                Offset.Zero,
                             )
+                        }) {
+                            drawPath(logoPath, SolidColor(LogoInk))
                         }
                     }
-                    .border(
-                        width = 1.5.dp,
-                        brush = Brush.linearGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.55f),
-                                CrimsonGlow.copy(alpha = 0.65f),
-                                ChampagneGold.copy(alpha = 0.45f),
-                                Color.White.copy(alpha = 0.14f),
-                            ),
-                        ),
-                        shape = iconShape,
-                    ),
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.ic_pika_bg_crimson_default),
-                    contentDescription = "Pika Music",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
+                }
             }
 
-            Spacer(modifier = Modifier.height(26.dp))
+            // Two fine outline rings radiate from the logo's centre.
+            listOf(RING_ONE_START_MS, RING_TWO_START_MS).forEach { start ->
+                val p = phase(t, start, start + RING_DURATION_MS)
+                if (p in 0f..1f && t >= start) {
+                    drawCircle(
+                        color = LogoInk.copy(alpha = 0.45f * (1f - p) * exitAlpha),
+                        radius = logoWidth * (0.7f + 1.6f * easeOut(p)),
+                        center = Offset(centerX, logoTop + logoHeight / 2f),
+                        style = Stroke(width = 1.5.dp.toPx()),
+                    )
+                }
+            }
 
-            Text(
-                text = "Pika Music",
-                fontFamily = SFProDisplayFontFamily,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 36.sp,
-                letterSpacing = (-0.5).sp,
-                color = WarmIvory,
-                modifier = Modifier.graphicsLayer {
-                    alpha = titleProgress
-                    translationY = (1f - titleProgress) * 20.dp.toPx()
-                },
-            )
+            // Wordmark letters rise into their own clipped reveal windows.
+            val letters = "Pika Music"
+            val letterGap = (-2).dp.toPx()
+            wordPaint.textSize = wordSize
+            val widths = letters.map { wordPaint.measureText(it.toString()) }
+            val fullWidth = widths.sum() + letterGap * (letters.length - 1)
+            var x = centerX - fullWidth / 2f
+            letters.forEachIndexed { index, char ->
+                val start = WORD_START_MS + index * LETTER_STAGGER_MS
+                val p = phase(t, start, start + LETTER_DURATION_MS)
+                val charWidth = widths[index]
+                if (p > 0f) {
+                    val rise = (1f - easeOut(p)) * wordSize * 1.15f
+                    wordPaint.color = (if (index < 4) NexaInk else MusicInk).toArgb()
+                    val canvas = drawContext.canvas.nativeCanvas
+                    val save = canvas.save()
+                    canvas.clipRect(
+                        x - 1f,
+                        wordBaseline - wordSize * 1.05f,
+                        x + charWidth + 1f,
+                        wordBaseline + wordSize * 0.22f,
+                    )
+                    canvas.drawText(char.toString(), x, wordBaseline + rise, wordPaint)
+                    canvas.restoreToCount(save)
+                }
+                x += charWidth + letterGap
+            }
 
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Text(
-                text = "Music that moves with you.",
-                fontFamily = SFProDisplayFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 14.sp,
-                letterSpacing = 0.3.sp,
-                color = Color(0xFFFFC2CE).copy(alpha = 0.78f),
-                modifier = Modifier.graphicsLayer {
-                    alpha = taglineProgress
-                    translationY = (1f - taglineProgress) * 14.dp.toPx()
-                },
-            )
+            // Tagline fades in and settles upward after the wordmark.
+            val taglineP = phase(t, TAGLINE_START_MS, TAGLINE_START_MS + TAGLINE_DURATION_MS)
+            if (taglineP > 0f) {
+                taglinePaint.textSize = taglineSize
+                taglinePaint.color = TaglineInk.toArgb()
+                taglinePaint.alpha = (255f * easeOut(taglineP) * exitAlpha).toInt().coerceIn(0, 255)
+                drawContext.canvas.nativeCanvas.drawText(
+                    "Music that moves with you.",
+                    centerX,
+                    taglineBaseline + 8.dp.toPx() * (1f - easeOut(taglineP)),
+                    taglinePaint,
+                )
+            }
         }
     }
 }
@@ -342,15 +257,21 @@ private fun phase(time: Float, start: Float, end: Float): Float =
 
 private fun easeOut(x: Float): Float = 1f - (1f - x).pow(3)
 private fun easeIn(x: Float): Float = x * x * x
-private fun easeOutBack(x: Float): Float {
-    val c1 = 1.70158f
-    val c3 = c1 + 1f
-    val p = x - 1f
-    return 1f + c3 * p * p * p + c1 * p * p
-}
 
-private const val HOLD_MS = 1_000f
+// Original animation choreography, paced briskly so cold startup stays fast (~1.85s total).
+private const val LOGO_START_MS = 120f
+private const val LOGO_WIPE_MS = 560f
+private const val LOGO_SCALE_END_MS = 920f
+private const val RING_ONE_START_MS = 520f
+private const val RING_TWO_START_MS = 690f
+private const val RING_DURATION_MS = 900f
+private const val WORD_START_MS = 560f
+private const val LETTER_DURATION_MS = 420f
+private const val LETTER_STAGGER_MS = 32f
+private const val TAGLINE_START_MS = 960f
+private const val TAGLINE_DURATION_MS = 420f
+private const val MIN_HOLD_MS = 1_500f
 private const val EXIT_MS = 350f
-private const val TOTAL_MS = HOLD_MS + EXIT_MS
+private const val TOTAL_MS = MIN_HOLD_MS + EXIT_MS
 private const val REDUCED_HOLD_MS = 550f
 private const val MAX_FRAME_STEP_MS = 34f

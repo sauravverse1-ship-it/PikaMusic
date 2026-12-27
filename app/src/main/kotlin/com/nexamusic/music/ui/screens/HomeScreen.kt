@@ -609,10 +609,10 @@ fun HomeScreen(
                     if (selectedChip == null) {
                         item(key = "wrapped_card", contentType = "wrapped_card") {
                             AnimatedVisibility(visible = shouldShowWrappedCard) {
-                                com.nexamusic.music.ui.component.PikaRecapCard(
-                                    title = "Your Pika Recap",
-                                    subtitle = "Monthly, Yearly & All-Time wrapped story",
-                                    badge = "RECAP",
+                                com.nexamusic.music.ui.replay.ReplayEntryCard(
+                                    title = "Your Replay",
+                                    subtitle = "Weekly, Monthly, Yearly & All-Time story",
+                                    badge = "REPLAY",
                                     onClick = { navController.navigate("recap") },
                                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                                 )
