@@ -102,6 +102,7 @@ import com.nexamusic.music.viewmodels.HomeViewModel
 
 /** Root rows that open a page directly rather than a category. */
 private val sourcesLink = SettingsLink("Sources", R.drawable.link, { systemBlue }, SettingsAction.Route("settings/modules"), "Music sources, plugins & add-ons", "sources modules plugins extensions addons")
+private val recapLink = SettingsLink("Pika Recap", R.drawable.sparks, { systemPink }, SettingsAction.Route("recap"), "Monthly, Yearly & All-Time wrapped story", "recap wrapped stats year month top songs")
 private val historyLink = SettingsLink("History", R.drawable.music_history, { systemCyan }, SettingsAction.Route("history"))
 private val statsLink = SettingsLink("Stats", R.drawable.stats, { systemYellow }, SettingsAction.Route("stats"))
 private val listenTogetherLink = SettingsLink("Listen Together", R.drawable.group, { systemCyan }, SettingsAction.Route("listen_together_from_topbar"))
@@ -117,7 +118,7 @@ private val telegramLink = SettingsLink(
 
 /** The root, grouped the way the categories are read: Sources up top (like BitChord), then what you hear, see, data & help. */
 private val rootGroups = listOf(
-    listOf(sourcesLink, listenTogetherLink),
+    listOf(sourcesLink, recapLink, listenTogetherLink),
     listOf(SettingsHubs.player.asLink(), SettingsHubs.playback.asLink(), SettingsHubs.appearance.asLink()),
     listOf(SettingsHubs.library.asLink(), SettingsHubs.accounts.asLink()),
     listOf(SettingsHubs.privacy.asLink(), historyLink, statsLink),
@@ -464,28 +465,42 @@ private fun QuickJumpChips(onAction: (SettingsAction) -> Unit) {
     }
 }
 
-/** Side-by-side compact control tiles for Local-only and Low-end performance mode. */
+/** Top quick-toggle tiles: Pika Recap, Local-only, and Low-end performance mode. */
 @Composable
 private fun CompactQuickTogglesRow() {
+    val (pikaRecapEnabled, setPikaRecapEnabled) = rememberPreference(
+        com.nexamusic.music.constants.PikaRecapEnabledKey,
+        defaultValue = true,
+    )
     val (localOnly, setLocalOnly) = rememberPreference(LocalOnlyModeKey, defaultValue = false)
     val (lowEnd, setLowEnd) = rememberPreference(LowEndPerformanceModeKey, defaultValue = false)
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
         CompactToggleCard(
-            title = "Local only",
-            subtitle = "Offline library only",
-            checked = localOnly,
-            icon = R.drawable.music_note,
-            onToggle = { setLocalOnly(!localOnly) },
-            modifier = Modifier.weight(1f),
+            title = "Pika Recap",
+            subtitle = "Wrapped story cards & private on-device tracking",
+            checked = pikaRecapEnabled,
+            icon = R.drawable.sparks,
+            onToggle = { setPikaRecapEnabled(!pikaRecapEnabled) },
+            modifier = Modifier.fillMaxWidth(),
         )
-        CompactToggleCard(
-            title = "Low-end mode",
-            subtitle = "Reduce blur & FX",
-            checked = lowEnd,
-            icon = R.drawable.speed,
-            onToggle = { setLowEnd(!lowEnd) },
-            modifier = Modifier.weight(1f),
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            CompactToggleCard(
+                title = "Local only",
+                subtitle = "Offline library only",
+                checked = localOnly,
+                icon = R.drawable.music_note,
+                onToggle = { setLocalOnly(!localOnly) },
+                modifier = Modifier.weight(1f),
+            )
+            CompactToggleCard(
+                title = "Low-end mode",
+                subtitle = "Reduce blur & FX",
+                checked = lowEnd,
+                icon = R.drawable.speed,
+                onToggle = { setLowEnd(!lowEnd) },
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 

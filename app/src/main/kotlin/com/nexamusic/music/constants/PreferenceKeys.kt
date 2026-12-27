@@ -191,6 +191,12 @@ val TelegramPopupLastShownMsKey = longPreferencesKey("telegramPopupLastShownMs")
 val TelegramPopupJoinedKey = booleanPreferencesKey("telegramPopupJoined")
 /** App versionCode for which the background playback permission prompt has already been shown. */
 val BgPermissionPromptVersionKey = intPreferencesKey("bgPermissionPromptVersion")
+/** Enables/disables Pika Recap cards, story prompts, and local recap tracking surfaces. */
+val PikaRecapEnabledKey = booleanPreferencesKey("pikaRecapEnabled")
+/** App versionCode for which the first-open-after-update Pika Recap intro popup was shown. */
+val RecapIntroShownVersionKey = intPreferencesKey("recapIntroShownVersion")
+/** Period key (e.g. MONTHLY_2026-12) for which a recap-ready notification/popup was shown. */
+val RecapLastNotifiedPeriodKey = stringPreferencesKey("recapLastNotifiedPeriod")
 /** Enables/disables ambient decorative particles and holiday lights overlay when supported. */
 val AmbientDecorationsEnabledKey = booleanPreferencesKey("ambientDecorationsEnabled")
 /** When true, the active decoration theme styles the seekbar and player transport controls without erasing saved user customizations. */

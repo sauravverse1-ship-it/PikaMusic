@@ -527,7 +527,7 @@ fun StatsScreen(
                 Spacer(Modifier.weight(1f))
 
                 GlassCircleButton(
-                    onClick = { navController.navigate("wrapped") }
+                    onClick = { navController.navigate("recap") }
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.sparks),

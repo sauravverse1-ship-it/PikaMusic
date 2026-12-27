@@ -51,6 +51,7 @@ fun PrivacySettings(
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
     val database = LocalDatabase.current.get()
+    val context = androidx.compose.ui.platform.LocalContext.current
     val (pauseListenHistory, onPauseListenHistoryChange) = rememberPreference(
         key = PauseListenHistoryKey,
         defaultValue = false
@@ -91,6 +92,7 @@ fun PrivacySettings(
                         database.query {
                             clearListenHistory()
                         }
+                        com.nexamusic.music.recap.PikaRecapStore.clearAll(context)
                     },
                 ) {
                     Text(text = stringResource(android.R.string.ok))
@@ -158,6 +160,7 @@ fun PrivacySettings(
                 IosSettingsItem(
                     icon = painterResource(R.drawable.delete_history),
                     title = { Text(stringResource(R.string.clear_listen_history)) },
+                    description = { Text("Also clears on-device Pika Recap data") },
                     onClick = { showClearListenHistoryDialog = true }
                 )
             )

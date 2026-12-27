@@ -183,6 +183,21 @@ fun AppleLibraryScreen(
     ) {
         // Reference: 13pt between the large title and the first row.
         item(key = "top_gap", contentType = "gap") { Spacer(Modifier.height(firstItemGap)) }
+        item(key = "pika_recap_entry", contentType = "recap") {
+            val (recapEnabled) = com.nexamusic.music.utils.rememberPreference(
+                com.nexamusic.music.constants.PikaRecapEnabledKey,
+                defaultValue = true,
+            )
+            if (recapEnabled) {
+                com.nexamusic.music.ui.component.PikaRecapCard(
+                    title = "Pika Recap",
+                    subtitle = "Your private listening story",
+                    badge = "NEW",
+                    onClick = { navController.navigate("recap") },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+        }
         if (!needsAccess && pinned.isNotEmpty()) {
             item(key = "pinned", contentType = "pinned") {
                 PinnedGrid(pinned, onOpen = open, onReorder = viewModel::reorderPinned)

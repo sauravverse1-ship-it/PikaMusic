@@ -710,6 +710,10 @@ fun NavGraphBuilder.navigationBuilder(
         WrappedScreen(navController)
     }
 
+    sharedComposable("recap") {
+        com.nexamusic.music.ui.screens.recap.PikaRecapScreen(navController)
+    }
+
     sharedComposable("ambient_mode") {
         AmbientModeScreen(navController)
     }

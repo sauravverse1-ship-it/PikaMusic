@@ -333,7 +333,11 @@ fun HomeScreen(
     val innerTubeCookie by rememberPreference(InnerTubeCookieKey, "")
     val (randomizeHomeOrder) = rememberPreference(RandomizeHomeOrderKey, true)
 
-    val shouldShowWrappedCard = homeState.showWrappedCard
+    val (pikaRecapEnabled) = rememberPreference(
+        com.nexamusic.music.constants.PikaRecapEnabledKey,
+        defaultValue = true,
+    )
+    val shouldShowWrappedCard = pikaRecapEnabled || homeState.showWrappedCard
     val wrappedState by viewModel.wrappedManager.state.collectAsStateWithLifecycle()
     val isWrappedDataReady = wrappedState.isDataReady
 
@@ -605,64 +609,13 @@ fun HomeScreen(
                     if (selectedChip == null) {
                         item(key = "wrapped_card", contentType = "wrapped_card") {
                             AnimatedVisibility(visible = shouldShowWrappedCard) {
-                                val wrappedCardShape = rememberHomeCardShape()
-                                Card(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(16.dp)
-                                        .homeCardRim(wrappedCardShape),
-                                    colors = CardDefaults.cardColors(
-                                        containerColor = LocalContentColor.current.copy(alpha = 0.1f),
-                                    ),
-                                    shape = wrappedCardShape
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth(),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        if (isWrappedDataReady) {
-                                            val bbhFont = try {
-                                                FontFamily(Font(R.font.bbh_bartle_regular))
-                                            } catch (e: Exception) {
-                                                FontFamily.Default
-                                            }
-                                            Column(
-                                                modifier = Modifier.padding(16.dp),
-                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                                verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
-                                            ) {
-                                                Text(
-                                                    text = stringResource(R.string.wrapped_ready_title),
-                                                    style = AppTheme.typography.headlineLarge.copy(
-                                                        fontFamily = bbhFont,
-                                                        textAlign = TextAlign.Center
-                                                    )
-                                                )
-                                                Spacer(modifier = Modifier.height(8.dp))
-                                                Text(
-                                                    text = stringResource(R.string.wrapped_ready_subtitle),
-                                                    style = AppTheme.typography.bodyLarge.copy(
-                                                        textAlign = TextAlign.Center
-                                                    )
-                                                )
-                                                Spacer(modifier = Modifier.height(16.dp))
-                                                Button(onClick = {
-                                                    navController.navigate("wrapped")
-                                                }) {
-                                                    Text(stringResource(R.string.open))
-                                                }
-                                            }
-                                        } else {
-                                            com.nexamusic.music.ui.component.ShimmerBox(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(16.dp)
-                                                    .height(160.dp),
-                                            )
-                                        }
-                                    }
-                                }
+                                com.nexamusic.music.ui.component.PikaRecapCard(
+                                    title = "Your Pika Recap",
+                                    subtitle = "Monthly, Yearly & All-Time wrapped story",
+                                    badge = "RECAP",
+                                    onClick = { navController.navigate("recap") },
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                                )
                             }
                         }
                     }

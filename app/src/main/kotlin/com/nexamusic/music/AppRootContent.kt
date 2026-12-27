@@ -1495,6 +1495,14 @@ internal fun AppRootContent(
                     com.nexamusic.music.constants.BgPermissionPromptVersionKey,
                     defaultValue = 0,
                 )
+                val (pikaRecapEnabled) = rememberPreference(
+                    com.nexamusic.music.constants.PikaRecapEnabledKey,
+                    defaultValue = true,
+                )
+                val (recapIntroShownVersion, setRecapIntroShownVersion) = rememberPreference(
+                    com.nexamusic.music.constants.RecapIntroShownVersionKey,
+                    defaultValue = 0,
+                )
                 val (telegramLastShownMs, setTelegramLastShownMs) = rememberPreference(
                     com.nexamusic.music.constants.TelegramPopupLastShownMsKey,
                     defaultValue = 0L,
@@ -1512,6 +1520,7 @@ internal fun AppRootContent(
                 val wantsNewYear = isNewYearsDay && newYearDismissedYear != currentYear
                 val wantsUpdate = availableUpdate != null &&
                     com.nexamusic.music.core.updater.getAutoUpdateCheckSetting(activity)
+                val wantsRecapIntro = pikaRecapEnabled && recapIntroShownVersion < BuildConfig.VERSION_CODE
                 val wantsBgPerms = remember(bgPromptVersion) {
                     bgPromptVersion < BuildConfig.VERSION_CODE &&
                         com.nexamusic.music.ui.component.needsBackgroundPlaybackPermissions(activity)
@@ -1522,6 +1531,7 @@ internal fun AppRootContent(
                 val candidatePopupSlot = when {
                     wantsNewYear -> "new_year"
                     wantsUpdate -> "update"
+                    wantsRecapIntro -> "recap_intro"
                     wantsBgPerms -> "bg_perms"
                     wantsTelegram -> "telegram"
                     else -> null
@@ -1560,6 +1570,21 @@ internal fun AppRootContent(
                                 onStartUpdate = { sessionPopupDismissed = true },
                             )
                         }
+                    }
+                    "recap_intro" -> {
+                        com.nexamusic.music.ui.component.PikaRecapReadyDialog(
+                            title = "Introducing Pika Recap",
+                            subtitle = "Your Spotify Wrapped-style story is here — top songs, artist race, listening personality, age & 1080×1920 share cards. 100% private on your device.",
+                            onOpenRecap = {
+                                setRecapIntroShownVersion(BuildConfig.VERSION_CODE)
+                                sessionPopupDismissed = true
+                                navController.navigate("recap")
+                            },
+                            onLater = {
+                                setRecapIntroShownVersion(BuildConfig.VERSION_CODE)
+                                sessionPopupDismissed = true
+                            },
+                        )
                     }
                     "bg_perms" -> {
                         com.nexamusic.music.ui.component.BackgroundPermissionDialog(
