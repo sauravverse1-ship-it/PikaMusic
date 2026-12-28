@@ -805,10 +805,11 @@ private fun PlayerV2Content(
         }
 
         // Layer C: BitChord's exact live Haze bottom glass blur (48dp, 0.18f scale, 0.28f vertical mask) in COVER mode.
+        // Thermal/low-end mode disables decorative theme animations, NOT player blur.
         BitChordCanvasBottomBlurLayer(
             visible = canvasPresentation && !isCanvasFullscreen,
             hazeState = canvasHaze,
-            reduced = lowEndMode || canvasOverlayBlockingBlur,
+            reduced = canvasOverlayBlockingBlur,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
 
@@ -819,7 +820,7 @@ private fun PlayerV2Content(
                 alpha = lyricsBackdropAlpha,
                 hazeState = canvasHaze,
                 canvasLive = true,
-                reduced = lowEndMode,
+                reduced = false,
             )
         }
 
@@ -2173,6 +2174,9 @@ private fun PlayerV2Content(
                     artist = shareMeta.artists.joinToString(", ") { it.name },
                     artworkUrl = shareMeta.thumbnailUrl,
                     rawLyrics = currentLyrics?.lyrics.orEmpty(),
+                    songId = shareMeta.id,
+                    durationMs = playerConnection.player.duration.takeIf { it > 0L } ?: (shareMeta.duration * 1000L),
+                    activePositionMs = playerConnection.player.currentPosition.coerceAtLeast(0L),
                     onDismiss = { showLyricsShareSheet = false },
                 )
             } else {

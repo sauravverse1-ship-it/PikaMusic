@@ -98,7 +98,7 @@ class LockScreenActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
         )
-        window.setBackgroundDrawableResource(android.R.color.black)
+        window.decorView.setBackgroundColor(AndroidColor.rgb(0x14, 0x0A, 0x10))
         // The player draws its own home indicator, as the lock screen it is
         // modelled on does; the system's bar comes back with an edge swipe.
         WindowCompat.getInsetsController(window, window.decorView).apply {

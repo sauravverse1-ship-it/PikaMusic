@@ -349,13 +349,25 @@ internal fun LockScreenPlayer(
         }
     }
 
-    // Track live playback position smoothly (only while playing).
+    // Track live playback position smoothly (only while playing), and recover immediately
+    // if metadata wasn't ready yet when the lock screen first connected.
     LaunchedEffect(service, track.isPlaying, track.metadata?.id) {
         while (true) {
             service?.player?.let { p ->
+                val curMeta = p.currentMediaItem?.metadata
+                if (curMeta != null && track.metadata?.id != curMeta.id) {
+                    track = LockTrackState(
+                        metadata = curMeta,
+                        isPlaying = p.isPlaying,
+                        isLoading = p.playbackState == Player.STATE_BUFFERING,
+                        durationMs = p.duration.coerceAtLeast(0L),
+                        hasNext = p.hasNextMediaItem(),
+                        hasPrevious = p.hasPreviousMediaItem(),
+                    )
+                }
                 positionMs = p.currentPosition.coerceAtLeast(0L)
             }
-            delay(if (track.isPlaying) 250L else 1000L)
+            delay(if (track.isPlaying) 250L else if (track.metadata == null) 300L else 1000L)
         }
     }
 
@@ -439,6 +451,11 @@ internal fun LockScreenPlayer(
         Box(
             Modifier
                 .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xFF1F0C14), Color(0xFF12080E), Color(0xFF0A060A)),
+                    ),
+                )
                 .graphicsLayer {
                     translationY = lift.value
                     alpha = 1f - liftShare() * 0.75f
@@ -559,11 +576,16 @@ private fun LockScreenSleeve(
                         .edgeFade(top = ART_TOP_FADE_FRACTION, bottom = ART_FADE_FRACTION),
                 )
             }
+            // Wait until the first real video frame has rendered before fading the Canvas
+            // surface over the sharp album artwork — prevents an unrendered black TextureView
+            // flash when waking the lock screen on Android 12-16 / OriginOS.
             if (canvasVideo != null && canvasVideo.hasCanvasMedia) {
                 CanvasVideoSurface(
                     controller = canvasVideo,
                     crop = true,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = if (canvasShowing) 1f else 0f },
                 )
             }
         }

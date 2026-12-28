@@ -98,6 +98,8 @@ val SpeedDialColumnsOverrideKey = intPreferencesKey("speedDialColumnsOverride")
 val PureBlackHeroBackgroundKey = booleanPreferencesKey("pureBlackHeroBackground")
 /** Replace live blur (Haze progressive/merge bands) with flat colour for low-power devices. */
 val ReduceDynamicBlurKey = booleanPreferencesKey("reduceDynamicBlur")
+/** Persist whether the Pika Music logo mark is shown on shared lyrics cards & videos. */
+val LyricsCardLogoKey = booleanPreferencesKey("lyricsCardLogo")
 enum class TopBarBlurStyle {
     SINGLE_PASS,
     HAZE_PROGRESSIVE,

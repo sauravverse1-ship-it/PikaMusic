@@ -250,19 +250,27 @@ internal fun BitChordCanvasBottomBlurLayer(
                                 // stronger separation from a moving video than static artwork.
                                 blurRadius = 48.dp,
                                 noiseFactor = 0f,
-                                fallbackTint = HazeTint(Color.Transparent),
+                                // Never leave a transparent hole if a GPU/TextureView frame drops blur.
+                                fallbackTint = HazeTint(Color.Black.copy(alpha = 0.42f)),
                             ),
                         ) {
                             // Continuously changing video: 18% processes ~30% of the pixels
                             // of the 33% path with identical visual softness under a 48dp blur.
                             inputScale = HazeInputScale.Fixed(SPOTIFY_DECK_BLUR_INPUT_SCALE)
                             canDrawArea = { true }
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) blurEnabled = true
                             mask = Brush.verticalGradient(
                                 0.00f to Color.Transparent,
                                 SPOTIFY_DECK_TOP_FADE_FRACTION to Color.Black,
                                 1.00f to Color.Black,
                             )
-                        }
+                        }.background(
+                            Brush.verticalGradient(
+                                0.00f to Color.Transparent,
+                                SPOTIFY_DECK_TOP_FADE_FRACTION to Color.Black.copy(alpha = 0.20f),
+                                1.00f to Color.Black.copy(alpha = 0.46f),
+                            ),
+                        )
                     },
                 ),
         )

@@ -1476,9 +1476,11 @@ class MusicService :
             toggleStartRadio = ::toggleStartRadio
             toggleLibrary = ::toggleLibrary
         }
+        val sessionPlayer = LiveLyricsMetadataPlayer(player)
+        liveLyricsSessionPlayer = sessionPlayer
         mediaSession =
             MediaLibrarySession
-                .Builder(this, player, mediaLibrarySessionCallback)
+                .Builder(this, sessionPlayer, mediaLibrarySessionCallback)
                 .setSessionActivity(
                     PendingIntent.getActivity(
                         this,
@@ -4400,17 +4402,86 @@ class MusicService :
     private var lastNotificationId: Int = 0
     @Volatile
     private var lastNotification: Notification? = null
+    private var liveLyricsSessionPlayer: LiveLyricsMetadataPlayer? = null
     private var liveNotifLyricsJob: Job? = null
     private var liveNotifCachedSongId: String? = null
     private var liveNotifParsedLines: List<Pair<Long, String>> = emptyList()
 
+    /**
+     * Wraps the raw ExoPlayer ONLY for MediaLibrarySession so Android 13-16 SystemUI
+     * MediaStyle notifications, Lock Screen, and Origin Island display live synced lyrics
+     * in place of the song title via MediaMetadata (SystemUI ignores NotificationCompat
+     * setContentTitle() whenever a MediaSession token is attached).
+     * MusicService.player stays untouched so UI, DB, scrobbling, and history always see
+     * the real track title and artist.
+     */
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    private inner class LiveLyricsMetadataPlayer(
+        wrapped: Player,
+    ) : androidx.media3.common.ForwardingPlayer(wrapped) {
+        private val liveListeners = java.util.concurrent.CopyOnWriteArraySet<Player.Listener>()
+        private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
+        override fun addListener(listener: Player.Listener) {
+            liveListeners.add(listener)
+            super.addListener(listener)
+        }
+
+        override fun removeListener(listener: Player.Listener) {
+            liveListeners.remove(listener)
+            super.removeListener(listener)
+        }
+
+        override fun getMediaMetadata(): androidx.media3.common.MediaMetadata {
+            val base = super.getMediaMetadata()
+            val lyric = liveNotifLyricLine
+            if (!liveNotifLyricsEnabled || lyric.isNullOrBlank()) return base
+            val origTitle = base.title?.toString().orEmpty()
+                .ifBlank { currentSong.value?.song?.title.orEmpty() }
+            val origArtist = base.artist?.toString().orEmpty()
+                .ifBlank { currentSong.value?.artists?.joinToString(", ") { it.name }.orEmpty() }
+            val subtitle = listOf(origTitle, origArtist)
+                .filter { it.isNotBlank() }
+                .joinToString(" • ")
+            return base.buildUpon()
+                .setTitle(lyric)
+                .setDisplayTitle(lyric)
+                .setArtist(subtitle.ifBlank { base.artist })
+                .setSubtitle(origTitle.ifBlank { base.subtitle })
+                .build()
+        }
+
+        fun notifyLiveMetadataChanged() {
+            val dispatch = Runnable {
+                val meta = mediaMetadata
+                val events = Player.Events(
+                    androidx.media3.common.FlagSet.Builder()
+                        .add(Player.EVENT_MEDIA_METADATA_CHANGED)
+                        .build(),
+                )
+                for (listener in liveListeners) {
+                    runCatching {
+                        listener.onMediaMetadataChanged(meta)
+                        listener.onEvents(this, events)
+                    }
+                }
+            }
+            if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+                dispatch.run()
+            } else {
+                mainHandler.post(dispatch)
+            }
+        }
+    }
+
     private fun parseSyncedLrcLines(raw: String): List<Pair<Long, String>> {
-        val regex = Regex("""\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?]""")
+        val lineTagRegex = Regex("""\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?]""")
+        val wordTagRegex = Regex("""<\d{1,2}:\d{2}(?:[.:]\d{1,3})?>""")
         val out = ArrayList<Pair<Long, String>>()
         for (line in raw.lineSequence()) {
-            val matches = regex.findAll(line).toList()
+            val matches = lineTagRegex.findAll(line).toList()
             if (matches.isEmpty()) continue
-            val text = line.replace(regex, "").trim()
+            val text = line.replace(lineTagRegex, "").replace(wordTagRegex, "").trim()
             if (text.isBlank()) continue
             for (m in matches) {
                 val min = m.groupValues[1].toLongOrNull() ?: continue
@@ -4429,27 +4500,7 @@ class MusicService :
     }
 
     private fun pushLiveLyricNotification(lyric: String?) {
-        val notifId = lastNotificationId
-        val base = lastNotification
-        if (notifId != 0 && base != null) {
-            runCatching {
-                val nm = getSystemService(NotificationManager::class.java)
-                if (!lyric.isNullOrBlank() && liveNotifLyricsEnabled) {
-                    val songTitle = currentSong.value?.song?.title.orEmpty()
-                    val artistName = currentSong.value?.artists?.joinToString(", ") { it.name }.orEmpty()
-                    val subtitle = listOf(songTitle, artistName).filter { it.isNotBlank() }.joinToString(" • ")
-                    val updated = NotificationCompat.Builder(this@MusicService, base)
-                        .setOnlyAlertOnce(true)
-                        .setContentTitle(lyric)
-                        .setContentText(subtitle.ifBlank { null })
-                        .setSubText(songTitle.ifBlank { null })
-                        .build()
-                    nm?.notify(notifId, updated)
-                } else {
-                    nm?.notify(notifId, base)
-                }
-            }
-        }
+        liveLyricsSessionPlayer?.notifyLiveMetadataChanged()
         runCatching { onUpdateNotification(mediaSession, !lyric.isNullOrBlank()) }
     }
 

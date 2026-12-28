@@ -96,6 +96,35 @@ constructor(
     private val pendingUpgrades = java.util.concurrent.ConcurrentHashMap<String, FormatEntity>()
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var progressPollJob: kotlinx.coroutines.Job? = null
+
+    private fun ensureProgressPolling(downloadManager: DownloadManager) {
+        if (progressPollJob?.isActive == true) return
+        progressPollJob = scope.launch {
+            while (true) {
+                val active = kotlinx.coroutines.withContext(Dispatchers.Main) {
+                    downloadManager.currentDownloads.toList()
+                }
+                if (active.isEmpty()) break
+                for (dl in active) {
+                    publishDownload(dl.request.id, dl)
+                    if (!dl.request.id.endsWith(UPGRADE_SUFFIX) &&
+                        (dl.state == Download.STATE_DOWNLOADING || dl.state == Download.STATE_RESTARTING)
+                    ) {
+                        val title = runCatching { Util.fromUtf8Bytes(dl.request.data) }.getOrDefault("")
+                        val frac = when {
+                            dl.percentDownloaded >= 0f -> (dl.percentDownloaded / 100f).coerceIn(0f, 1f)
+                            dl.contentLength > 0L -> (dl.bytesDownloaded.toFloat() / dl.contentLength.toFloat()).coerceIn(0f, 1f)
+                            else -> 0f
+                        }
+                        DownloadSession.running(dl.request.id, title, frac)
+                    }
+                }
+                kotlinx.coroutines.delay(400L)
+            }
+            progressPollJob = null
+        }
+    }
 
     private val _downloads = MutableStateFlow<Map<String, Download>>(emptyMap())
     val downloads: kotlinx.coroutines.flow.StateFlow<Map<String, Download>> = _downloads
@@ -197,9 +226,52 @@ constructor(
                 return@Factory dataSpec.withStream(it.first)
             }
 
-            // Keep the download format preference independent of public-folder export.
-            val preferAac = true
-            val playbackData = resolvePlaybackData(videoId, preferAac, if (upgrade) AudioQuality.HIGH else audioQuality)
+            // Respect the user's Download Quality setting from Settings -> Downloads:
+            // LOSSLESS fetches FLAC/ALAC when available on user Sources/Tidal (falling back to best stream),
+            // HIGH fetches up to 320 kbps (no lossless), STANDARD saves space, AUTO follows network + stream setting.
+            val downloadQualityPref = runCatching {
+                appContext.dataStore.get(
+                    com.nexamusic.music.constants.DownloadQualityKey,
+                    com.nexamusic.music.ui.screens.settings.DownloadQualityOption.LOSSLESS.name,
+                )
+            }.getOrDefault(com.nexamusic.music.ui.screens.settings.DownloadQualityOption.LOSSLESS.name)
+            val resolvedQuality: AudioQuality
+            val allowLosslessDownload: Boolean
+            val preferAacDownload: Boolean
+            if (upgrade) {
+                resolvedQuality = AudioQuality.HIGH
+                allowLosslessDownload = true
+                preferAacDownload = false
+            } else {
+                when (downloadQualityPref) {
+                    "LOSSLESS" -> {
+                        resolvedQuality = AudioQuality.HIGH
+                        allowLosslessDownload = true
+                        preferAacDownload = false
+                    }
+                    "HIGH" -> {
+                        resolvedQuality = AudioQuality.HIGH
+                        allowLosslessDownload = false
+                        preferAacDownload = false
+                    }
+                    "STANDARD" -> {
+                        resolvedQuality = AudioQuality.LOW
+                        allowLosslessDownload = false
+                        preferAacDownload = true
+                    }
+                    else -> { // AUTO
+                        resolvedQuality = audioQuality
+                        allowLosslessDownload = !connectivityManager.isActiveNetworkMetered
+                        preferAacDownload = false
+                    }
+                }
+            }
+            val playbackData = resolvePlaybackData(
+                mediaId = videoId,
+                preferAac = preferAacDownload,
+                quality = resolvedQuality,
+                allowLossless = allowLosslessDownload,
+            )
             // The stored format and song row keep describing the current copy until the upgrade completes.
             if (upgrade) pendingUpgrades[videoId] = formatEntity(videoId, playbackData)
             else saveResolvedMetadata(mediaId, playbackData)
@@ -214,6 +286,7 @@ constructor(
         mediaId: String,
         preferAac: Boolean,
         quality: AudioQuality = audioQuality,
+        allowLossless: Boolean = true,
     ): YTPlayerUtils.PlaybackData =
         runBlocking(Dispatchers.IO) {
             YTPlayerUtils.playerResponseForPlayback(
@@ -221,7 +294,7 @@ constructor(
                 audioQuality = quality,
                 connectivityManager = connectivityManager,
                 context = appContext,
-                allowLossless = true,
+                allowLossless = allowLossless,
                 preferAac = preferAac,
             )
         }.getOrThrow()
@@ -378,8 +451,13 @@ constructor(
                             when (download.state) {
                                 Download.STATE_QUEUED -> DownloadSession.queued(download.request.id, title)
                                 Download.STATE_DOWNLOADING, Download.STATE_RESTARTING -> {
-                                    val frac = download.percentDownloaded.takeIf { it >= 0f }?.div(100f) ?: 0f
+                                    val frac = when {
+                                        download.percentDownloaded >= 0f -> (download.percentDownloaded / 100f).coerceIn(0f, 1f)
+                                        download.contentLength > 0L -> (download.bytesDownloaded.toFloat() / download.contentLength.toFloat()).coerceIn(0f, 1f)
+                                        else -> 0f
+                                    }
                                     DownloadSession.running(download.request.id, title, frac)
+                                    ensureProgressPolling(downloadManager)
                                 }
                                 Download.STATE_COMPLETED -> DownloadSession.done(download.request.id, title)
                                 Download.STATE_FAILED -> DownloadSession.failed(download.request.id, title, "Failed (${download.failureReason})")

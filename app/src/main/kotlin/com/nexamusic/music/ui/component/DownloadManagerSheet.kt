@@ -69,7 +69,7 @@ fun DownloadManagerSheet(
     val updateFraction by UpdateDownloadProgress.fraction.collectAsStateWithLifecycle()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val dark = isSystemInDarkTheme()
-    val cardFill = if (dark) Color(0xFF1C1C20).copy(alpha = 0.90f) else Color(0xFFF6F6FA).copy(alpha = 0.94f)
+    val cardFill = if (dark) Color(0xFF17171B).copy(alpha = 0.96f) else Color(0xFFF6F6FA).copy(alpha = 0.97f)
     val rimBrush = Brush.verticalGradient(
         if (dark) listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.06f))
         else listOf(Color.White.copy(alpha = 0.9f), Color.Black.copy(alpha = 0.08f)),
@@ -85,7 +85,7 @@ fun DownloadManagerSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = cardFill,
-        scrimColor = Color.Black.copy(alpha = 0.32f),
+        scrimColor = Color.Black.copy(alpha = 0.52f),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
     ) {
         Column(
@@ -270,7 +270,10 @@ private fun DownloadSessionRow(
                 )
                 val status = when (val p = item.progress) {
                     DownloadProgress.Queued -> "Queued"
-                    is DownloadProgress.Running -> "${(p.fraction * 100).toInt()}% downloading…"
+                    is DownloadProgress.Running -> {
+                        val pct = (p.fraction * 100).toInt()
+                        if (pct <= 0) "Starting download…" else "$pct% downloading…"
+                    }
                     DownloadProgress.Done -> "Saved to ${DownloadExporter.FOLDER}"
                     is DownloadProgress.Failed -> p.reason.ifBlank { "Download failed" }
                 }
@@ -284,29 +287,42 @@ private fun DownloadSessionRow(
                 )
             }
             if (item.progress is DownloadProgress.Running) {
-                Text(
-                    text = "${(item.progress.fraction * 100).toInt()}%",
-                    fontFamily = SFProDisplayFontFamily,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = AppTheme.colorScheme.primary,
-                )
+                val pct = (item.progress.fraction * 100).toInt()
+                if (pct > 0) {
+                    Text(
+                        text = "$pct%",
+                        fontFamily = SFProDisplayFontFamily,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = AppTheme.colorScheme.primary,
+                    )
+                }
             }
         }
         if (item.progress is DownloadProgress.Running) {
-            val smooth by animateFloatAsState(
-                targetValue = item.progress.fraction.coerceIn(0f, 1f),
-                animationSpec = tween(250),
-                label = "trackDownloadProgress",
-            )
+            val frac = item.progress.fraction.coerceIn(0f, 1f)
             Spacer(Modifier.height(8.dp))
-            LinearProgressIndicator(
-                progress = { smooth.coerceAtLeast(0.02f) },
-                modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape),
-                color = AppTheme.colorScheme.primary,
-                trackColor = AppTheme.colorScheme.primary.copy(alpha = 0.2f),
-                strokeCap = StrokeCap.Round,
-            )
+            if (frac <= 0.005f) {
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape),
+                    color = AppTheme.colorScheme.primary,
+                    trackColor = AppTheme.colorScheme.primary.copy(alpha = 0.2f),
+                    strokeCap = StrokeCap.Round,
+                )
+            } else {
+                val smooth by animateFloatAsState(
+                    targetValue = frac,
+                    animationSpec = tween(250),
+                    label = "trackDownloadProgress",
+                )
+                LinearProgressIndicator(
+                    progress = { smooth.coerceAtLeast(0.02f) },
+                    modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape),
+                    color = AppTheme.colorScheme.primary,
+                    trackColor = AppTheme.colorScheme.primary.copy(alpha = 0.2f),
+                    strokeCap = StrokeCap.Round,
+                )
+            }
         }
     }
 }
