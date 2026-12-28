@@ -111,8 +111,7 @@ fun ReplayHostScreen(
         if (activeStory != null && summary != null && !summary.isEmpty) {
             ReplayStories(
                 summary = summary,
-                holder = "Pika Music",
-                startAt = activeStory,
+                start = activeStory,
                 onClose = { storyPage = null },
                 onShare = { page -> sharePage = page },
                 paused = sharePage != null,
@@ -130,7 +129,8 @@ fun ReplayHostScreen(
                 ReplayShareSheet(
                     summary = summary,
                     holder = "Pika Music",
-                    startOn = activeShare,
+                    memberSince = state.memberSince,
+                    page = activeShare,
                     onDismiss = { sharePage = null },
                 )
             }

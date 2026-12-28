@@ -125,4 +125,5 @@ data class ReplaySummary(
 /** Minimal revision emitter matching BitChord's ArtistFacts API for live Replay updates. */
 object ArtistFacts {
     val revision = kotlinx.coroutines.flow.MutableStateFlow(0L)
+    val genresAvailable: Boolean = false
 }
