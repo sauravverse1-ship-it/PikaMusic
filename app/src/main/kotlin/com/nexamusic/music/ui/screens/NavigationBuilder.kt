@@ -732,6 +732,10 @@ fun NavGraphBuilder.navigationBuilder(
     sharedComposable("settings/changelog") {
         ChangelogScreen(navController,scrollBehavior)
     }
+
+    sharedComposable("settings/background_optimization") {
+        com.nexamusic.music.ui.screens.settings.BackgroundOptimizationSettings(navController)
+    }
     sharedComposable("settings/commits") {
         CommitScreen(navController, scrollBehavior)
     }

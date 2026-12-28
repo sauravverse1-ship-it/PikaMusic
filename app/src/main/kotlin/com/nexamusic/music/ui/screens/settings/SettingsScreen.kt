@@ -104,12 +104,12 @@ import com.nexamusic.music.viewmodels.HomeViewModel
 private val sourcesLink = SettingsLink("Sources", R.drawable.link, { systemBlue }, SettingsAction.Route("settings/modules"), "Music sources, plugins & add-ons", "sources modules plugins extensions addons")
 private val recapLink = SettingsLink("Pika Recap", R.drawable.sparks, { systemPink }, SettingsAction.Route("recap"), "Monthly, Yearly & All-Time wrapped story", "recap wrapped stats year month top songs")
 private val bgBatteryLink = SettingsLink(
-    "Background & Battery",
+    "Background Optimization",
     R.drawable.notification,
     { systemGreen },
-    SettingsAction.Route("settings/bg_battery"),
-    "Prevent app kill, battery exemption & auto-start",
-    "background battery kill autostart notification permission doze keep alive",
+    SettingsAction.Route("settings/background_optimization"),
+    "Don't kill in background & allow background power usage",
+    "background optimization battery power usage kill recents autostart notification permission doze keep alive",
 )
 private val historyLink = SettingsLink("History", R.drawable.music_history, { systemCyan }, SettingsAction.Route("history"))
 private val statsLink = SettingsLink("Stats", R.drawable.stats, { systemYellow }, SettingsAction.Route("stats"))
@@ -151,14 +151,8 @@ fun SettingsScreen(
 
     var query by rememberSaveable { mutableStateOf("") }
     var selectedHubId by rememberSaveable { mutableStateOf(SettingsHubs.player.id) }
-    var showBgBatteryDialog by remember { mutableStateOf(false) }
-    val needsBgPerms = remember(context, showBgBatteryDialog) {
+    val needsBgPerms = remember(context) {
         com.nexamusic.music.ui.component.needsBackgroundPlaybackPermissions(context)
-    }
-    if (showBgBatteryDialog) {
-        com.nexamusic.music.ui.component.BackgroundPermissionDialog(
-            onDismiss = { showBgBatteryDialog = false },
-        )
     }
     val searchEntries = rememberSearchEntries()
 
@@ -205,12 +199,8 @@ fun SettingsScreen(
                                 trailing = trailing,
                                 selected = if (sidebar) links.firstOrNull { it.action == SettingsAction.Route("settings/hub/$selectedHubId") } else null,
                                 onAction = { action ->
-                                    if (action == bgBatteryLink.action) {
-                                        showBgBatteryDialog = true
-                                    } else {
-                                        val hub = (action as? SettingsAction.Route)?.route?.removePrefix("settings/hub/")?.let(SettingsHubs::byId)
-                                        if (sidebar && hub != null) selectedHubId = hub.id else onAction(action)
-                                    }
+                                    val hub = (action as? SettingsAction.Route)?.route?.removePrefix("settings/hub/")?.let(SettingsHubs::byId)
+                                    if (sidebar && hub != null) selectedHubId = hub.id else onAction(action)
                                 },
                             )
                         }
@@ -218,13 +208,7 @@ fun SettingsScreen(
                 } else {
                     item("results") {
                         Spacer(Modifier.height(20.dp))
-                        SearchResults(
-                            searchEntries,
-                            query,
-                            onAction = { action ->
-                                if (action == bgBatteryLink.action) showBgBatteryDialog = true else onAction(action)
-                            },
-                        )
+                        SearchResults(searchEntries, query, onAction)
                     }
                 }
                 // Clears the docked search field.
