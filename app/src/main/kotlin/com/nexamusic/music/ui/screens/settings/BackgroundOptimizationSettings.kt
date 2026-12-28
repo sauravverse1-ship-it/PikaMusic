@@ -185,7 +185,7 @@ fun BackgroundOptimizationSettings(
 
             add(
                 IosSettingsItem(
-                    icon = painterResource(R.drawable.settings_outlined),
+                    icon = painterResource(R.drawable.settings),
                     title = { Text("App battery usage settings") },
                     description = { Text("Open system App Info → Battery → set to Unrestricted") },
                     trailingContent = {
@@ -212,7 +212,7 @@ fun BackgroundOptimizationSettings(
             if (oemAutoStartIntent != null) {
                 add(
                     IosSettingsItem(
-                        icon = painterResource(R.drawable.settings_outlined),
+                        icon = painterResource(R.drawable.settings),
                         title = { Text("Auto-start / background running") },
                         description = {
                             Text("Recommended for ${Build.MANUFACTURER.replaceFirstChar { it.uppercase() }} devices so playback never stops")

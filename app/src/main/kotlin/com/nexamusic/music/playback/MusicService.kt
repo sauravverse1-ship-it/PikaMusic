@@ -720,7 +720,7 @@ class MusicService :
                 override fun handleCustomCommand(
                     session: MediaSession,
                     action: String,
-                    extras: Bundle,
+                    extras: android.os.Bundle,
                 ): Boolean = baseNotificationProvider.handleCustomCommand(session, action, extras)
             },
         )
