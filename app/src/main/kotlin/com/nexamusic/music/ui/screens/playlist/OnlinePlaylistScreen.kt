@@ -848,6 +848,7 @@ private fun OnlinePlaylistHeader(
         if (duration > 0) append(" · ").append(makeTimeString(duration * 1000L))
         creatorOrUpdated?.let { append(" · ").append(it) }
     }
+    val collageCovers = remember(songs) { songs.mapNotNull { it.thumbnail }.distinct().take(10) }
     com.nexamusic.music.ui.component.CollectionDetailHeader(
         title = playlist.title,
         artwork = artwork,
@@ -873,6 +874,7 @@ private fun OnlinePlaylistHeader(
         rightSymbol = "plus",
         heroScrollProgress = scrollBlurProgress.value,
         artworkTopOffset = -com.nexamusic.music.ui.component.topBarContentPadding(),
+        collageCovers = collageCovers,
         onRightAction = {
                         menuState.show {
                             YouTubePlaylistMenu(

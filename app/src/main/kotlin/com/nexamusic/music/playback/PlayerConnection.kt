@@ -282,11 +282,7 @@ class PlayerConnection(
             Timber.tag(TAG).w("playQueue called before player ready; delegating to service")
         }
         val isReplace = hasLiveQueue() && !startsInsideCurrentQueue(queue)
-        if (!force && appContext.dataStore.get(AskBeforeReplacingQueueKey, false) && isReplace) {
-            pendingQueue.value = queue
-            return
-        }
-        // Forced replacements already reflect a deliberate choice.
+        // Always start the requested track immediately — never block playback with a modal queue-conflict dialog.
         val previousQueue = if (!force && isReplace) snapshotCurrentQueue() else null
         try {
             service.playQueue(queue)

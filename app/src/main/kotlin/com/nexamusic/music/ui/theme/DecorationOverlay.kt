@@ -530,6 +530,9 @@ fun AppDecorationOverlay(
 
                         AppDecorationTheme.MONSOON_RAIN, AppDecorationTheme.DEFAULT -> Unit
                     }
+
+                    // Delicate, non-bulky aesthetic flourishes cached in drawWithCache (0% idle CPU).
+                    drawAestheticThemeFlourishes(theme, spec, size, ambientEnabled)
                 }
             }
     ) {
@@ -1846,4 +1849,149 @@ private fun DrawScope.drawOrnamentBaubleSticker(center: Offset, body: Color, cap
     drawCircle(body.copy(alpha = 0.78f), 6.5f * d, center)
     drawCircle(Color.White.copy(alpha = 0.55f), 2f * d, Offset(center.x - 2f * d, center.y - 2f * d))
     drawRect(cap.copy(alpha = 0.90f), Offset(center.x - 2.5f * d, center.y - 8f * d), Size(5f * d, 3f * d))
+}
+
+/**
+ * Refined, non-bulky aesthetic micro-elements layered quietly along edges and corners
+ * inside the cached static pass (0% per-frame CPU, locked 120 FPS).
+ */
+private fun DrawScope.drawAestheticThemeFlourishes(
+    theme: AppDecorationTheme,
+    spec: DecorationPaletteSpec,
+    size: Size,
+    ambientEnabled: Boolean,
+) {
+    if (theme == AppDecorationTheme.DEFAULT || !ambientEnabled) return
+    val d = density
+    val w = size.width
+    val h = size.height
+    val primary = spec.accentColor
+    val secondary = spec.particleSecondary
+    val rimAlpha = if (spec.isDark) 0.14f else 0.22f
+
+    // 1. Ultra-thin specular glass inner rim along top edge for refined depth.
+    drawLine(
+        color = Color.White.copy(alpha = rimAlpha),
+        start = Offset(12f * d, 0.8f * d),
+        end = Offset(w - 12f * d, 0.8f * d),
+        strokeWidth = 0.8f * d,
+        cap = StrokeCap.Round,
+    )
+
+    // 2. Delicate hairline corner brackets tucked into screen margins (never bulky, zero overlap).
+    val pad = 9f * d
+    val arm = 16f * d
+    val bracketColor = primary.copy(alpha = if (spec.isDark) 0.34f else 0.28f)
+    val bracketStroke = 0.9f * d
+    // Top-left & top-right
+    drawLine(bracketColor, Offset(pad, pad + arm), Offset(pad, pad), bracketStroke, StrokeCap.Round)
+    drawLine(bracketColor, Offset(pad, pad), Offset(pad + arm, pad), bracketStroke, StrokeCap.Round)
+    drawLine(bracketColor, Offset(w - pad - arm, pad), Offset(w - pad, pad), bracketStroke, StrokeCap.Round)
+    drawLine(bracketColor, Offset(w - pad, pad), Offset(w - pad, pad + arm), bracketStroke, StrokeCap.Round)
+    // Bottom-left & bottom-right
+    drawLine(bracketColor, Offset(pad, h - pad - arm), Offset(pad, h - pad), bracketStroke, StrokeCap.Round)
+    drawLine(bracketColor, Offset(pad, h - pad), Offset(pad + arm, h - pad), bracketStroke, StrokeCap.Round)
+    drawLine(bracketColor, Offset(w - pad - arm, h - pad), Offset(w - pad, h - pad), bracketStroke, StrokeCap.Round)
+    drawLine(bracketColor, Offset(w - pad, h - pad), Offset(w - pad, h - pad - arm), bracketStroke, StrokeCap.Round)
+
+    // Tiny micro-diamond dots at bracket corners for crisp jewelry-like finish.
+    val dotR = 1.6f * d
+    val dotC = secondary.copy(alpha = if (spec.isDark) 0.55f else 0.45f)
+    drawCircle(dotC, dotR, Offset(pad, pad))
+    drawCircle(dotC, dotR, Offset(w - pad, pad))
+    drawCircle(dotC, dotR, Offset(pad, h - pad))
+    drawCircle(dotC, dotR, Offset(w - pad, h - pad))
+
+    // 3. Theme-tailored delicate edge motif (airy, minimal, aesthetic).
+    when (theme) {
+        AppDecorationTheme.NEW_YEAR,
+        AppDecorationTheme.GOLDEN_FESTIVE -> {
+            val gold = Color(0xFFFFD66B)
+            drawMiniFourPointGlint(Offset(w - 28f * d, h * 0.14f), 4.5f * d, gold.copy(alpha = 0.58f))
+            drawMiniFourPointGlint(Offset(20f * d, h * 0.24f), 3.4f * d, secondary.copy(alpha = 0.48f))
+            drawMiniFourPointGlint(Offset(w - 18f * d, h * 0.72f), 3.8f * d, gold.copy(alpha = 0.42f))
+            // Hanging hairline chime strands near upper corners
+            drawLine(gold.copy(alpha = 0.28f), Offset(w * 0.12f, 0f), Offset(w * 0.12f, 20f * d), 0.7f * d)
+            drawCircle(gold.copy(alpha = 0.52f), 1.8f * d, Offset(w * 0.12f, 22f * d))
+            drawLine(gold.copy(alpha = 0.24f), Offset(w * 0.88f, 0f), Offset(w * 0.88f, 15f * d), 0.7f * d)
+            drawCircle(secondary.copy(alpha = 0.48f), 1.6f * d, Offset(w * 0.88f, 17f * d))
+        }
+        AppDecorationTheme.SAKURA_SPRING -> {
+            val petal = Color(0xFFFFB5D0)
+            drawMiniFourPointGlint(Offset(w - 24f * d, h * 0.18f), 3.2f * d, petal.copy(alpha = 0.52f))
+            drawCircle(petal.copy(alpha = 0.30f), 2.5f * d, Offset(18f * d, h * 0.36f))
+            drawCircle(petal.copy(alpha = 0.24f), 1.8f * d, Offset(w - 14f * d, h * 0.62f))
+            drawCircle(petal.copy(alpha = 0.26f), 2.2f * d, Offset(24f * d, h * 0.78f))
+        }
+        AppDecorationTheme.COLD_WINTER,
+        AppDecorationTheme.WINTER_CAROL -> {
+            val ice = Color(0xFFBAE6FD)
+            drawMiniSnowSpeck(Offset(22f * d, h * 0.19f), 4.2f * d, ice.copy(alpha = 0.45f))
+            drawMiniSnowSpeck(Offset(w - 22f * d, h * 0.30f), 3.6f * d, ice.copy(alpha = 0.40f))
+            drawMiniSnowSpeck(Offset(18f * d, h * 0.68f), 3.2f * d, ice.copy(alpha = 0.32f))
+        }
+        AppDecorationTheme.MONSOON_RAIN -> {
+            val mist = Color(0xFF7DD3FC)
+            val center = Offset(w * 0.90f, h * 0.82f)
+            drawCircle(mist.copy(alpha = 0.10f), 26f * d, center, style = Stroke(0.8f * d))
+            drawCircle(mist.copy(alpha = 0.07f), 44f * d, center, style = Stroke(0.7f * d))
+            drawCircle(mist.copy(alpha = 0.05f), 64f * d, center, style = Stroke(0.6f * d))
+        }
+        AppDecorationTheme.VINYL_LOFI -> {
+            val amber = primary.copy(alpha = 0.28f)
+            for (i in 0..4) {
+                val y = h * (0.28f + i * 0.055f)
+                val len = if (i % 2 == 0) 8f * d else 4.5f * d
+                drawLine(amber, Offset(pad, y), Offset(pad + len, y), 0.9f * d, StrokeCap.Round)
+                drawLine(amber, Offset(w - pad - len, y), Offset(w - pad, y), 0.9f * d, StrokeCap.Round)
+            }
+        }
+        AppDecorationTheme.PINTEREST_PAPER,
+        AppDecorationTheme.NEO_PAPER -> {
+            val ink = spec.borderColor.copy(alpha = 0.30f)
+            val midX = w / 2f
+            drawLine(ink, Offset(midX - 6f * d, pad), Offset(midX + 6f * d, pad), 0.9f * d)
+            drawLine(ink, Offset(midX - 6f * d, h - pad), Offset(midX + 6f * d, h - pad), 0.9f * d)
+            drawCircle(primary.copy(alpha = 0.42f), 2.2f * d, Offset(midX, pad))
+        }
+        AppDecorationTheme.AMOLED_ONYX -> {
+            drawMiniFourPointGlint(Offset(w - 22f * d, 22f * d), 3.0f * d, Color.White.copy(alpha = 0.32f))
+        }
+        else -> {
+            // Subtle constellation glints for anime / aesthetic themes (Rem/Ram, Void, Comet, Blade, etc.)
+            drawMiniFourPointGlint(Offset(20f * d, h * 0.20f), 3.6f * d, primary.copy(alpha = 0.46f))
+            drawMiniFourPointGlint(Offset(w - 20f * d, h * 0.26f), 4.2f * d, secondary.copy(alpha = 0.42f))
+            drawLine(
+                color = primary.copy(alpha = 0.16f),
+                start = Offset(pad, h * 0.38f),
+                end = Offset(pad, h * 0.56f),
+                strokeWidth = 0.7f * d,
+                cap = StrokeCap.Round,
+            )
+            drawLine(
+                color = secondary.copy(alpha = 0.14f),
+                start = Offset(w - pad, h * 0.42f),
+                end = Offset(w - pad, h * 0.60f),
+                strokeWidth = 0.7f * d,
+                cap = StrokeCap.Round,
+            )
+            drawMiniFourPointGlint(Offset(w - 18f * d, h * 0.74f), 3.0f * d, primary.copy(alpha = 0.34f))
+        }
+    }
+}
+
+private fun DrawScope.drawMiniFourPointGlint(center: Offset, radius: Float, color: Color) {
+    drawLine(color, Offset(center.x - radius, center.y), Offset(center.x + radius, center.y), 0.9f * density, StrokeCap.Round)
+    drawLine(color, Offset(center.x, center.y - radius), Offset(center.x, center.y + radius), 0.9f * density, StrokeCap.Round)
+    drawCircle(Color.White.copy(alpha = (color.alpha * 1.15f).coerceAtMost(0.95f)), radius * 0.22f, center)
+}
+
+private fun DrawScope.drawMiniSnowSpeck(center: Offset, radius: Float, color: Color) {
+    val stroke = 0.8f * density
+    for (i in 0 until 3) {
+        val a = i * (Math.PI / 3.0)
+        val dx = (kotlin.math.cos(a) * radius).toFloat()
+        val dy = (kotlin.math.sin(a) * radius).toFloat()
+        drawLine(color, Offset(center.x - dx, center.y - dy), Offset(center.x + dx, center.y + dy), stroke, StrokeCap.Round)
+    }
 }

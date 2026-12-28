@@ -28,7 +28,9 @@ import com.nexamusic.music.ui.ios.compat.ProvideTextStyle
 import com.nexamusic.music.ui.ios.compat.Surface
 import com.nexamusic.music.ui.ios.compat.Text
 import com.nexamusic.music.ui.ios.compat.TextButton
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import com.nexamusic.music.ui.ios.compat.OutlinedTextField as TextField
 import com.nexamusic.music.ui.component.shapes.ContinuousRoundedRectangle
@@ -75,17 +77,28 @@ fun DefaultDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        Surface(
+        val darkGlass = androidx.compose.foundation.isSystemInDarkTheme()
+        val glassShape = ContinuousRoundedRectangle(30.dp)
+        val glassFill = if (darkGlass) {
+            androidx.compose.ui.graphics.Brush.verticalGradient(
+                listOf(Color(0xFF282830).copy(alpha = 0.88f), Color(0xFF14141A).copy(alpha = 0.90f)),
+            )
+        } else {
+            androidx.compose.ui.graphics.Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.92f), Color(0xFFF0F0F6).copy(alpha = 0.88f)),
+            )
+        }
+        val glassRim = androidx.compose.ui.graphics.Brush.verticalGradient(
+            if (darkGlass) listOf(Color.White.copy(alpha = 0.36f), Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.18f))
+            else listOf(Color.White.copy(alpha = 0.96f), Color.Black.copy(alpha = 0.08f)),
+        )
+        Box(
             modifier = Modifier
                 .padding(24.dp)
                 .dialogEnter()
-                .border(
-                    width = 0.5.dp,
-                    color = Color.White.copy(alpha = 0.15f),
-                    shape = ContinuousRoundedRectangle(30.dp)
-                ),
-            shape = ContinuousRoundedRectangle(30.dp),
-            color = IosTheme.colors.secondarySystemGroupedBackground,
+                .clip(glassShape)
+                .background(glassFill)
+                .border(width = 0.9.dp, brush = glassRim, shape = glassShape),
         ) {
             Column(
                 horizontalAlignment = horizontalAlignment,

@@ -212,7 +212,7 @@ fun AlertDialog(
                 }
             }
         },
-        containerColor = if (containerColor.isSpecified) containerColor else colors.systemBackground,
+        containerColor = if (containerColor.isSpecified) containerColor else colors.systemBackground.copy(alpha = 0.84f),
         shape = shape ?: ContinuousRoundedRectangle(30.dp),
         properties = properties,
     ) {

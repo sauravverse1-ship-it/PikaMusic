@@ -1098,6 +1098,7 @@ fun LocalPlaylistHeader(
     val appearance = com.nexamusic.music.ui.component.rememberPlaylistAppearance(artwork, adaptiveContrast = true)
     val duration = remember(songs) { songs.fastSumBy { it.song.song.duration } }
     val count = if (playlist.songCount == 0) playlist.playlist.remoteSongCount ?: 0 else playlist.songCount
+    val collageCovers = remember(songs) { songs.mapNotNull { it.song.thumbnailUrl }.distinct().take(10) }
     com.nexamusic.music.ui.component.CollectionDetailHeader(
         title = playlist.playlist.name,
         artwork = artwork,
@@ -1121,6 +1122,7 @@ fun LocalPlaylistHeader(
         artworkPageColor = appearance.background,
         heroScrollProgress = scrollBlurProgress.value,
         artworkTopOffset = -com.nexamusic.music.ui.component.topBarContentPadding(),
+        collageCovers = collageCovers,
         onRightAction = {
                         menuState.show {
                             LocalPlaylistMenu(

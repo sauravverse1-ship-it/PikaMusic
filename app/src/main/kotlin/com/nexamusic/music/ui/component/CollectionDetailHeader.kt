@@ -75,6 +75,8 @@ fun CollectionDetailHeader(
     heroScrollProgress: Float = 0f,
     /** Start the sharp artwork behind the status bar while header content keeps its safe-area spacing. */
     artworkTopOffset: androidx.compose.ui.unit.Dp = (-24).dp,
+    /** Song cover URLs for MusicPaglu's floating 120 FPS playlist collage animation. */
+    collageCovers: List<String> = emptyList(),
 ) {
     // Full-page collection headers always use white foreground over the lower dark scrim.
     val contentForeground = if (immersiveArtwork) Color.White else foreground
@@ -101,12 +103,22 @@ fun CollectionDetailHeader(
                     // blur radius ramps from 0 to 30 dp over the first 300 px of scroll.
                     Box(Modifier.fillMaxSize().blur(30.dp * heroScrollProgress.coerceIn(0f, 1f))) {
                         val seededArtwork = !immersiveArtwork && SharedArtworkSeedImage(Modifier.fillMaxSize(), ContentScale.Crop)
+                        val showCollage = collageCovers.size >= 2
                         if (!seededArtwork && !artwork.isNullOrBlank() && !artworkFailed) {
                             AsyncImage(
                                 model = artwork,
                                 contentDescription = null,
                                 onError = { artworkFailed = true },
                                 contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .then(if (showCollage) Modifier.blur(26.dp).graphicsLayer { alpha = 0.55f } else Modifier),
+                            )
+                        }
+                        if (showCollage) {
+                            PlaylistCollageBackground(
+                                heroArtwork = artwork,
+                                coverUrls = collageCovers,
                                 modifier = Modifier.fillMaxSize(),
                             )
                         }
