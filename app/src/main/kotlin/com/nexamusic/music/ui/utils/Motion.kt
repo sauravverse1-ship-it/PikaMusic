@@ -30,8 +30,8 @@ object Motion {
     )
 
     fun collectionPush(): FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset> = spring(
-        dampingRatio = 1f,
-        stiffness = 380f,
+        dampingRatio = 0.90f,
+        stiffness = 460f,
         visibilityThreshold = androidx.compose.ui.unit.IntOffset(1, 1),
     )
 

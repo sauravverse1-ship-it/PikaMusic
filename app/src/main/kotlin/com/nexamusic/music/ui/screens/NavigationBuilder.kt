@@ -12,6 +12,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.AnimatedVisibilityScope
 import com.nexamusic.music.ui.utils.Motion
 import androidx.compose.animation.slideInHorizontally
@@ -776,33 +778,57 @@ private fun NavGraphBuilder.sharedComposable(
         arguments = arguments,
         enterTransition = {
             if (collection) {
-                if (com.nexamusic.music.ui.utils.isLibraryArtworkMorph()) fadeIn(tween(PageEnterMillis))
-                else slideInHorizontally(Motion.collectionPush()) { it }
+                if (com.nexamusic.music.ui.utils.isLibraryArtworkMorph()) {
+                    scaleIn(initialScale = 0.94f, animationSpec = tween(PageEnterMillis, easing = Motion.MorphEnterEasing)) +
+                        fadeIn(tween(PageEnterMillis, easing = Motion.MorphEnterEasing))
+                } else {
+                    slideInHorizontally(Motion.collectionPush()) { it } +
+                        scaleIn(initialScale = 0.96f, animationSpec = tween(PageEnterMillis, easing = Motion.MorphEnterEasing)) +
+                        fadeIn(tween(240))
+                }
             } else if (detail) {
-                slideInHorizontally(tween(PageEnterMillis, easing = FastOutSlowInEasing)) { it } +
-                    fadeIn(tween(PageEnterMillis, easing = FastOutSlowInEasing))
+                slideInHorizontally(tween(PageEnterMillis, easing = Motion.MorphEnterEasing)) { it } +
+                    scaleIn(initialScale = 0.97f, animationSpec = tween(PageEnterMillis, easing = Motion.MorphEnterEasing)) +
+                    fadeIn(tween(PageEnterMillis, easing = Motion.MorphEnterEasing))
             } else {
                 fadeIn(tween(Motion.PushMillis))
             }
         },
         exitTransition = {
             val nextCollection = targetState.destination.route?.let { it.startsWith("album/") || it.contains("playlist/") } == true
-            if (nextCollection) fadeOut(tween(PageExitMillis), targetAlpha = if (com.nexamusic.music.ui.utils.isLibraryArtworkMorph()) 0f else .999f)
-            else fadeOut(tween(PageExitMillis), targetAlpha = 0.7f)
+            if (nextCollection) {
+                slideOutHorizontally(Motion.collectionPush()) { -it / 6 } +
+                    scaleOut(targetScale = 0.96f, animationSpec = tween(PageExitMillis, easing = Motion.MorphExitEasing)) +
+                    fadeOut(tween(PageExitMillis), targetAlpha = if (com.nexamusic.music.ui.utils.isLibraryArtworkMorph()) 0.25f else 0.72f)
+            } else {
+                fadeOut(tween(PageExitMillis), targetAlpha = 0.7f)
+            }
         },
         popEnterTransition = {
             val leavingCollection = initialState.destination.route?.let { it.startsWith("album/") || it.contains("playlist/") } == true
-            if (leavingCollection) fadeIn(tween(PageEnterMillis), initialAlpha = if (com.nexamusic.music.ui.utils.isLibraryArtworkMorph()) 0f else .999f)
-            else fadeIn(tween(PageEnterMillis), initialAlpha = 0.7f)
+            if (leavingCollection) {
+                slideInHorizontally(Motion.collectionPush()) { -it / 6 } +
+                    scaleIn(initialScale = 0.96f, animationSpec = tween(PageEnterMillis, easing = Motion.MorphEnterEasing)) +
+                    fadeIn(tween(PageEnterMillis), initialAlpha = if (com.nexamusic.music.ui.utils.isLibraryArtworkMorph()) 0.25f else 0.72f)
+            } else {
+                fadeIn(tween(PageEnterMillis), initialAlpha = 0.7f)
+            }
         },
         popExitTransition = {
             if (collection) {
-                if (com.nexamusic.music.ui.utils.isLibraryArtworkMorph()) fadeOut(tween(PageExitMillis))
-                else slideOutHorizontally(Motion.collectionPush()) { it }
+                if (com.nexamusic.music.ui.utils.isLibraryArtworkMorph()) {
+                    scaleOut(targetScale = 0.94f, animationSpec = tween(PageExitMillis, easing = Motion.MorphExitEasing)) +
+                        fadeOut(tween(PageExitMillis, easing = Motion.MorphExitEasing))
+                } else {
+                    slideOutHorizontally(Motion.collectionPush()) { it } +
+                        scaleOut(targetScale = 0.96f, animationSpec = tween(PageExitMillis, easing = Motion.MorphExitEasing)) +
+                        fadeOut(tween(220))
+                }
             } else if (detail) {
                 // Tween, not spring: predictive back scrubs this by gesture progress.
-                slideOutHorizontally(tween(PageExitMillis, easing = FastOutSlowInEasing)) { it / 4 } +
-                    fadeOut(tween(PageExitMillis, easing = FastOutSlowInEasing))
+                slideOutHorizontally(tween(PageExitMillis, easing = Motion.MorphExitEasing)) { it / 3 } +
+                    scaleOut(targetScale = 0.97f, animationSpec = tween(PageExitMillis, easing = Motion.MorphExitEasing)) +
+                    fadeOut(tween(PageExitMillis, easing = Motion.MorphExitEasing))
             } else {
                 fadeOut(Motion.appearExit())
             }
