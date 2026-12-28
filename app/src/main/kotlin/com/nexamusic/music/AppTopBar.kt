@@ -8,9 +8,27 @@ package com.nexamusic.music
 import com.nexamusic.music.ui.component.sf
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.DownloadDone
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.exoplayer.offline.Download
+import com.nexamusic.music.core.updater.downloadmanager.UpdateDownloadProgress
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -144,6 +162,7 @@ fun AppTopBar(
                         )
                     },
                     actions = {
+                        TopBarDownloadButton(navController)
                         if (effectiveRoute == Screens.Library.route) {
                             LibraryTopBarActions(navController)
                         } else {
@@ -226,4 +245,103 @@ private fun LibraryTopBarActions(navController: NavHostController) {
     }
 
     Spacer(Modifier.width(8.dp))
+}
+
+/**
+ * Ported from BitChord's TopBarDownloadButton (DownloadManagerSheet.kt).
+ * Appears automatically in the top bar while any music track or app update is downloading,
+ * displaying a live animated circular progress ring with percentage progress.
+ */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+@Composable
+private fun TopBarDownloadButton(navController: NavHostController) {
+    val downloadUtil = LocalDownloadUtil.current.get()
+    val downloads by downloadUtil.downloads.collectAsStateWithLifecycle()
+    val updateFraction by UpdateDownloadProgress.fraction.collectAsStateWithLifecycle()
+    val haptics = LocalHapticFeedback.current
+
+    val activeMusic = remember(downloads) {
+        downloads.values.filter {
+            it.state == Download.STATE_DOWNLOADING ||
+                it.state == Download.STATE_QUEUED ||
+                it.state == Download.STATE_RESTARTING
+        }
+    }
+    val failedMusicCount = remember(downloads) {
+        downloads.values.count { it.state == Download.STATE_FAILED }
+    }
+    val updateBusy = updateFraction != null
+    val musicBusy = activeMusic.isNotEmpty()
+    val busy = updateBusy || musicBusy
+    val visible = busy || failedMusicCount > 0
+
+    val targetFraction = when {
+        updateBusy -> updateFraction ?: 0f
+        musicBusy -> {
+            val sum = activeMusic.sumOf { d ->
+                d.percentDownloaded.takeIf { it >= 0f }?.div(100f)?.toDouble() ?: 0.0
+            }
+            (sum / activeMusic.size).toFloat().coerceIn(0f, 1f)
+        }
+        else -> 1f
+    }
+
+    val animatedProgress by animateFloatAsState(
+        targetValue = targetFraction,
+        animationSpec = tween(300),
+        label = "topBarDownloadRing",
+    )
+    val failed = !busy && failedMusicCount > 0
+    val tint by animateColorAsState(
+        targetValue = if (failed) AppTheme.colorScheme.error else AppTheme.colorScheme.primary,
+        animationSpec = tween(220),
+        label = "topBarDownloadTint",
+    )
+
+    AnimatedVisibility(
+        visible = visible,
+        enter = expandHorizontally(animationSpec = tween(260), expandFrom = Alignment.End) +
+            fadeIn(animationSpec = tween(durationMillis = 160, delayMillis = 100)),
+        exit = fadeOut(animationSpec = tween(120)) +
+            shrinkHorizontally(animationSpec = tween(durationMillis = 220, delayMillis = 60), shrinkTowards = Alignment.End),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .padding(end = 6.dp)
+                .size(40.dp)
+                .clip(CircleShape)
+                .iosGlass(shape = CircleShape, spec = IosGlassSpec.Control, interactive = true)
+                .clickable {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    if (updateBusy) {
+                        navController.navigate("settings/update")
+                    } else {
+                        navController.navigate("settings/downloads")
+                    }
+                },
+        ) {
+            if (busy) {
+                CircularProgressIndicator(
+                    progress = { animatedProgress.coerceAtLeast(0.02f) },
+                    modifier = Modifier.size(26.dp),
+                    color = tint,
+                    trackColor = tint.copy(alpha = 0.22f),
+                    strokeWidth = 2.dp,
+                    strokeCap = StrokeCap.Round,
+                    gapSize = 0.dp,
+                )
+            }
+            Icon(
+                imageVector = when {
+                    failed -> Icons.Rounded.ErrorOutline
+                    busy -> Icons.Rounded.ArrowDownward
+                    else -> Icons.Rounded.DownloadDone
+                },
+                contentDescription = if (busy) "Downloading ${(targetFraction * 100).toInt()}%" else "Downloads",
+                tint = tint,
+                modifier = Modifier.size(if (busy) 14.dp else 18.dp),
+            )
+        }
+    }
 }

@@ -75,9 +75,11 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
                         totalBytesRead += bytesRead
 
                         if (fileLength > 0) {
-                            val progress = (totalBytesRead.toFloat() / fileLength.toFloat() * 100).toInt()
+                            val progressFloat = (totalBytesRead.toFloat() / fileLength.toFloat()).coerceIn(0f, 1f)
+                            val progress = (progressFloat * 100).toInt()
+                            UpdateDownloadProgress.update(progressFloat)
                             DownloadNotificationManager.updateDownloadProgress(progress, version)
-                            setProgress(workDataOf("progress" to progress.toFloat() / 100f))
+                            setProgress(workDataOf("progress" to progressFloat))
                         }
                     }
                     outputStream.flush()
@@ -142,6 +144,8 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
                 e.message ?: context.getString(R.string.download_failed)
             )
             Result.failure()
+        } finally {
+            UpdateDownloadProgress.clear()
         }
     }
 }
