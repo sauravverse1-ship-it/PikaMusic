@@ -1870,8 +1870,8 @@ fun BottomSheetPlayer(
                     ) { title ->
                         Text(
                             text = title,
-                            style = AppTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
+                            style = AppTheme.typography.titleLarge.copy(fontSize = 24.sp, lineHeight = 28.sp, letterSpacing = (-0.5).sp),
+                            fontWeight = FontWeight.ExtraBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             color = TextBackgroundColor,
@@ -1913,7 +1913,7 @@ fun BottomSheetPlayer(
                                 mediaMetadata.artists.forEachIndexed { index, artist ->
                                     val tag = "artist_${artist.id.orEmpty()}"
                                     pushStringAnnotation(tag = tag, annotation = artist.id.orEmpty())
-                                    withStyle(SpanStyle(color = TextBackgroundColor, fontSize = 16.sp)) {
+                                    withStyle(SpanStyle(color = TextBackgroundColor, fontSize = 17.sp, fontWeight = FontWeight.Medium)) {
                                         append(artist.name)
                                     }
                                     pop()

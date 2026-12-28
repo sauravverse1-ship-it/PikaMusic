@@ -52,6 +52,12 @@ internal object ModulePlaybackResolver {
             }
         }.getOrDefault(false)
     }
+    private data class CachedMatch(val match: Match?, val storedAtMs: Long)
+    private val lookupCache = object : LinkedHashMap<String, CachedMatch>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedMatch>): Boolean = size > 64
+    }
+    private const val CACHE_TTL_MS = 5L * 60L * 1000L
+
     private val gate = Semaphore(3)
 
     suspend fun resolve(
@@ -65,7 +71,20 @@ internal object ModulePlaybackResolver {
         audioQuality: AudioQuality,
         allowLossless: Boolean,
         forceSelectedQuality: Boolean,
-    ): Match? = withTimeoutOrNull(15_000L) {
+    ): Match? {
+        val cacheKey = buildString {
+            append(title.lowercase(Locale.ROOT)).append('|')
+            append(artists.joinToString(",").lowercase(Locale.ROOT)).append('|')
+            append(enabledOrder.joinToString(",")).append('|')
+            append(audioQuality.name).append('|').append(allowLossless).append('|').append(forceSelectedQuality)
+        }
+        val nowMs = System.currentTimeMillis()
+        synchronized(lookupCache) {
+            lookupCache[cacheKey]?.takeIf { nowMs - it.storedAtMs < CACHE_TTL_MS }?.let {
+                return it.match
+            }
+        }
+        val resolved = withTimeoutOrNull(15_000L) {
         supervisorScope {
             val request = LookupRequest(
                 enabledOrder = enabledOrder,
@@ -127,6 +146,13 @@ internal object ModulePlaybackResolver {
                 answers.cancel()
             }
         }
+        }
+        if (resolved != null) {
+            synchronized(lookupCache) {
+                lookupCache[cacheKey] = CachedMatch(resolved, System.currentTimeMillis())
+            }
+        }
+        return resolved
     }
 
     private suspend fun findModuleMatch(

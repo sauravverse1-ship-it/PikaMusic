@@ -104,12 +104,12 @@ import com.nexamusic.music.viewmodels.HomeViewModel
 private val sourcesLink = SettingsLink("Sources", R.drawable.link, { systemBlue }, SettingsAction.Route("settings/modules"), "Music sources, plugins & add-ons", "sources modules plugins extensions addons")
 private val recapLink = SettingsLink("Pika Recap", R.drawable.sparks, { systemPink }, SettingsAction.Route("recap"), "Monthly, Yearly & All-Time wrapped story", "recap wrapped stats year month top songs")
 private val bgBatteryLink = SettingsLink(
-    "Background Optimization",
+    "Don't Kill My App",
     R.drawable.notification,
     { systemGreen },
     SettingsAction.Route("settings/background_optimization"),
-    "Don't kill in background & allow background power usage",
-    "background optimization battery power usage kill recents autostart notification permission doze keep alive",
+    "Background power usage, battery exemption & auto-start",
+    "dont kill my app background optimization battery power usage kill recents autostart notification permission doze keep alive",
 )
 private val historyLink = SettingsLink("History", R.drawable.music_history, { systemCyan }, SettingsAction.Route("history"))
 private val statsLink = SettingsLink("Stats", R.drawable.stats, { systemYellow }, SettingsAction.Route("stats"))

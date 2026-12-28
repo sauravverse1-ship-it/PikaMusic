@@ -1,41 +1,40 @@
 /**
- * Pika Music / NexaMusic Project (C) 2026
- * Licensed under GPL-3.0 | See git history for contributors
+ * Pika Music updater popup modeled directly after BitChord's UpdateAvailableDialog.kt:
+ * iOS system alert metrics (270.dp width, 14.dp corners, 0.5.dp hairline rules, stacked 44.dp
+ * full-width actions), frosted dark glass surface, scrollable changelog, never interrupts playback.
  */
-
 package com.nexamusic.music.ui.component
 
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.animation.core.Animatable
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.graphicsLayer
-import com.nexamusic.music.ui.utils.Motion
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -51,11 +50,17 @@ import com.nexamusic.music.core.updater.StoredUpdateInfo
 import com.nexamusic.music.core.updater.downloadmanager.UpdateDownloadWorker
 import com.nexamusic.music.ui.ios.compat.Text
 import com.nexamusic.music.ui.theme.SFProDisplayFontFamily
+import com.nexamusic.music.ui.utils.Motion
 
-/**
- * Glassmorphism app-open update dialog showing new version, changelog, size, and a prominent
- * "Update Now" button that starts downloading/opening the latest APK without interrupting music.
- */
+private val ALERT_WIDTH = 270.dp
+private val ALERT_CORNER = 14.dp
+private val ACTION_HEIGHT = 44.dp
+private val NOTES_MAX_HEIGHT = 220.dp
+private val SCRIM_COLOR = Color.Black.copy(alpha = 0.28f)
+private val ALERT_SURFACE = Color(0xEE1F1016)
+private val ALERT_HAIRLINE = Color.White.copy(alpha = 0.14f)
+private val ALERT_ACCENT = Color(0xFFFF375F)
+
 @Composable
 fun AppUpdatePopupDialog(
     update: StoredUpdateInfo,
@@ -63,9 +68,7 @@ fun AppUpdatePopupDialog(
     onStartUpdate: () -> Unit,
 ) {
     val context = LocalContext.current
-    val crimson = Color(0xFFFF375F)
-    val gold = Color(0xFFF5C542)
-
+    val shape = RoundedCornerShape(ALERT_CORNER)
     val enterProgress = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         enterProgress.animateTo(1f, Motion.dialogEnter())
@@ -73,201 +76,176 @@ fun AppUpdatePopupDialog(
 
     Dialog(
         onDismissRequest = onLater,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
     ) {
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .graphicsLayer {
-                    val p = enterProgress.value
-                    alpha = p.coerceIn(0f, 1f)
-                    scaleX = 0.90f + 0.10f * p
-                    scaleY = 0.90f + 0.10f * p
-                    translationY = (1f - p) * 28.dp.toPx()
-                }
-                .clip(RoundedCornerShape(28.dp))
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            Color(0xFF2B0A13).copy(alpha = 0.94f),
-                            Color(0xFF0E050B).copy(alpha = 0.97f),
-                        ),
-                    ),
-                )
-                .border(
-                    width = 1.2.dp,
-                    brush = Brush.linearGradient(
-                        listOf(
-                            crimson.copy(alpha = 0.72f),
-                            Color.White.copy(alpha = 0.16f),
-                            gold.copy(alpha = 0.55f),
-                        ),
-                    ),
-                    shape = RoundedCornerShape(28.dp),
+                .fillMaxSize()
+                .background(SCRIM_COLOR)
+                .clickable(
+                    indication = null,
+                    interactionSource = remember { MutableInteractionSource() },
+                    onClick = onLater,
                 ),
+            contentAlignment = Alignment.Center,
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 22.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .width(ALERT_WIDTH)
+                    .graphicsLayer {
+                        val p = enterProgress.value
+                        alpha = p.coerceIn(0f, 1f)
+                        scaleX = 0.94f + 0.06f * p
+                        scaleY = 0.94f + 0.06f * p
+                    }
+                    .clip(shape)
+                    .background(ALERT_SURFACE)
+                    .border(0.5.dp, Color.White.copy(alpha = 0.16f), shape)
+                    .clickable(
+                        indication = null,
+                        interactionSource = remember { MutableInteractionSource() },
+                        onClick = {},
+                    ),
             ) {
-                Box(
-                    contentAlignment = Alignment.Center,
+                Column(
                     modifier = Modifier
-                        .size(54.dp)
-                        .clip(CircleShape)
-                        .background(Brush.linearGradient(listOf(crimson, gold))),
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 19.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        text = "↑",
+                        text = "Software Update",
                         fontFamily = SFProDisplayFontFamily,
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF14040A),
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.W600,
+                        color = Color.White,
+                        textAlign = TextAlign.Center,
                     )
+                    Text(
+                        text = buildString {
+                            append("Pika Music ${update.tag} is available.")
+                            if (update.size.isNotBlank()) append(" (${update.size} MB)")
+                        },
+                        fontFamily = SFProDisplayFontFamily,
+                        fontSize = 13.sp,
+                        lineHeight = 17.sp,
+                        color = Color.White.copy(alpha = 0.85f),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+
+                    if (update.changelog.isNotBlank()) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(top = 12.dp),
+                            thickness = 0.5.dp,
+                            color = ALERT_HAIRLINE,
+                        )
+                        Text(
+                            text = "What's New",
+                            fontFamily = SFProDisplayFontFamily,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.W600,
+                            color = Color.White.copy(alpha = 0.60f),
+                            textAlign = TextAlign.Start,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 12.dp),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 4.dp)
+                                .heightIn(max = NOTES_MAX_HEIGHT)
+                                .verticalScroll(rememberScrollState()),
+                        ) {
+                            Text(
+                                text = update.changelog,
+                                fontFamily = SFProDisplayFontFamily,
+                                fontSize = 12.5.sp,
+                                lineHeight = 17.5.sp,
+                                color = Color.White.copy(alpha = 0.84f),
+                            )
+                        }
+                    }
                 }
 
-                Spacer(Modifier.height(14.dp))
-
-                Text(
-                    text = "Update Available",
-                    fontFamily = SFProDisplayFontFamily,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Color.White,
-                    textAlign = TextAlign.Center,
+                HorizontalDivider(thickness = 0.5.dp, color = ALERT_HAIRLINE)
+                BitChordAlertAction(
+                    label = "Update Now",
+                    emphasised = true,
+                    onClick = {
+                        if (update.apkUrl.isNotBlank()) {
+                            val req = OneTimeWorkRequestBuilder<UpdateDownloadWorker>()
+                                .setInputData(
+                                    workDataOf(
+                                        "apk_url" to update.apkUrl,
+                                        "version" to update.tag,
+                                        "file_size" to update.size,
+                                        "automatic" to false,
+                                    ),
+                                )
+                                .addTag("update_download")
+                                .build()
+                            WorkManager.getInstance(context).enqueueUniqueWork(
+                                "update_download",
+                                ExistingWorkPolicy.REPLACE,
+                                req,
+                            )
+                            Toast.makeText(
+                                context,
+                                "Downloading ${update.tag} in background…",
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        } else {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(
+                                        Intent.ACTION_VIEW,
+                                        Uri.parse("https://github.com/sauravverse1-ship-it/PikaMusic/releases/latest"),
+                                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                )
+                            }
+                        }
+                        onStartUpdate()
+                    },
                 )
-
-                Spacer(Modifier.height(6.dp))
-
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(crimson.copy(alpha = 0.22f))
-                            .border(1.dp, crimson.copy(alpha = 0.55f), CircleShape)
-                            .padding(horizontal = 12.dp, vertical = 4.dp),
-                    ) {
-                        Text(
-                            text = update.tag,
-                            fontFamily = SFProDisplayFontFamily,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFFFFD0DA),
-                        )
-                    }
-                    if (update.size.isNotBlank()) {
-                        Text(
-                            text = "${update.size} MB",
-                            fontFamily = SFProDisplayFontFamily,
-                            fontSize = 12.sp,
-                            color = Color.White.copy(alpha = 0.65f),
-                        )
-                    }
-                }
-
-                if (update.changelog.isNotBlank()) {
-                    Spacer(Modifier.height(14.dp))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 170.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(Color.White.copy(alpha = 0.06f))
-                            .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(16.dp))
-                            .verticalScroll(rememberScrollState())
-                            .padding(14.dp),
-                    ) {
-                        Text(
-                            text = update.changelog,
-                            fontFamily = SFProDisplayFontFamily,
-                            fontSize = 13.sp,
-                            lineHeight = 19.sp,
-                            color = Color.White.copy(alpha = 0.84f),
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(20.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Color.White.copy(alpha = 0.10f))
-                            .border(1.dp, Color.White.copy(alpha = 0.20f), RoundedCornerShape(14.dp))
-                            .clickable { onLater() },
-                    ) {
-                        Text(
-                            text = "Later",
-                            fontFamily = SFProDisplayFontFamily,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White.copy(alpha = 0.88f),
-                        )
-                    }
-
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .weight(1.45f)
-                            .height(48.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Brush.horizontalGradient(listOf(crimson, gold)))
-                            .clickable {
-                                if (update.apkUrl.isNotBlank()) {
-                                    val req = OneTimeWorkRequestBuilder<UpdateDownloadWorker>()
-                                        .setInputData(
-                                            workDataOf(
-                                                "apk_url" to update.apkUrl,
-                                                "version" to update.tag,
-                                                "file_size" to update.size,
-                                                "automatic" to false,
-                                            ),
-                                        )
-                                        .addTag("update_download")
-                                        .build()
-                                    WorkManager.getInstance(context).enqueueUniqueWork(
-                                        "update_download",
-                                        ExistingWorkPolicy.REPLACE,
-                                        req,
-                                    )
-                                    Toast.makeText(
-                                        context,
-                                        "Downloading ${update.tag} in background…",
-                                        Toast.LENGTH_SHORT,
-                                    ).show()
-                                } else {
-                                    runCatching {
-                                        context.startActivity(
-                                            Intent(
-                                                Intent.ACTION_VIEW,
-                                                Uri.parse("https://github.com/sauravverse1-ship-it/PikaMusic/releases/latest"),
-                                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                                        )
-                                    }
-                                }
-                                onStartUpdate()
-                            },
-                    ) {
-                        Text(
-                            text = "Update Now",
-                            fontFamily = SFProDisplayFontFamily,
-                            fontSize = 14.5.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color(0xFF14040A),
-                        )
-                    }
-                }
+                HorizontalDivider(thickness = 0.5.dp, color = ALERT_HAIRLINE)
+                BitChordAlertAction(
+                    label = "Later",
+                    emphasised = false,
+                    onClick = onLater,
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun BitChordAlertAction(
+    label: String,
+    emphasised: Boolean,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(ACTION_HEIGHT)
+            .background(if (pressed) Color.White.copy(alpha = 0.10f) else Color.Transparent)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
+    ) {
+        Text(
+            text = label,
+            fontFamily = SFProDisplayFontFamily,
+            fontSize = 16.sp,
+            fontWeight = if (emphasised) FontWeight.W600 else FontWeight.W400,
+            color = if (emphasised) ALERT_ACCENT else Color.White.copy(alpha = 0.85f),
+            textAlign = TextAlign.Center,
+        )
     }
 }

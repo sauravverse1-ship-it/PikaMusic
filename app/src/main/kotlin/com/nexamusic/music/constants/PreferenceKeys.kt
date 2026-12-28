@@ -193,6 +193,8 @@ val TelegramPopupJoinedKey = booleanPreferencesKey("telegramPopupJoined")
 val BgPermissionPromptVersionKey = intPreferencesKey("bgPermissionPromptVersion")
 /** Enables/disables Pika Recap cards, story prompts, and local recap tracking surfaces. */
 val PikaRecapEnabledKey = booleanPreferencesKey("pikaRecapEnabled")
+/** When true, replaces the media notification title with the current synced lyric line. */
+val LiveLyricsInNotificationKey = booleanPreferencesKey("liveLyricsInNotification")
 /** App versionCode for which the first-open-after-update Pika Recap intro popup was shown. */
 val RecapIntroShownVersionKey = intPreferencesKey("recapIntroShownVersion")
 /** Period key (e.g. MONTHLY_2026-12) for which a recap-ready notification/popup was shown. */

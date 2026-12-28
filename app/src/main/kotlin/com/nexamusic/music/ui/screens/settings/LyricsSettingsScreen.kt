@@ -40,6 +40,10 @@ fun LyricsSettingsScreen(navController: NavController) {
     val (glow, onGlowChange) = rememberPreference(LyricsGlowEffectKey, defaultValue = true)
     val (appleBlur, onAppleBlurChange) = rememberPreference(AppleMusicLyricsBlurKey, defaultValue = true)
     val (standardBlur, onStandardBlurChange) = rememberPreference(LyricsStandardBlurKey, defaultValue = false)
+    val (liveNotifLyrics, onLiveNotifLyricsChange) = rememberPreference(
+        com.nexamusic.music.constants.LiveLyricsInNotificationKey,
+        defaultValue = false,
+    )
 
     SettingsPage(navController = navController, title = stringResource(R.string.lyrics), horizontalPadding = 16.dp) {
         IosSettingsGroup(title = stringResource(R.string.lyrics_animation_style), items = listOf(
@@ -93,6 +97,13 @@ fun LyricsSettingsScreen(navController: NavController) {
                     description = { Text(stringResource(R.string.apple_music_lyrics_blur_desc)) },
                     trailingContent = { Switch(checked = standardBlur, onCheckedChange = onStandardBlurChange) },
                     onClick = { onStandardBlurChange(!standardBlur) },
+                ),
+                IosSettingsItem(
+                    icon = painterResource(R.drawable.notification),
+                    title = { Text("Live lyrics in notification") },
+                    description = { Text("Show the current synced lyric line as the notification & lock-screen title") },
+                    trailingContent = { Switch(checked = liveNotifLyrics, onCheckedChange = onLiveNotifLyricsChange) },
+                    onClick = { onLiveNotifLyricsChange(!liveNotifLyrics) },
                 ),
             ),
         )

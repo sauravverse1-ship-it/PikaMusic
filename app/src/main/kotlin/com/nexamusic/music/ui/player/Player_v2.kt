@@ -838,9 +838,9 @@ private fun PlayerV2Content(
         Column(modifier = Modifier.weight(1f)) {
             FadeSwapText(
                 textMetadata?.title ?: "Unknown",
-                style = AppTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 22.sp, letterSpacing = (-0.43).sp),
+                style = AppTheme.typography.bodyLarge.copy(fontSize = 22.sp, lineHeight = 26.sp, letterSpacing = (-0.5).sp),
                 color = adaptivePrimary,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.ExtraBold,
                 scroll = !state.isCollapsed,
                 modifier = titleModifier.clickable {
                     state.collapseSoft()
@@ -849,9 +849,9 @@ private fun PlayerV2Content(
             )
             FadeSwapText(
                 textMetadata?.artists?.joinToString { it.name }.orEmpty(),
-                style = AppTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 22.sp, letterSpacing = (-0.43).sp),
+                style = AppTheme.typography.bodyLarge.copy(fontSize = 16.5.sp, lineHeight = 21.sp, letterSpacing = (-0.3).sp),
                 color = artistLabelColor,
-                fontWeight = FontWeight.Normal,
+                fontWeight = FontWeight.Medium,
                 scroll = !state.isCollapsed,
                 modifier = artistModifier.clickable {
                     state.collapseSoft()

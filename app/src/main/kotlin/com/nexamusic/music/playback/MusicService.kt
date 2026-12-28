@@ -681,16 +681,48 @@ class MusicService :
 
         startForegroundNotification()
 
+        val baseNotificationProvider = DefaultMediaNotificationProvider(
+            this,
+            { NOTIFICATION_ID },
+            CHANNEL_ID,
+            R.string.music_player,
+        ).apply {
+            setSmallIcon(R.drawable.nexamusic_notification)
+        }
         setMediaNotificationProvider(
-            DefaultMediaNotificationProvider(
-                this,
-                { NOTIFICATION_ID },
-                CHANNEL_ID,
-                R.string.music_player
-            )
-                .apply {
-                    setSmallIcon(R.drawable.nexamusic_notification)
-                },
+            object : androidx.media3.session.MediaNotification.Provider {
+                override fun createNotification(
+                    mediaSession: MediaSession,
+                    customLayout: com.google.common.collect.ImmutableList<CommandButton>,
+                    actionFactory: androidx.media3.session.MediaNotification.ActionFactory,
+                    onNotificationChangedCallback: androidx.media3.session.MediaNotification.Provider.Callback,
+                ): androidx.media3.session.MediaNotification {
+                    val created = baseNotificationProvider.createNotification(
+                        mediaSession,
+                        customLayout,
+                        actionFactory,
+                        onNotificationChangedCallback,
+                    )
+                    val lyric = liveNotifLyricLine
+                    if (!lyric.isNullOrBlank() && dataStore.get(com.nexamusic.music.constants.LiveLyricsInNotificationKey, false)) {
+                        val songTitle = currentSong.value?.song?.title.orEmpty()
+                        val artistName = currentSong.value?.artists?.joinToString(", ") { it.name }.orEmpty()
+                        val subtitle = listOf(songTitle, artistName).filter { it.isNotBlank() }.joinToString(" • ")
+                        val updated = NotificationCompat.Builder(this@MusicService, created.notification)
+                            .setContentTitle(lyric)
+                            .setContentText(subtitle.ifBlank { null })
+                            .build()
+                        return androidx.media3.session.MediaNotification(created.notificationId, updated)
+                    }
+                    return created
+                }
+
+                override fun handleCustomCommand(
+                    session: MediaSession,
+                    action: String,
+                    extras: Bundle,
+                ): Boolean = baseNotificationProvider.handleCustomCommand(session, action, extras)
+            },
         )
         player = createExoPlayer()
         player.addListener(this@MusicService)
@@ -4308,6 +4340,78 @@ class MusicService :
      * widget that displays progress is placed. Lyrics widgets keep the fast rate
      * so their highlighted line follows playback.
      */
+    @Volatile
+    private var liveNotifLyricLine: String? = null
+    private var liveNotifLyricsJob: Job? = null
+    private var liveNotifCachedSongId: String? = null
+    private var liveNotifParsedLines: List<Pair<Long, String>> = emptyList()
+
+    private fun parseSyncedLrcLines(raw: String): List<Pair<Long, String>> {
+        val regex = Regex("""\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?]""")
+        val out = ArrayList<Pair<Long, String>>()
+        for (line in raw.lineSequence()) {
+            val matches = regex.findAll(line).toList()
+            if (matches.isEmpty()) continue
+            val text = line.replace(regex, "").trim()
+            if (text.isBlank()) continue
+            for (m in matches) {
+                val min = m.groupValues[1].toLongOrNull() ?: continue
+                val sec = m.groupValues[2].toLongOrNull() ?: continue
+                val fracRaw = m.groupValues.getOrNull(3).orEmpty()
+                val ms = when (fracRaw.length) {
+                    1 -> (fracRaw.toLongOrNull() ?: 0L) * 100L
+                    2 -> (fracRaw.toLongOrNull() ?: 0L) * 10L
+                    3 -> fracRaw.toLongOrNull() ?: 0L
+                    else -> 0L
+                }
+                out.add((min * 60_000L + sec * 1_000L + ms) to text)
+            }
+        }
+        return out.sortedBy { it.first }
+    }
+
+    private fun restartLiveLyricsNotificationTicker() {
+        liveNotifLyricsJob?.cancel()
+        liveNotifLyricsJob = null
+        if (!dataStore.get(com.nexamusic.music.constants.LiveLyricsInNotificationKey, false) || !player.isPlaying) {
+            if (liveNotifLyricLine != null) {
+                liveNotifLyricLine = null
+                runCatching { onUpdateNotification(mediaSession, false) }
+            }
+            return
+        }
+        val mediaId = player.currentMediaItem?.mediaId ?: return
+        liveNotifLyricsJob = scope.launch {
+            if (liveNotifCachedSongId != mediaId) {
+                liveNotifCachedSongId = mediaId
+                val raw = withContext(Dispatchers.IO) {
+                    runCatching { database.lyrics(mediaId).first()?.lyrics }.getOrNull()
+                }
+                liveNotifParsedLines = if (!raw.isNullOrBlank()) parseSyncedLrcLines(raw) else emptyList()
+                liveNotifLyricLine = null
+            }
+            val lines = liveNotifParsedLines
+            if (lines.isEmpty()) {
+                runCatching { onUpdateNotification(mediaSession, false) }
+                return@launch
+            }
+            while (isActive && player.isPlaying) {
+                if (!dataStore.get(com.nexamusic.music.constants.LiveLyricsInNotificationKey, false)) {
+                    liveNotifLyricLine = null
+                    runCatching { onUpdateNotification(mediaSession, false) }
+                    break
+                }
+                val pos = player.currentPosition
+                val activeLine = lines.lastOrNull { it.first <= pos }?.second
+                if (activeLine != liveNotifLyricLine) {
+                    liveNotifLyricLine = activeLine
+                    runCatching { onUpdateNotification(mediaSession, true) }
+                }
+                delay(650L)
+            }
+        }
+    }
+
     private var widgetProgressJob: Job? = null
 
     /** Media-session custom layout + home-screen widget state — the "what the OS shows" surface. */
@@ -4370,6 +4474,7 @@ class MusicService :
         }
 
         fun restartWidgetProgressTicker() {
+            restartLiveLyricsNotificationTicker()
             widgetProgressJob?.cancel()
             widgetProgressJob = null
             if (!player.isPlaying) return

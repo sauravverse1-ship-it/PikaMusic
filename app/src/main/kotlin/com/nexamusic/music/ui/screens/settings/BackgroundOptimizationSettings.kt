@@ -82,7 +82,7 @@ fun BackgroundOptimizationSettings(
 
     SettingsPage(
         navController = navController,
-        title = "Background Optimization",
+        title = "Don't Kill My App",
         pageColor = AppTheme.colorScheme.background,
         horizontalPadding = 16.dp,
     ) {
@@ -121,7 +121,7 @@ fun BackgroundOptimizationSettings(
                     },
                     trailingContent = {
                         Text(
-                            text = if (batteryAllowed) "Allowed" else "Allow",
+                            text = if (batteryAllowed) "Granted" else "Not granted",
                             style = AppTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
                             color = if (batteryAllowed) AppTheme.colorScheme.primary else AppTheme.colorScheme.error,
@@ -160,7 +160,7 @@ fun BackgroundOptimizationSettings(
                     },
                     trailingContent = {
                         Text(
-                            text = if (notifAllowed) "Allowed" else "Allow",
+                            text = if (notifAllowed) "Granted" else "Not granted",
                             style = AppTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
                             color = if (notifAllowed) AppTheme.colorScheme.primary else AppTheme.colorScheme.error,
@@ -178,6 +178,32 @@ fun BackgroundOptimizationSettings(
                                     },
                                 )
                             }
+                        }
+                    },
+                ),
+            )
+
+            add(
+                IosSettingsItem(
+                    icon = painterResource(R.drawable.settings_outlined),
+                    title = { Text("App battery usage settings") },
+                    description = { Text("Open system App Info → Battery → set to Unrestricted") },
+                    trailingContent = {
+                        Text(
+                            text = "Open",
+                            style = AppTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = AppTheme.colorScheme.primary,
+                        )
+                    },
+                    onClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                    data = Uri.parse("package:${context.packageName}")
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                },
+                            )
                         }
                     },
                 ),
