@@ -546,6 +546,40 @@ private fun DecorationThemeControls(
             }
 
             AnimatedVisibility(visible = decorationTheme != AppDecorationTheme.DEFAULT) {
+                val (showInPlayer, setShowInPlayer) = rememberPreference(
+                    com.nexamusic.music.constants.ShowDecorationsInPlayerKey,
+                    defaultValue = true,
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(AppTheme.colorScheme.surface)
+                        .clickable { setShowInPlayer(!showInPlayer) }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = "Show decorations in Player",
+                            style = AppTheme.typography.bodyMedium,
+                            color = AppTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = "Display theme overlays, corner flourishes, and sparkles over the Now Playing screen.",
+                            style = AppTheme.typography.bodySmall,
+                            color = AppTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Switch(
+                        checked = showInPlayer,
+                        onCheckedChange = setShowInPlayer,
+                    )
+                }
+            }
+
+            AnimatedVisibility(visible = decorationTheme != AppDecorationTheme.DEFAULT) {
                 val (touchAnimsEnabled, setTouchAnimsEnabled) = rememberPreference(
                     com.nexamusic.music.constants.ThemeTouchAnimationsEnabledKey,
                     defaultValue = true,

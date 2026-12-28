@@ -100,6 +100,8 @@ val PureBlackHeroBackgroundKey = booleanPreferencesKey("pureBlackHeroBackground"
 val ReduceDynamicBlurKey = booleanPreferencesKey("reduceDynamicBlur")
 /** Persist whether the Pika Music logo mark is shown on shared lyrics cards & videos. */
 val LyricsCardLogoKey = booleanPreferencesKey("lyricsCardLogo")
+/** Whether theme ambient decorations & sparkles are drawn over the expanded Now Playing player. */
+val ShowDecorationsInPlayerKey = booleanPreferencesKey("showDecorationsInPlayer")
 enum class TopBarBlurStyle {
     SINGLE_PASS,
     HAZE_PROGRESSIVE,

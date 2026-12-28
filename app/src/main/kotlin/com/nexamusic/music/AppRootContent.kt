@@ -1609,17 +1609,23 @@ internal fun AppRootContent(
                 com.nexamusic.music.ui.player.FullscreenVideoOverlay(fullscreenVideo)
                 val lowRam = com.nexamusic.music.ui.component.isLowRamDevice()
                 val imeVisible = WindowInsets.isImeVisible
-                com.nexamusic.music.ui.theme.AppDecorationOverlay(
-                    theme = decorationTheme,
-                    spec = resolvedDecorationSpec,
-                    ambientEnabled = ambientDecorationsEnabled,
-                    lowEndPerformance = lowEndPerformanceMode || imeVisible || thermalPaused,
-                    paperTextureStyle = paperTextureStyle,
-                    intensity = decorationIntensity,
-                    lowRamDevice = lowRam,
-                    touchAnimationsEnabled = themeTouchAnimationsEnabled,
-                    modifier = Modifier.zIndex(50f),
+                val (showDecorationsInPlayer) = rememberPreference(
+                    com.nexamusic.music.constants.ShowDecorationsInPlayerKey,
+                    defaultValue = true,
                 )
+                if (showDecorationsInPlayer || !playerBottomSheetState.isExpanded) {
+                    com.nexamusic.music.ui.theme.AppDecorationOverlay(
+                        theme = decorationTheme,
+                        spec = resolvedDecorationSpec,
+                        ambientEnabled = ambientDecorationsEnabled,
+                        lowEndPerformance = lowEndPerformanceMode || imeVisible || thermalPaused,
+                        paperTextureStyle = paperTextureStyle,
+                        intensity = decorationIntensity,
+                        lowRamDevice = lowRam,
+                        touchAnimationsEnabled = themeTouchAnimationsEnabled,
+                        modifier = Modifier.zIndex(50f),
+                    )
+                }
             }
         }
     }
