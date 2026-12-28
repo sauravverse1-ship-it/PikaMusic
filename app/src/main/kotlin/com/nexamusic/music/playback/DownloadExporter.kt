@@ -98,7 +98,7 @@ object DownloadExporter {
         if (!exists) write(context, ".nomedia", "application/octet-stream", ART_FOLDER) { }
     }
 
-    /** Keep the MediaStore row hidden until writing succeeds. Uses Audio collection for music files so Music/PikaMusic works on Android 10+. */
+    /** Keep the MediaStore row hidden until writing succeeds. Handles Android 10–16 audio/webm rejections cleanly (BitChord parity). */
     @RequiresApi(Build.VERSION_CODES.Q)
     private fun write(
         context: Context,
@@ -108,35 +108,45 @@ object DownloadExporter {
         body: (java.io.OutputStream) -> Unit,
     ): Uri? {
         val resolver = context.contentResolver
-        val isAudio = mime.startsWith("audio/") && folder == FOLDER
-        val collection = if (isAudio) {
+        // MediaStore.Audio.Media refuses audio/webm on many Android 10–16 devices.
+        val isAudioMime = mime.startsWith("audio/") && folder == FOLDER
+        val audioCollectionSupported = isAudioMime && mime != "audio/webm"
+        val primaryCollection = if (audioCollectionSupported) {
             MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
         } else {
             MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
         }
-        resolver.query(
-            collection,
-            arrayOf(MediaStore.MediaColumns._ID),
-            "${MediaStore.MediaColumns.RELATIVE_PATH}=? AND ${MediaStore.MediaColumns.DISPLAY_NAME}=?",
-            arrayOf("$folder/", name),
-            null,
-        )?.use { c -> if (c.moveToFirst()) resolver.delete(android.content.ContentUris.withAppendedId(collection, c.getLong(0)), null, null) }
 
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
-            put(MediaStore.MediaColumns.MIME_TYPE, mime)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, folder)
-            if (isAudio) put(MediaStore.Audio.Media.IS_MUSIC, 1)
-            put(MediaStore.MediaColumns.IS_PENDING, 1)
+        fun insertInto(collection: Uri, isAudioCol: Boolean): Uri? {
+            runCatching {
+                resolver.query(
+                    collection,
+                    arrayOf(MediaStore.MediaColumns._ID),
+                    "${MediaStore.MediaColumns.RELATIVE_PATH}=? AND ${MediaStore.MediaColumns.DISPLAY_NAME}=?",
+                    arrayOf("$folder/", name),
+                    null,
+                )?.use { c -> if (c.moveToFirst()) resolver.delete(android.content.ContentUris.withAppendedId(collection, c.getLong(0)), null, null) }
+            }
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                put(MediaStore.MediaColumns.MIME_TYPE, mime)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, folder)
+                if (isAudioCol) put(MediaStore.Audio.Media.IS_MUSIC, 1)
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
+            return runCatching { resolver.insert(collection, values) }.getOrNull()
         }
-        val uri = resolver.insert(collection, values) ?: return null
+
+        val uri = insertInto(primaryCollection, audioCollectionSupported)
+            ?: (if (audioCollectionSupported) insertInto(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), false) else null)
+            ?: return null
         return try {
             resolver.openOutputStream(uri)?.use(body) ?: error("No output stream")
             resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
             uri
         } catch (e: Exception) {
             Timber.e(e, "Export of %s failed", name)
-            resolver.delete(uri, null, null)
+            runCatching { resolver.delete(uri, null, null) }
             null
         }
     }

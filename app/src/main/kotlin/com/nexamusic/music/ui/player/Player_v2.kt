@@ -1641,6 +1641,31 @@ private fun PlayerV2Content(
                                                     SymbolIcon(symbol = sf("character.bubble"), contentDescription = stringResource(R.string.ai_lyrics_translation), size = 18.dp, tint = Color(0xFFF5F5F5))
                                                 }
                                             }
+                                            // BitChord-style Share Lyrics button directly inside the Lyrics screen.
+                                            Box(
+                                                contentAlignment = Alignment.Center,
+                                                modifier = Modifier
+                                                    .align(Alignment.BottomEnd)
+                                                    .padding(end = 32.dp, bottom = 12.dp)
+                                                    .size(38.dp)
+                                                    .clip(androidx.compose.foundation.shape.CircleShape)
+                                                    .background(Color.White.copy(alpha = 0.22f))
+                                                    .border(
+                                                        0.8.dp,
+                                                        Brush.verticalGradient(
+                                                            listOf(Color.White.copy(alpha = 0.45f), Color.White.copy(alpha = 0.12f)),
+                                                        ),
+                                                        androidx.compose.foundation.shape.CircleShape,
+                                                    )
+                                                    .clickable { showLyricsShareSheet = true },
+                                            ) {
+                                                SymbolIcon(
+                                                    symbol = sf("square.and.arrow.up"),
+                                                    contentDescription = stringResource(R.string.v2_menu_share_lyrics),
+                                                    size = 18.dp,
+                                                    tint = Color(0xFFF5F5F5),
+                                                )
+                                            }
                                         }
                                     } else {
                                         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {

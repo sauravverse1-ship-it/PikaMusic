@@ -373,6 +373,19 @@ constructor(
                     ) {
                         autoDownloadRequests.remove(download.request.id)
                         publishDownload(download.request.id, download)
+                        if (!download.request.id.endsWith(UPGRADE_SUFFIX)) {
+                            val title = runCatching { Util.fromUtf8Bytes(download.request.data) }.getOrDefault("")
+                            when (download.state) {
+                                Download.STATE_QUEUED -> DownloadSession.queued(download.request.id, title)
+                                Download.STATE_DOWNLOADING, Download.STATE_RESTARTING -> {
+                                    val frac = download.percentDownloaded.takeIf { it >= 0f }?.div(100f) ?: 0f
+                                    DownloadSession.running(download.request.id, title, frac)
+                                }
+                                Download.STATE_COMPLETED -> DownloadSession.done(download.request.id, title)
+                                Download.STATE_FAILED -> DownloadSession.failed(download.request.id, title, "Failed (${download.failureReason})")
+                                else -> Unit
+                            }
+                        }
 
                         if (download.state == Download.STATE_FAILED) {
                             // A retry must resolve a fresh URL after a CDN error or expired signature.
@@ -449,6 +462,7 @@ constructor(
                         songUrlCache.remove(download.request.id)
                         DownloadDuplicates.unregister(download.request.id)
                         autoDownloadRequests.remove(download.request.id)
+                        DownloadSession.forget(download.request.id)
                         publishDownload(download.request.id, null)
                     }
                 }

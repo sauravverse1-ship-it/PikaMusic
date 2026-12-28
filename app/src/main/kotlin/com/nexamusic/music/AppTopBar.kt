@@ -255,10 +255,12 @@ private fun LibraryTopBarActions(navController: NavHostController) {
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 private fun TopBarDownloadButton(navController: NavHostController) {
+    val session by com.nexamusic.music.playback.DownloadSession.state.collectAsStateWithLifecycle()
     val downloadUtil = LocalDownloadUtil.current.get()
     val downloads by downloadUtil.downloads.collectAsStateWithLifecycle()
     val updateFraction by UpdateDownloadProgress.fraction.collectAsStateWithLifecycle()
     val haptics = LocalHapticFeedback.current
+    var showSheet by remember { mutableStateOf(false) }
 
     val activeMusic = remember(downloads) {
         downloads.values.filter {
@@ -267,31 +269,29 @@ private fun TopBarDownloadButton(navController: NavHostController) {
                 it.state == Download.STATE_RESTARTING
         }
     }
-    val failedMusicCount = remember(downloads) {
-        downloads.values.count { it.state == Download.STATE_FAILED }
-    }
     val updateBusy = updateFraction != null
-    val musicBusy = activeMusic.isNotEmpty()
+    val musicBusy = activeMusic.isNotEmpty() || session.busy
     val busy = updateBusy || musicBusy
-    val visible = busy || failedMusicCount > 0
+    val failed = !busy && session.failed > 0
+    val visible = busy || session.visible
 
     val targetFraction = when {
         updateBusy -> updateFraction ?: 0f
-        musicBusy -> {
+        activeMusic.isNotEmpty() -> {
             val sum = activeMusic.sumOf { d ->
                 d.percentDownloaded.takeIf { it >= 0f }?.div(100f)?.toDouble() ?: 0.0
             }
             (sum / activeMusic.size).toFloat().coerceIn(0f, 1f)
         }
+        session.items.isNotEmpty() -> session.fraction
         else -> 1f
     }
 
     val animatedProgress by animateFloatAsState(
         targetValue = targetFraction,
-        animationSpec = tween(300),
+        animationSpec = tween(280),
         label = "topBarDownloadRing",
     )
-    val failed = !busy && failedMusicCount > 0
     val tint by animateColorAsState(
         targetValue = if (failed) AppTheme.colorScheme.error else AppTheme.colorScheme.primary,
         animationSpec = tween(220),
@@ -314,11 +314,7 @@ private fun TopBarDownloadButton(navController: NavHostController) {
                 .iosGlass(shape = CircleShape, spec = IosGlassSpec.Control, interactive = true)
                 .clickable {
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    if (updateBusy) {
-                        navController.navigate("settings/update")
-                    } else {
-                        navController.navigate("settings/downloads")
-                    }
+                    showSheet = true
                 },
         ) {
             if (busy) {
@@ -343,5 +339,15 @@ private fun TopBarDownloadButton(navController: NavHostController) {
                 modifier = Modifier.size(if (busy) 14.dp else 18.dp),
             )
         }
+    }
+
+    if (showSheet) {
+        com.nexamusic.music.ui.component.DownloadManagerSheet(
+            onDismiss = { showSheet = false },
+            onOpenDownloadsSettings = {
+                showSheet = false
+                navController.navigate("settings/downloads")
+            },
+        )
     }
 }

@@ -703,18 +703,23 @@ class MusicService :
                         actionFactory,
                         onNotificationChangedCallback,
                     )
+                    lastNotificationId = created.notificationId
                     val lyric = liveNotifLyricLine
-                    if (!lyric.isNullOrBlank() && dataStore.get(com.nexamusic.music.constants.LiveLyricsInNotificationKey, false)) {
+                    val finalNotification = if (!lyric.isNullOrBlank() && liveNotifLyricsEnabled) {
                         val songTitle = currentSong.value?.song?.title.orEmpty()
                         val artistName = currentSong.value?.artists?.joinToString(", ") { it.name }.orEmpty()
                         val subtitle = listOf(songTitle, artistName).filter { it.isNotBlank() }.joinToString(" • ")
-                        val updated = NotificationCompat.Builder(this@MusicService, created.notification)
+                        NotificationCompat.Builder(this@MusicService, created.notification)
+                            .setOnlyAlertOnce(true)
                             .setContentTitle(lyric)
                             .setContentText(subtitle.ifBlank { null })
+                            .setSubText(songTitle.ifBlank { null })
                             .build()
-                        return androidx.media3.session.MediaNotification(created.notificationId, updated)
+                    } else {
+                        created.notification
                     }
-                    return created
+                    lastNotification = created.notification
+                    return androidx.media3.session.MediaNotification(created.notificationId, finalNotification)
                 }
 
                 override fun handleCustomCommand(
@@ -1059,6 +1064,14 @@ class MusicService :
                 val effectiveOffload = useOffload && (cachedBitPerfect || cachedAudioEffectStyle == AudioEffectStyle.NONE)
                 player.setOffloadEnabled(effectiveOffload)
                 sparePlayer?.setOffloadEnabled(effectiveOffload)
+            }
+
+        dataStore.data
+            .map { it[com.nexamusic.music.constants.LiveLyricsInNotificationKey] ?: false }
+            .distinctUntilChanged()
+            .collectLatest(scope) { enabled ->
+                liveNotifLyricsEnabled = enabled
+                restartLiveLyricsNotificationTicker()
             }
     }
 
@@ -4288,8 +4301,17 @@ class MusicService :
         val hasActiveMedia = playerInitialized.value &&
             (player.isPlaying || player.playWhenReady || player.mediaItemCount > 0)
         if (hasActiveMedia) {
-            Timber.tag(TAG).d("Task removed while media is active — keeping foreground MusicService alive")
+            Timber.tag(TAG).d("Task removed while media is active — re-pinning foreground MusicService")
+            runCatching {
+                val keepAlive = Intent(this, MusicService::class.java)
+                if (player.isPlaying && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    startForegroundService(keepAlive)
+                } else {
+                    startService(keepAlive)
+                }
+            }
             runCatching { notificationUpdater.updateNotification() }
+            runCatching { onUpdateNotification(mediaSession, true) }
             return
         }
         super.onTaskRemoved(rootIntent)
@@ -4332,7 +4354,8 @@ class MusicService :
             }
         }
 
-        return super.onStartCommand(intent, flags, startId)
+        super.onStartCommand(intent, flags, startId)
+        return START_STICKY
     }
 
     /**
@@ -4341,13 +4364,19 @@ class MusicService :
      * so their highlighted line follows playback.
      */
     @Volatile
+    private var liveNotifLyricsEnabled: Boolean = false
+    @Volatile
     private var liveNotifLyricLine: String? = null
+    @Volatile
+    private var lastNotificationId: Int = 0
+    @Volatile
+    private var lastNotification: Notification? = null
     private var liveNotifLyricsJob: Job? = null
     private var liveNotifCachedSongId: String? = null
     private var liveNotifParsedLines: List<Pair<Long, String>> = emptyList()
 
     private fun parseSyncedLrcLines(raw: String): List<Pair<Long, String>> {
-        val regex = Regex("""\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?]""")
+        val regex = Regex("""\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?]""")
         val out = ArrayList<Pair<Long, String>>()
         for (line in raw.lineSequence()) {
             val matches = regex.findAll(line).toList()
@@ -4370,44 +4399,73 @@ class MusicService :
         return out.sortedBy { it.first }
     }
 
+    private fun pushLiveLyricNotification(lyric: String?) {
+        val notifId = lastNotificationId
+        val base = lastNotification
+        if (notifId != 0 && base != null) {
+            runCatching {
+                val nm = getSystemService(NotificationManager::class.java)
+                if (!lyric.isNullOrBlank() && liveNotifLyricsEnabled) {
+                    val songTitle = currentSong.value?.song?.title.orEmpty()
+                    val artistName = currentSong.value?.artists?.joinToString(", ") { it.name }.orEmpty()
+                    val subtitle = listOf(songTitle, artistName).filter { it.isNotBlank() }.joinToString(" • ")
+                    val updated = NotificationCompat.Builder(this@MusicService, base)
+                        .setOnlyAlertOnce(true)
+                        .setContentTitle(lyric)
+                        .setContentText(subtitle.ifBlank { null })
+                        .setSubText(songTitle.ifBlank { null })
+                        .build()
+                    nm?.notify(notifId, updated)
+                } else {
+                    nm?.notify(notifId, base)
+                }
+            }
+        }
+        runCatching { onUpdateNotification(mediaSession, !lyric.isNullOrBlank()) }
+    }
+
     private fun restartLiveLyricsNotificationTicker() {
         liveNotifLyricsJob?.cancel()
         liveNotifLyricsJob = null
-        if (!dataStore.get(com.nexamusic.music.constants.LiveLyricsInNotificationKey, false) || !player.isPlaying) {
+        if (!liveNotifLyricsEnabled || !player.isPlaying) {
             if (liveNotifLyricLine != null) {
                 liveNotifLyricLine = null
-                runCatching { onUpdateNotification(mediaSession, false) }
+                pushLiveLyricNotification(null)
             }
             return
         }
         val mediaId = player.currentMediaItem?.mediaId ?: return
+        if (liveNotifCachedSongId != mediaId) {
+            liveNotifCachedSongId = mediaId
+            liveNotifParsedLines = emptyList()
+            liveNotifLyricLine = null
+        }
         liveNotifLyricsJob = scope.launch {
-            if (liveNotifCachedSongId != mediaId) {
-                liveNotifCachedSongId = mediaId
-                val raw = withContext(Dispatchers.IO) {
-                    runCatching { database.lyrics(mediaId).first()?.lyrics }.getOrNull()
+            // Observe Room DB continuously so lyrics fetched asynchronously after track start
+            // immediately begin ticking in the notification without needing a skip/pause.
+            val dbObserver = launch(Dispatchers.IO) {
+                database.lyrics(mediaId).collect { entity ->
+                    val raw = entity?.lyrics
+                    if (!raw.isNullOrBlank()) {
+                        liveNotifParsedLines = parseSyncedLrcLines(raw)
+                    }
                 }
-                liveNotifParsedLines = if (!raw.isNullOrBlank()) parseSyncedLrcLines(raw) else emptyList()
-                liveNotifLyricLine = null
             }
-            val lines = liveNotifParsedLines
-            if (lines.isEmpty()) {
-                runCatching { onUpdateNotification(mediaSession, false) }
-                return@launch
-            }
-            while (isActive && player.isPlaying) {
-                if (!dataStore.get(com.nexamusic.music.constants.LiveLyricsInNotificationKey, false)) {
-                    liveNotifLyricLine = null
-                    runCatching { onUpdateNotification(mediaSession, false) }
-                    break
+            try {
+                while (isActive && player.isPlaying && liveNotifLyricsEnabled) {
+                    val lines = liveNotifParsedLines
+                    if (lines.isNotEmpty()) {
+                        val pos = player.currentPosition
+                        val activeLine = lines.lastOrNull { it.first <= pos }?.second
+                        if (activeLine != liveNotifLyricLine) {
+                            liveNotifLyricLine = activeLine
+                            pushLiveLyricNotification(activeLine)
+                        }
+                    }
+                    delay(450L)
                 }
-                val pos = player.currentPosition
-                val activeLine = lines.lastOrNull { it.first <= pos }?.second
-                if (activeLine != liveNotifLyricLine) {
-                    liveNotifLyricLine = activeLine
-                    runCatching { onUpdateNotification(mediaSession, true) }
-                }
-                delay(650L)
+            } finally {
+                dbObserver.cancel()
             }
         }
     }
