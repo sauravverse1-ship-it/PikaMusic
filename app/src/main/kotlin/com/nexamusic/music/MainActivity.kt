@@ -159,6 +159,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        enableHighRefreshRate()
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_LTR
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
@@ -211,6 +212,28 @@ class MainActivity : ComponentActivity() {
                     )
                     if (showIntro) com.nexamusic.music.ui.component.NexaMusicIntro(onFinished = { showIntro = false })
                 }
+            }
+        }
+    }
+
+    /** Request the highest supported refresh rate (e.g. 120 Hz) matching the current resolution. */
+    private fun enableHighRefreshRate() {
+        runCatching {
+            val activeDisplay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                display
+            } else {
+                @Suppress("DEPRECATION")
+                windowManager.defaultDisplay
+            } ?: return
+            val current = activeDisplay.mode
+            val bestMode = activeDisplay.supportedModes
+                .filter { it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight }
+                .maxByOrNull { it.refreshRate }
+                ?: return
+            if (bestMode.refreshRate > current.refreshRate) {
+                val lp = window.attributes
+                lp.preferredDisplayModeId = bestMode.modeId
+                window.attributes = lp
             }
         }
     }

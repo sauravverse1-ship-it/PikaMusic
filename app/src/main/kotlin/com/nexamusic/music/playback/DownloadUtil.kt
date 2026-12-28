@@ -133,6 +133,11 @@ constructor(
     private fun queueAutoDownload(songId: String) {
         scope.launch {
             if (!appContext.dataStore.get(AutoDownloadOnLikeKey, false)) return@launch
+            val wifiOnly = appContext.dataStore.get(
+                com.nexamusic.music.constants.DownloadOverWifiOnlyKey,
+                true,
+            )
+            if (wifiOnly && connectivityManager.isActiveNetworkMetered) return@launch
             if (!autoDownloadRequests.add(songId)) return@launch
 
             val existing = runCatching { downloadManager.downloadIndex.getDownload(songId) }.getOrNull()
@@ -400,6 +405,37 @@ constructor(
                                     return@launch
                                 }
                                 registerDuplicate(download.request.id)
+                                // Export compatible copy to Music/PikaMusic by default (user can disable in Settings > Downloads).
+                                val shouldExport = appContext.dataStore.get(
+                                    com.nexamusic.music.constants.ExportCompatibleDownloadsKey,
+                                    true,
+                                )
+                                if (shouldExport) {
+                                    runCatching {
+                                        val songId = download.request.id
+                                        val song = database.song(songId).first()
+                                        if (song != null) {
+                                            val lyrics = runCatching { database.lyrics(songId).first()?.lyrics }.getOrNull()
+                                            val format = runCatching { database.format(songId).first() }.getOrNull()
+                                            DownloadExporter.export(
+                                                context = appContext,
+                                                cache = downloadCache,
+                                                pkg = DownloadExporter.Package(
+                                                    songId = songId,
+                                                    title = song.song.title,
+                                                    artist = song.artists.joinToString(", ") { it.name },
+                                                    album = song.album?.title,
+                                                    audioMimeType = format?.mimeType,
+                                                    lyrics = lyrics,
+                                                    coverUrl = song.song.thumbnailUrl,
+                                                    video = null,
+                                                ),
+                                            )
+                                        }
+                                    }.onFailure { e ->
+                                        Timber.w(e, "Compatible export failed for %s", download.request.id)
+                                    }
+                                }
                             }
                             Download.STATE_FAILED,
                             Download.STATE_STOPPED,

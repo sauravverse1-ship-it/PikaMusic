@@ -492,6 +492,10 @@ fun HomeScreen(
     val topPicksTitle = stringResource(R.string.top_picks_for_you)
     val newReleaseTitle = stringResource(R.string.new_release_albums)
     val trendingTitle = stringResource(R.string.trending)
+    val (hideHomeMoods) = rememberPreference(
+        com.nexamusic.music.constants.HideHomeMoodsKey,
+        defaultValue = false,
+    )
 
     PullToRefreshBox(
         state = pullRefreshState,
@@ -628,6 +632,17 @@ fun HomeScreen(
                                         height = 32.dp,
                                     )
                                 }
+                            }
+                        }
+
+                        if (!hideHomeMoods) {
+                            item(key = "find_your_mood", contentType = "find_your_mood") {
+                                FindYourMoodShelf(
+                                    onMoodClick = { mood -> launchMoodStation(scope, playerConnection, mood) },
+                                    onShowAll = { navController.navigate("moods") },
+                                    sideInset = sideInset,
+                                    modifier = Modifier.animateItem(),
+                                )
                             }
                         }
                     }

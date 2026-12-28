@@ -90,17 +90,15 @@ fun <T> ChipsRow(
     val isPaper = decorationSpec?.usesPaperSurface == true
 
     val defaultContainerColor = when {
-        decorationSpec != null -> if (isPaper) decorationSpec.cardBackground else decorationSpec.cardBackground.copy(alpha = 0.82f)
-        else -> com.nexamusic.music.ui.theme.GlassTintTokens.baseSurfaceColor(isDark).copy(
-            alpha = if (isDark) com.nexamusic.music.ui.theme.GlassTintTokens.NavPillFillOpacityDark else com.nexamusic.music.ui.theme.GlassTintTokens.NavPillFillOpacityLight
-        )
+        decorationSpec != null -> if (isPaper) decorationSpec.cardBackground else decorationSpec.cardBackground.copy(alpha = 0.68f)
+        isDark -> Color.White.copy(alpha = 0.11f)
+        else -> Color.White.copy(alpha = 0.66f)
     }
     val defaultSelectedContainerColor = when {
         isPaper && decorationSpec != null -> decorationSpec.accentColor
-        decorationSpec != null -> decorationSpec.accentColor.copy(alpha = 0.24f)
-        else -> com.nexamusic.music.ui.theme.GlassTintTokens.baseSurfaceColor(isDark).copy(
-            alpha = if (isDark) com.nexamusic.music.ui.theme.GlassTintTokens.PillSelectedFillOpacityDark else com.nexamusic.music.ui.theme.GlassTintTokens.PillSelectedFillOpacityLight
-        )
+        decorationSpec != null -> decorationSpec.accentColor.copy(alpha = 0.28f)
+        isDark -> Color.White.copy(alpha = 0.24f)
+        else -> Color.Black.copy(alpha = 0.12f)
     }
     val defaultLabelColor = when {
         decorationSpec != null -> decorationSpec.primaryText
@@ -113,18 +111,21 @@ fun <T> ChipsRow(
     val defaultSelectedLabelColor = when {
         isPaper -> Color(0xFFFFFDF8)
         decorationSpec != null -> decorationSpec.primaryText
-        else -> com.nexamusic.music.ui.theme.GlassTintTokens.glassContentColor(
-            isDark = isDark,
-            activeTint = ambientColor,
-            isSelected = false, // Ambient tint for applied filter chip
-        )
+        else -> if (isDark) Color.White else Color.Black
     }
+    val glassSpecularBrush = androidx.compose.ui.graphics.Brush.verticalGradient(
+        if (isDark) {
+            listOf(Color.White.copy(alpha = 0.34f), Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.18f))
+        } else {
+            listOf(Color.White.copy(alpha = 0.92f), Color.Black.copy(alpha = 0.08f), Color.White.copy(alpha = 0.45f))
+        },
+    )
     val pillBorder = androidx.compose.foundation.BorderStroke(
-        width = if (isPaper) 1.2.dp else 1.dp,
-        color = when {
-            isPaper && decorationSpec != null -> decorationSpec.borderColor
-            decorationSpec != null -> decorationSpec.borderColor.copy(alpha = 0.72f)
-            else -> com.nexamusic.music.ui.theme.GlassTintTokens.borderColor(isDark)
+        width = if (isPaper) 1.2.dp else 0.75.dp,
+        brush = if (isPaper && decorationSpec != null) {
+            androidx.compose.ui.graphics.SolidColor(decorationSpec.borderColor)
+        } else {
+            glassSpecularBrush
         },
     )
 

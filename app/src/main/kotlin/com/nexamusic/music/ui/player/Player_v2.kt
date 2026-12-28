@@ -56,6 +56,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Color
@@ -347,6 +348,7 @@ private fun PlayerV2Content(
     val currentLyrics by ui.currentLyrics
     val menuState = LocalMenuState.current
     var showV2Options by remember { mutableStateOf(false) }
+    var showLyricsShareSheet by remember { mutableStateOf(false) }
     var showRoutePopover by remember { mutableStateOf(false) }
     // Same condition as LyricsMenu's "Translate with AI" entry.
     val lyricsAiProvider by rememberPreference(com.nexamusic.music.constants.AiProviderKey, "OpenRouter")
@@ -906,7 +908,7 @@ private fun PlayerV2Content(
                         onViewCredits = {
                             bottomSheetPageState.showFloating { ShowMediaInfo(it.id) }
                         },
-                        onShareLyrics = { playerState = PlayerInternalState.LYRICS },
+                        onShareLyrics = { showLyricsShareSheet = true },
                         onOpenSleepTimer = { sleepTimer.showDialog.value = true },
                         onOpenAudioDevices = { showAudioDeviceBottomSheet = true },
                         onMore = {
@@ -980,35 +982,6 @@ private fun PlayerV2Content(
                 val partyViewModel: com.nexamusic.music.viewmodels.JamViewModel = androidx.hilt.navigation.compose.hiltViewModel()
                 val party by partyViewModel.session.collectAsStateWithLifecycle()
                 party?.let { PartyChip(it.code, it.members.size, adaptivePrimary) { state.collapseSoft(); navController.navigate("listen_together/party") } }
-                val remixConsoleEnabled by rememberPreference(com.nexamusic.music.constants.RemixConsoleEnabledKey, false)
-                if (playerState == PlayerInternalState.COVER) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .padding(top = 6.dp)
-                            .clip(androidx.compose.foundation.shape.CircleShape)
-                            .background(adaptivePrimary.copy(alpha = if (remixConsoleEnabled) 0.14f else 0.08f))
-                            .clickable {
-                                state.collapseSoft()
-                                navController.navigate("dj_console")
-                            }
-                            .padding(horizontal = 12.dp, vertical = 5.dp),
-                    ) {
-                        SymbolIcon(
-                            symbol = sf("slider.horizontal.3"),
-                            contentDescription = "DJ Console",
-                            size = 13.dp,
-                            tint = if (remixConsoleEnabled) adaptivePrimary else adaptiveSecondary,
-                        )
-                        Spacer(Modifier.width(5.dp))
-                        Text(
-                            text = if (remixConsoleEnabled) "DJ Console" else "DJ Console · Off",
-                            color = if (remixConsoleEnabled) adaptivePrimary else adaptiveSecondary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                }
                 if (showVideoSwitch) {
                     SongVideoModeControl(watchVideo, adaptivePrimary) { selected ->
                         if (selected && watchVideo && videoLookup is com.nexamusic.music.playback.VideoStreamLookup.Unavailable) {
@@ -1596,7 +1569,7 @@ private fun PlayerV2Content(
                                                     onViewCredits = {
                                                         bottomSheetPageState.showFloating { ShowMediaInfo(it.id) }
                                                     },
-                                                    onShareLyrics = { playerState = PlayerInternalState.LYRICS },
+                                                    onShareLyrics = { showLyricsShareSheet = true },
                         onOpenSleepTimer = { sleepTimer.showDialog.value = true },
                         onOpenAudioDevices = { showAudioDeviceBottomSheet = true },
                                                     onMore = {
@@ -1892,6 +1865,17 @@ private fun PlayerV2Content(
                                         com.nexamusic.music.ui.theme.themedTransportDiscModifier(Modifier, activeDecorSpec, isMainPlay = true)
                                     } else {
                                         Modifier
+                                            .clip(androidx.compose.foundation.shape.CircleShape)
+                                            .background(Color.White.copy(alpha = 0.08f))
+                                            .then(
+                                                Modifier.border(
+                                                    0.8.dp,
+                                                    Brush.verticalGradient(
+                                                        listOf(Color.White.copy(alpha = 0.36f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.16f)),
+                                                    ),
+                                                    androidx.compose.foundation.shape.CircleShape,
+                                                ),
+                                            )
                                     }
                                 )
                                 .transportPressDisc(playInteraction, playTint.copy(alpha = 0.22f))
@@ -2154,6 +2138,21 @@ private fun PlayerV2Content(
 
         if (showAudioDeviceBottomSheet) {
             AudioDeviceMenu(onDismiss = { showAudioDeviceBottomSheet = false })
+        }
+
+        if (showLyricsShareSheet) {
+            val shareMeta = mediaMetadata
+            if (shareMeta != null) {
+                LyricsShareSheet(
+                    title = shareMeta.title,
+                    artist = shareMeta.artists.joinToString(", ") { it.name },
+                    artworkUrl = shareMeta.thumbnailUrl,
+                    rawLyrics = currentLyrics?.lyrics.orEmpty(),
+                    onDismiss = { showLyricsShareSheet = false },
+                )
+            } else {
+                showLyricsShareSheet = false
+            }
         }
         }
     }

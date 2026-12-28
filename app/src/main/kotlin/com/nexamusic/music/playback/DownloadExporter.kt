@@ -23,10 +23,13 @@ import java.io.InputStream
 
 /** Exports a copy of downloaded audio and optional sidecars to shared storage. */
 object DownloadExporter {
-    const val FOLDER = "Download/PikaMusic"
+    const val FOLDER = "Music/PikaMusic"
 
     /** Cover and canvas files live in a hidden folder so Gallery never lists them next to the audio. */
-    private const val ART_FOLDER = "Download/PikaMusic/.artwork"
+    private const val ART_FOLDER = "Music/PikaMusic/.artwork"
+
+    /** Legacy folder kept only so LocalAudioScanner ignores older exported files. */
+    const val LEGACY_FOLDER = "Download/PikaMusic"
 
     class Package(
         val songId: String,
@@ -84,7 +87,7 @@ object DownloadExporter {
     @RequiresApi(Build.VERSION_CODES.Q)
     private fun ensureNoMedia(context: Context) {
         val resolver = context.contentResolver
-        val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        val collection = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
         val exists = resolver.query(
             collection,
             arrayOf(MediaStore.MediaColumns._ID),
@@ -95,7 +98,7 @@ object DownloadExporter {
         if (!exists) write(context, ".nomedia", "application/octet-stream", ART_FOLDER) { }
     }
 
-    /** Keep the MediaStore row hidden until writing succeeds. */
+    /** Keep the MediaStore row hidden until writing succeeds. Uses Audio collection for music files so Music/PikaMusic works on Android 10+. */
     @RequiresApi(Build.VERSION_CODES.Q)
     private fun write(
         context: Context,
@@ -105,7 +108,12 @@ object DownloadExporter {
         body: (java.io.OutputStream) -> Unit,
     ): Uri? {
         val resolver = context.contentResolver
-        val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        val isAudio = mime.startsWith("audio/") && folder == FOLDER
+        val collection = if (isAudio) {
+            MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        } else {
+            MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        }
         resolver.query(
             collection,
             arrayOf(MediaStore.MediaColumns._ID),
@@ -118,6 +126,7 @@ object DownloadExporter {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
             put(MediaStore.MediaColumns.MIME_TYPE, mime)
             put(MediaStore.MediaColumns.RELATIVE_PATH, folder)
+            if (isAudio) put(MediaStore.Audio.Media.IS_MUSIC, 1)
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
         val uri = resolver.insert(collection, values) ?: return null

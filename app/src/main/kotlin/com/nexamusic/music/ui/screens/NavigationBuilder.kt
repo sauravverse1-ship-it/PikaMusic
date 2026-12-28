@@ -207,6 +207,10 @@ fun NavGraphBuilder.navigationBuilder(
         MoodAndGenresScreen(navController, scrollBehavior)
     }
 
+    sharedComposable("moods") {
+        MoodsGridScreen(navController)
+    }
+
     sharedComposable("account") {
         AccountScreen(navController, scrollBehavior)
     }
@@ -735,6 +739,10 @@ fun NavGraphBuilder.navigationBuilder(
 
     sharedComposable("settings/background_optimization") {
         com.nexamusic.music.ui.screens.settings.BackgroundOptimizationSettings(navController)
+    }
+
+    sharedComposable("settings/downloads") {
+        com.nexamusic.music.ui.screens.settings.DownloadsSettingsScreen(navController)
     }
     sharedComposable("settings/commits") {
         CommitScreen(navController, scrollBehavior)

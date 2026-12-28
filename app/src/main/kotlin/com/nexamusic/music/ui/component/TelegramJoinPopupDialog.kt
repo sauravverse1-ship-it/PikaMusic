@@ -5,21 +5,23 @@
 
 package com.nexamusic.music.ui.component
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -37,12 +39,13 @@ import androidx.compose.ui.window.DialogProperties
 import com.nexamusic.music.ui.ios.compat.Text
 import com.nexamusic.music.ui.theme.SFProDisplayFontFamily
 
-const val PIKA_TELEGRAM_CHANNEL_URL = "https://t.me/pikamusicgit"
+const val PIKA_TELEGRAM_CHANNEL_URL = CELEBRATION_TELEGRAM_URL
 const val TELEGRAM_POPUP_INTERVAL_MS = 7L * 24L * 60L * 60L * 1000L
 
 /**
- * Recurring Liquid Glass popup prompting users every 7 days to join the official
- * Pika Music Telegram channel for updates, previews, and support.
+ * BitChord-style iOS Liquid Glass alert popup shown every 7 days until the user
+ * joins the official Telegram channel. Includes quick actions to star on GitHub
+ * and support the developer via UPI.
  */
 @Composable
 fun TelegramJoinPopupDialog(
@@ -50,136 +53,172 @@ fun TelegramJoinPopupDialog(
     onLater: () -> Unit,
 ) {
     val context = LocalContext.current
-    val tgBlue = Color(0xFF2AABEE)
-    val tgDeep = Color(0xFF229ED9)
+    val dark = isSystemInDarkTheme()
+    val surfaceColor = if (dark) Color(0xD91E1E22) else Color(0xE6F7F7FA)
+    val rimColor = if (dark) {
+        Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.08f)),
+        )
+    } else {
+        Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = 0.85f), Color.Black.copy(alpha = 0.08f)),
+        )
+    }
+    val separatorColor = if (dark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.11f)
+    val primaryText = if (dark) Color.White else Color.Black
+    val secondaryText = if (dark) Color.White.copy(alpha = 0.68f) else Color.Black.copy(alpha = 0.62f)
+    val accent = Color(0xFF0A84FF)
+    val starAccent = Color(0xFFFFB340)
+    val upiAccent = Color(0xFF30D158)
+    val shape = RoundedCornerShape(16.dp)
 
     Dialog(
         onDismissRequest = onLater,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnClickOutside = true,
+        ),
     ) {
         Box(
+            contentAlignment = Alignment.Center,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .clip(RoundedCornerShape(28.dp))
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            Color(0xFF102033).copy(alpha = 0.92f),
-                            Color(0xFF0A111D).copy(alpha = 0.95f),
-                        ),
-                    ),
-                )
-                .border(
-                    width = 1.1.dp,
-                    brush = Brush.linearGradient(
-                        listOf(
-                            tgBlue.copy(alpha = 0.65f),
-                            Color.White.copy(alpha = 0.18f),
-                            tgDeep.copy(alpha = 0.45f),
-                        ),
-                    ),
-                    shape = RoundedCornerShape(28.dp),
-                ),
+                .background(Color.Black.copy(alpha = 0.28f))
+                .clickable(onClick = onLater)
+                .padding(horizontal = 32.dp),
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 22.dp),
+                    .width(282.dp)
+                    .clip(shape)
+                    .background(surfaceColor)
+                    .border(0.6.dp, rimColor, shape)
+                    .clickable(enabled = false) {},
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(
-                    contentAlignment = Alignment.Center,
+                Column(
                     modifier = Modifier
-                        .size(56.dp)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.linearGradient(listOf(tgBlue, tgDeep)),
-                        ),
+                        .fillMaxWidth()
+                        .padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    SymbolIcon(
-                        symbol = sf("SFPaperplane"),
-                        contentDescription = "Telegram",
-                        size = 26.dp,
-                        tint = Color.White,
+                    Text(
+                        text = "Stay Connected",
+                        fontFamily = SFProDisplayFontFamily,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = primaryText,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "Join @pikamusicgit for updates and preview builds, star us on GitHub, or support development via UPI.",
+                        fontFamily = SFProDisplayFontFamily,
+                        fontSize = 13.sp,
+                        lineHeight = 17.5.sp,
+                        color = secondaryText,
+                        textAlign = TextAlign.Center,
                     )
                 }
 
-                Spacer(Modifier.height(14.dp))
-
-                Text(
-                    text = "Join our Telegram",
-                    fontFamily = SFProDisplayFontFamily,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Color.White,
-                    textAlign = TextAlign.Center,
-                )
-
-                Spacer(Modifier.height(8.dp))
-
-                Text(
-                    text = "Get the latest Pika Music updates, early preview builds, themes, and quick community help on @pikamusicgit.",
-                    fontFamily = SFProDisplayFontFamily,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    color = Color.White.copy(alpha = 0.76f),
-                    textAlign = TextAlign.Center,
-                )
-
-                Spacer(Modifier.height(20.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                AlertRule(separatorColor)
+                AlertActionRow(
+                    label = "Join Telegram",
+                    color = accent,
+                    fontWeight = FontWeight.SemiBold,
                 ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(46.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Color.White.copy(alpha = 0.10f))
-                            .border(1.dp, Color.White.copy(alpha = 0.20f), RoundedCornerShape(14.dp))
-                            .clickable { onLater() },
-                    ) {
-                        Text(
-                            text = "Later",
-                            fontFamily = SFProDisplayFontFamily,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White.copy(alpha = 0.90f),
-                        )
-                    }
-
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .weight(1.35f)
-                            .height(46.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(
-                                Brush.horizontalGradient(listOf(tgBlue, tgDeep)),
-                            )
-                            .clickable {
-                                runCatching {
-                                    context.startActivity(
-                                        Intent(Intent.ACTION_VIEW, Uri.parse(PIKA_TELEGRAM_CHANNEL_URL)),
-                                    )
-                                }
-                                onJoin()
-                            },
-                    ) {
-                        Text(
-                            text = "Join Channel",
-                            fontFamily = SFProDisplayFontFamily,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                        )
-                    }
+                    openLink(context, PIKA_TELEGRAM_CHANNEL_URL)
+                    onJoin()
                 }
+
+                AlertRule(separatorColor)
+                AlertActionRow(
+                    label = "Star on GitHub",
+                    color = starAccent,
+                    fontWeight = FontWeight.Medium,
+                ) {
+                    openLink(context, CELEBRATION_GITHUB_URL)
+                }
+
+                AlertRule(separatorColor)
+                AlertActionRow(
+                    label = "Support via UPI",
+                    color = upiAccent,
+                    fontWeight = FontWeight.Medium,
+                ) {
+                    openUpi(context)
+                }
+
+                AlertRule(separatorColor)
+                AlertActionRow(
+                    label = "Later",
+                    color = secondaryText,
+                    fontWeight = FontWeight.Normal,
+                    onClick = onLater,
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun AlertRule(color: Color) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(0.5.dp)
+            .background(color),
+    )
+}
+
+@Composable
+private fun AlertActionRow(
+    label: String,
+    color: Color,
+    fontWeight: FontWeight,
+    onClick: () -> Unit,
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(44.dp)
+            .clickable(onClick = onClick),
+    ) {
+        Text(
+            text = label,
+            fontFamily = SFProDisplayFontFamily,
+            fontSize = 16.sp,
+            fontWeight = fontWeight,
+            color = color,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+private fun openLink(context: Context, url: String) {
+    runCatching {
+        context.startActivity(
+            Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            },
+        )
+    }
+}
+
+private fun openUpi(context: Context) {
+    val launched = runCatching {
+        context.startActivity(
+            Intent(Intent.ACTION_VIEW, Uri.parse(CELEBRATION_UPI_URI)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            },
+        )
+    }.isSuccess
+    if (!launched) {
+        runCatching {
+            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            cm?.setPrimaryClip(ClipData.newPlainText("UPI ID", CELEBRATION_UPI_ID))
+            Toast.makeText(context, "UPI ID copied: $CELEBRATION_UPI_ID", Toast.LENGTH_LONG).show()
         }
     }
 }

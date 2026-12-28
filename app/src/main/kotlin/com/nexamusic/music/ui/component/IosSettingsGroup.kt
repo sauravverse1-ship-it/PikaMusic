@@ -81,6 +81,21 @@ fun IosSettingsGroup(
         val paperSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current?.takeIf { it.usesPaperSurface }
         val cardRadius = if (paperSpec != null) 14.dp else if (settingsRedesign) 22.dp else IosMetrics.GroupedCornerRadius
         val cardShape = ContinuousRoundedRectangle(cardRadius)
+        val isDarkSurface = colors.systemGroupedBackground.red * 0.299f +
+            colors.systemGroupedBackground.green * 0.587f +
+            colors.systemGroupedBackground.blue * 0.114f < 0.5f
+        val glassFill = if (isDarkSurface) {
+            colors.secondarySystemGroupedBackground.copy(alpha = 0.72f)
+        } else {
+            Color.White.copy(alpha = 0.78f)
+        }
+        val glassSpecularRim = androidx.compose.ui.graphics.Brush.verticalGradient(
+            if (isDarkSurface) {
+                listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.12f))
+            } else {
+                listOf(Color.White.copy(alpha = 0.90f), Color.Black.copy(alpha = 0.06f), Color.White.copy(alpha = 0.45f))
+            },
+        )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -90,8 +105,8 @@ fun IosSettingsGroup(
                     } else {
                         Modifier
                             .clip(cardShape)
-                            .background(colors.secondarySystemGroupedBackground)
-                            .then(if (settingsRedesign) Modifier.border(1.dp, SettingsDesign.cardBorder(), cardShape) else Modifier)
+                            .background(glassFill)
+                            .border(0.75.dp, glassSpecularRim, cardShape)
                     }
                 )
         ) {

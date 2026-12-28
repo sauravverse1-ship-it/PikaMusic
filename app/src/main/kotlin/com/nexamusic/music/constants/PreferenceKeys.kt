@@ -448,6 +448,13 @@ val LockScreenTallArtworkKey = booleanPreferencesKey("lockScreenTallArtwork")
 val LockScreenQuickActionsKey = booleanPreferencesKey("lockScreenQuickActions")
 val LockScreenKeepAwakeKey = booleanPreferencesKey("lockScreenKeepAwake")
 
+// Downloads & Home Moods (BitChord parity)
+val ExportCompatibleDownloadsKey = booleanPreferencesKey("exportCompatibleDownloads")
+val DownloadOverWifiOnlyKey = booleanPreferencesKey("downloadOverWifiOnly")
+val KeepPlaylistsUpdatedKey = booleanPreferencesKey("keepPlaylistsUpdated")
+val DownloadQualityKey = stringPreferencesKey("downloadQuality")
+val HideHomeMoodsKey = booleanPreferencesKey("hideHomeMoods")
+
 val ShowLikedPlaylistKey = booleanPreferencesKey("show_liked_playlist")
 val ShowDownloadedPlaylistKey = booleanPreferencesKey("show_downloaded_playlist")
 val ShowTopPlaylistKey = booleanPreferencesKey("show_top_playlist")

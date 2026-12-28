@@ -29,7 +29,11 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.graphics.vector.toPath
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
+import android.view.HapticFeedbackConstants
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,6 +52,8 @@ private val TaglineInk = Color(0xFFFFC7D3)
 @Composable
 fun NexaMusicIntro(onFinished: () -> Unit) {
     val context = LocalContext.current
+    val view = LocalView.current
+    val haptics = LocalHapticFeedback.current
     val reducedMotion = remember {
         Settings.Global.getFloat(
             context.contentResolver,
@@ -70,11 +76,40 @@ fun NexaMusicIntro(onFinished: () -> Unit) {
             clock.floatValue = MIN_HOLD_MS
         }
         var last = withFrameNanos { it }
+        var pulsedLogo = false
+        var pulsedRing1 = false
+        var pulsedWord = false
+        var pulsedSettle = false
         while (clock.floatValue < TOTAL_MS) {
             val now = withFrameNanos { it }
             val delta = ((now - last) / 1_000_000f).coerceAtMost(MAX_FRAME_STEP_MS)
             last = now
-            clock.floatValue = (clock.floatValue + delta).coerceAtMost(TOTAL_MS)
+            val next = (clock.floatValue + delta).coerceAtMost(TOTAL_MS)
+            clock.floatValue = next
+            if (!reducedMotion) {
+                if (!pulsedLogo && next >= LOGO_START_MS) {
+                    pulsedLogo = true
+                    runCatching { view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }
+                }
+                if (!pulsedRing1 && next >= RING_ONE_START_MS) {
+                    pulsedRing1 = true
+                    runCatching { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+                }
+                if (!pulsedWord && next >= WORD_START_MS) {
+                    pulsedWord = true
+                    runCatching { view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK) }
+                }
+                if (!pulsedSettle && next >= TAGLINE_START_MS) {
+                    pulsedSettle = true
+                    runCatching {
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                            view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                        } else {
+                            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                        }
+                    }
+                }
+            }
         }
         onFinished()
     }

@@ -13,6 +13,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -102,6 +103,7 @@ import com.nexamusic.music.viewmodels.HomeViewModel
 
 /** Root rows that open a page directly rather than a category. */
 private val sourcesLink = SettingsLink("Sources", R.drawable.link, { systemBlue }, SettingsAction.Route("settings/modules"), "Music sources, plugins & add-ons", "sources modules plugins extensions addons")
+private val downloadsLink = SettingsLink("Downloads", R.drawable.download, { systemBlue }, SettingsAction.Route("settings/downloads"), "Quality, Wi-Fi only & export to Music/PikaMusic", "downloads offline export compatible wifi quality liked playlists")
 private val recapLink = SettingsLink("Pika Recap", R.drawable.sparks, { systemPink }, SettingsAction.Route("recap"), "Monthly, Yearly & All-Time wrapped story", "recap wrapped stats year month top songs")
 private val bgBatteryLink = SettingsLink(
     "Don't Kill My App",
@@ -128,7 +130,7 @@ private val telegramLink = SettingsLink(
 private val rootGroups = listOf(
     listOf(sourcesLink, recapLink, listenTogetherLink),
     listOf(SettingsHubs.player.asLink(), SettingsHubs.playback.asLink(), SettingsHubs.appearance.asLink(), bgBatteryLink),
-    listOf(SettingsHubs.library.asLink(), SettingsHubs.accounts.asLink()),
+    listOf(downloadsLink, SettingsHubs.library.asLink(), SettingsHubs.accounts.asLink()),
     listOf(SettingsHubs.privacy.asLink(), historyLink, statsLink),
     listOf(updateLink, telegramLink, SettingsHubs.help.asLink()),
 )
@@ -367,6 +369,14 @@ private fun QuickStudioCard(
     val paperSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current?.takeIf { it.usesPaperSurface }
     val cardShape = ContinuousRoundedRectangle(if (paperSpec != null) 14.dp else 18.dp)
     val tileShape = ContinuousRoundedRectangle(if (paperSpec != null) 9.dp else 11.dp)
+    val isDark = IosTheme.colors.systemGroupedBackground.red * 0.299f +
+        IosTheme.colors.systemGroupedBackground.green * 0.587f +
+        IosTheme.colors.systemGroupedBackground.blue * 0.114f < 0.5f
+    val glassFill = if (isDark) IosTheme.colors.secondarySystemGroupedBackground.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.78f)
+    val glassRim = Brush.verticalGradient(
+        if (isDark) listOf(Color.White.copy(alpha = 0.26f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.14f))
+        else listOf(Color.White.copy(alpha = 0.92f), Color.Black.copy(alpha = 0.06f), Color.White.copy(alpha = 0.45f)),
+    )
     Row(
         modifier = modifier
             .then(
@@ -375,7 +385,8 @@ private fun QuickStudioCard(
                 } else {
                     Modifier
                         .clip(cardShape)
-                        .background(IosTheme.colors.secondarySystemGroupedBackground)
+                        .background(glassFill)
+                        .border(0.75.dp, glassRim, cardShape)
                 }
             )
             .iosRowPress(onClick = onClick)
@@ -448,6 +459,9 @@ private fun QuickJumpChips(onAction: (SettingsAction) -> Unit) {
         items(chips, key = { it.label }) { chip ->
             val paperSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current?.takeIf { it.usesPaperSurface }
             val shape = if (paperSpec != null) ContinuousRoundedRectangle(10.dp) else CircleShape
+            val isDarkChip = IosTheme.colors.systemGroupedBackground.red * 0.299f +
+                IosTheme.colors.systemGroupedBackground.green * 0.587f +
+                IosTheme.colors.systemGroupedBackground.blue * 0.114f < 0.5f
             Row(
                 modifier = Modifier
                     .then(
@@ -456,7 +470,18 @@ private fun QuickJumpChips(onAction: (SettingsAction) -> Unit) {
                         } else {
                             Modifier
                                 .clip(shape)
-                                .background(IosTheme.colors.secondarySystemGroupedBackground)
+                                .background(
+                                    if (isDarkChip) Color.White.copy(alpha = 0.10f)
+                                    else Color.White.copy(alpha = 0.72f),
+                                )
+                                .border(
+                                    0.7.dp,
+                                    Brush.verticalGradient(
+                                        if (isDarkChip) listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.08f))
+                                        else listOf(Color.White.copy(alpha = 0.90f), Color.Black.copy(alpha = 0.08f)),
+                                    ),
+                                    shape,
+                                )
                         }
                     )
                     .clickable { onAction(chip.action) }
@@ -533,6 +558,9 @@ private fun CompactToggleCard(
     val paperSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current?.takeIf { it.usesPaperSurface }
     val shape = ContinuousRoundedRectangle(if (paperSpec != null) 14.dp else 18.dp)
     val tileShape = ContinuousRoundedRectangle(if (paperSpec != null) 9.dp else 11.dp)
+    val isDarkToggle = IosTheme.colors.systemGroupedBackground.red * 0.299f +
+        IosTheme.colors.systemGroupedBackground.green * 0.587f +
+        IosTheme.colors.systemGroupedBackground.blue * 0.114f < 0.5f
     Column(
         modifier = modifier
             .then(
@@ -541,7 +569,18 @@ private fun CompactToggleCard(
                 } else {
                     Modifier
                         .clip(shape)
-                        .background(IosTheme.colors.secondarySystemGroupedBackground)
+                        .background(
+                            if (isDarkToggle) IosTheme.colors.secondarySystemGroupedBackground.copy(alpha = 0.72f)
+                            else Color.White.copy(alpha = 0.78f),
+                        )
+                        .border(
+                            0.75.dp,
+                            Brush.verticalGradient(
+                                if (isDarkToggle) listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.12f))
+                                else listOf(Color.White.copy(alpha = 0.92f), Color.Black.copy(alpha = 0.06f), Color.White.copy(alpha = 0.45f)),
+                            ),
+                            shape,
+                        )
                 }
             )
             .clickable(onClick = onToggle)
@@ -706,11 +745,26 @@ private fun LowEndPerformanceRow() {
 @Composable
 private fun ProfileCard(accountName: String, accountImageUrl: String?, onClick: () -> Unit) {
     val signedIn = accountName.isNotBlank() && !accountName.equals("Guest", ignoreCase = true)
+    val isDarkProfile = IosTheme.colors.systemGroupedBackground.red * 0.299f +
+        IosTheme.colors.systemGroupedBackground.green * 0.587f +
+        IosTheme.colors.systemGroupedBackground.blue * 0.114f < 0.5f
+    val profileShape = ContinuousRoundedRectangle(20.dp)
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(ContinuousRoundedRectangle(20.dp))
-            .background(IosTheme.colors.secondarySystemGroupedBackground)
+            .clip(profileShape)
+            .background(
+                if (isDarkProfile) IosTheme.colors.secondarySystemGroupedBackground.copy(alpha = 0.72f)
+                else Color.White.copy(alpha = 0.78f),
+            )
+            .border(
+                0.75.dp,
+                Brush.verticalGradient(
+                    if (isDarkProfile) listOf(Color.White.copy(alpha = 0.26f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.14f))
+                    else listOf(Color.White.copy(alpha = 0.92f), Color.Black.copy(alpha = 0.06f), Color.White.copy(alpha = 0.45f)),
+                ),
+                profileShape,
+            )
             .iosRowPress(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -771,10 +825,24 @@ private fun SearchBar(value: String, onValueChange: (String) -> Unit, modifier: 
                         if (paperSpec != null) {
                             Modifier.paperCardChrome(paperSpec, searchShape, cornerRadiusDp = 14.dp)
                         } else {
+                            val isDarkSearch = colors.systemGroupedBackground.red * 0.299f +
+                                colors.systemGroupedBackground.green * 0.587f +
+                                colors.systemGroupedBackground.blue * 0.114f < 0.5f
                             Modifier
                                 .shadow(10.dp, searchShape, clip = false)
                                 .clip(searchShape)
-                                .background(colors.secondarySystemGroupedBackground)
+                                .background(
+                                    if (isDarkSearch) colors.secondarySystemGroupedBackground.copy(alpha = 0.74f)
+                                    else Color.White.copy(alpha = 0.80f),
+                                )
+                                .border(
+                                    0.75.dp,
+                                    Brush.verticalGradient(
+                                        if (isDarkSearch) listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.08f))
+                                        else listOf(Color.White.copy(alpha = 0.92f), Color.Black.copy(alpha = 0.08f)),
+                                    ),
+                                    searchShape,
+                                )
                         }
                     )
                     // The whole pill focuses the field, not just the line of text inside it.

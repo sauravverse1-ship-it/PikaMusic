@@ -371,6 +371,29 @@ fun SettingsLinkCard(
         )
         val paperSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current?.takeIf { it.usesPaperSurface }
         val cardShape = ContinuousRoundedRectangle(if (paperSpec != null) 14.dp else 22.dp)
+        val isDark = IosTheme.colors.systemGroupedBackground.red * 0.299f +
+            IosTheme.colors.systemGroupedBackground.green * 0.587f +
+            IosTheme.colors.systemGroupedBackground.blue * 0.114f < 0.5f
+        val glassFill = if (isDark) {
+            IosTheme.colors.secondarySystemGroupedBackground.copy(alpha = 0.70f)
+        } else {
+            androidx.compose.ui.graphics.Color.White.copy(alpha = 0.78f)
+        }
+        val glassRim = androidx.compose.ui.graphics.Brush.verticalGradient(
+            if (isDark) {
+                listOf(
+                    androidx.compose.ui.graphics.Color.White.copy(alpha = 0.24f),
+                    androidx.compose.ui.graphics.Color.White.copy(alpha = 0.06f),
+                    androidx.compose.ui.graphics.Color.White.copy(alpha = 0.14f),
+                )
+            } else {
+                listOf(
+                    androidx.compose.ui.graphics.Color.White.copy(alpha = 0.92f),
+                    androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.06f),
+                    androidx.compose.ui.graphics.Color.White.copy(alpha = 0.45f),
+                )
+            },
+        )
         Column(
             Modifier
                 .fillMaxWidth()
@@ -384,8 +407,8 @@ fun SettingsLinkCard(
                     } else {
                         Modifier
                             .clip(cardShape)
-                            .background(IosTheme.colors.secondarySystemGroupedBackground)
-                            .border(1.dp, SettingsDesign.cardBorder(), cardShape)
+                            .background(glassFill)
+                            .border(0.75.dp, glassRim, cardShape)
                     }
                 ),
         ) {
