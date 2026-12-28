@@ -9,7 +9,9 @@ internal fun rankedAudioFormats(
     metered: Boolean,
     preferAac: Boolean,
 ): List<Format> {
-    val highQuality = quality == AudioQuality.HIGH || (quality == AudioQuality.AUTO && !metered)
+    // Only pick the lowest bitrate when the user explicitly requests LOW/STANDARD quality.
+    // AUTO and HIGH always prefer the highest available bitrate (even on cellular 5G/LTE).
+    val highQuality = quality != AudioQuality.LOW
     return formats.filter {
         it.isAudio && (!preferAac || it.mimeType.contains("mp4", true) || it.mimeType.contains("aac", true))
     }.sortedWith(

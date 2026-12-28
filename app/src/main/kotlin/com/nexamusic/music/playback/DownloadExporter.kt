@@ -16,8 +16,10 @@ import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.PlaceholderDataSource
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
+import com.nexamusic.music.playback.tagger.AudioTaggers
 import com.nexamusic.music.utils.YTPlayerUtils
 import timber.log.Timber
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
 
@@ -42,31 +44,65 @@ object DownloadExporter {
         val video: YTPlayerUtils.VideoStream?,
     )
 
+    private val taggingLock = Any()
+    private const val MAX_TAG_BYTES = 64 * 1024 * 1024
+
     fun export(context: Context, cache: Cache, pkg: Package): Uri? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
         val mime = pkg.audioMimeType?.substringBefore(';')?.trim().takeUnless { it.isNullOrEmpty() } ?: "audio/mp4"
+        val ext = extensionFor(mime)
         val base = exportBaseName(pkg.artist, pkg.title)
-        val audio = write(context, "$base.${extensionFor(mime)}", mime) {
-            val source = CacheDataSource(cache, PlaceholderDataSource.INSTANCE)
-            try {
-                source.open(DataSpec.Builder().setUri(pkg.songId.toUri()).setKey(pkg.songId).build())
-                val buffer = ByteArray(64 * 1024)
-                while (true) {
-                    val n = source.read(buffer, 0, buffer.size)
-                    if (n == androidx.media3.common.C.RESULT_END_OF_INPUT) break
-                    if (n == 0) throw IOException("Download cache read made no progress")
-                    it.write(buffer, 0, n)
+
+        // Download original high-res album artwork ONCE so it can be embedded directly
+        // inside the exported audio file (covr / FLAC PICTURE / WebM Attachment) AND saved as a sidecar.
+        val coverBytes: ByteArray? = pkg.coverUrl?.takeIf { it.isNotBlank() }?.let { url ->
+            runCatching {
+                val out = ByteArrayOutputStream()
+                fetch(largeCover(url)) { it.copyTo(out) }
+                out.toByteArray().takeIf { it.isNotEmpty() }
+            }.onFailure { Timber.w(it, "Failed to fetch cover art for %s", base) }.getOrNull()
+        }
+
+        val audio = synchronized(taggingLock) {
+            write(context, "$base.$ext", mime, pkg = pkg) { outStream ->
+                val source = CacheDataSource(cache, PlaceholderDataSource.INSTANCE)
+                val rawOut = ByteArrayOutputStream()
+                try {
+                    source.open(DataSpec.Builder().setUri(pkg.songId.toUri()).setKey(pkg.songId).build())
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = source.read(buffer, 0, buffer.size)
+                        if (n == androidx.media3.common.C.RESULT_END_OF_INPUT) break
+                        if (n == 0) throw IOException("Download cache read made no progress")
+                        rawOut.write(buffer, 0, n)
+                    }
+                } finally {
+                    source.close()
                 }
-            } finally {
-                source.close()
+                val rawBytes = rawOut.toByteArray()
+                val finalBytes = if (AudioTaggers.carriesTags(ext) && rawBytes.size <= MAX_TAG_BYTES) {
+                    AudioTaggers.embed(
+                        extension = ext,
+                        bytes = rawBytes,
+                        title = pkg.title,
+                        artist = pkg.artist,
+                        album = pkg.album,
+                        lyrics = pkg.lyrics,
+                        cover = coverBytes,
+                        coverIsPng = coverBytes?.let(AudioTaggers::isPng) == true,
+                    )
+                } else {
+                    rawBytes
+                }
+                outStream.write(finalBytes)
             }
         } ?: return null
         pkg.lyrics?.takeIf { it.isNotBlank() }?.let { text ->
             write(context, "$base.lrc", "application/octet-stream") { it.write(text.toByteArray()) }
         }
-        pkg.coverUrl?.let { url ->
+        if (coverBytes != null) {
             ensureNoMedia(context)
-            write(context, "$base.jpg", "application/octet-stream", ART_FOLDER) { out -> fetch(largeCover(url)) { it.copyTo(out) } }
+            write(context, "$base.jpg", "application/octet-stream", ART_FOLDER) { it.write(coverBytes) }
         }
         pkg.video?.let { v ->
             ensureNoMedia(context)
@@ -105,6 +141,7 @@ object DownloadExporter {
         name: String,
         mime: String,
         folder: String = FOLDER,
+        pkg: Package? = null,
         body: (java.io.OutputStream) -> Unit,
     ): Uri? {
         val resolver = context.contentResolver
@@ -131,7 +168,14 @@ object DownloadExporter {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, name)
                 put(MediaStore.MediaColumns.MIME_TYPE, mime)
                 put(MediaStore.MediaColumns.RELATIVE_PATH, folder)
-                if (isAudioCol) put(MediaStore.Audio.Media.IS_MUSIC, 1)
+                if (isAudioCol) {
+                    put(MediaStore.Audio.Media.IS_MUSIC, 1)
+                    if (pkg != null) {
+                        if (pkg.title.isNotBlank()) put(MediaStore.Audio.Media.TITLE, pkg.title)
+                        if (pkg.artist.isNotBlank()) put(MediaStore.Audio.Media.ARTIST, pkg.artist)
+                        if (!pkg.album.isNullOrBlank()) put(MediaStore.Audio.Media.ALBUM, pkg.album)
+                    }
+                }
                 put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
             return runCatching { resolver.insert(collection, values) }.getOrNull()
