@@ -1073,6 +1073,13 @@ class MusicService :
                 liveNotifLyricsEnabled = enabled
                 restartLiveLyricsNotificationTicker()
             }
+
+        dataStore.data
+            .map { it[StopMusicOnTaskClearKey] ?: false }
+            .distinctUntilChanged()
+            .collectLatest(scope) { stopOnClear ->
+                stopMusicOnTaskClearCached = stopOnClear
+            }
     }
 
     private fun observeDiscordPreferences() {
@@ -3119,8 +3126,10 @@ class MusicService :
             notificationUpdater.restartWidgetProgressTicker()
             if (player.isPlaying) {
                 audioResources.acquireWifiLock()
+                acquirePlaybackWakeLock()
             } else {
                 audioResources.releaseWifiLock()
+                releasePlaybackWakeLock()
             }
             if (!player.isPlaying && !events.containsAny(Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_MEDIA_ITEM_TRANSITION)) {
                 scope.launch {
@@ -4262,6 +4271,7 @@ class MusicService :
         discordRpc = null
         connectivityObserver.unregister()
         audioResources.releaseWifiLock()
+        releasePlaybackWakeLock()
         audioResources.abandonAudioFocus()
         audioEffects.releaseLoudnessEnhancer()
         djEngine.release()
@@ -4287,33 +4297,52 @@ class MusicService :
         return super.onUnbind(intent)
     }
 
+    @Volatile
+    private var stopMusicOnTaskClearCached: Boolean = false
+    private var playbackWakeLock: PowerManager.WakeLock? = null
+
+    private fun acquirePlaybackWakeLock() {
+        runCatching {
+            val lock = playbackWakeLock ?: getSystemService(PowerManager::class.java)
+                ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PikaMusic:PlaybackWakeLock")
+                ?.apply { setReferenceCounted(false) }
+                .also { playbackWakeLock = it }
+            if (lock != null && !lock.isHeld) {
+                lock.acquire(4 * 60 * 60 * 1000L) // 4h safety cap
+            }
+        }
+    }
+
+    private fun releasePlaybackWakeLock() {
+        runCatching {
+            playbackWakeLock?.let { if (it.isHeld) it.release() }
+        }
+    }
+
     /** Keep playback alive when swiped from recents unless the user explicitly enabled stop-on-clear. */
     override fun onTaskRemoved(rootIntent: Intent?) {
-        if (dataStore.get(StopMusicOnTaskClearKey, false)) {
+        if (stopMusicOnTaskClearCached) {
             Timber.tag(TAG).d("Task removed with stop-on-task-clear enabled, stopping playback")
+            releasePlaybackWakeLock()
             player.stop()
             stopSelf()
             super.onTaskRemoved(rootIntent)
             return
         }
-        // Do NOT call super.onTaskRemoved() when a track is playing or queued: Media3 / OEM ROMs
-        // may otherwise tear down the foreground service and kill background playback.
+        // Do NOT call super.onTaskRemoved() or startForegroundService() from background here:
+        // MusicService is already a started foreground service (promoted in PlaybackServiceConnector.bind()).
+        // Calling super.onTaskRemoved() can stop playback on OEM ROMs, and calling startForegroundService()
+        // from onTaskRemoved() throws ForegroundServiceStartNotAllowedException on Android 12–16.
         val hasActiveMedia = playerInitialized.value &&
             (player.isPlaying || player.playWhenReady || player.mediaItemCount > 0)
         if (hasActiveMedia) {
-            Timber.tag(TAG).d("Task removed while media is active — re-pinning foreground MusicService")
-            runCatching {
-                val keepAlive = Intent(this, MusicService::class.java)
-                if (player.isPlaying && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    startForegroundService(keepAlive)
-                } else {
-                    startService(keepAlive)
-                }
-            }
+            Timber.tag(TAG).d("Task removed while media is active — keeping started foreground MusicService alive")
+            if (player.isPlaying) acquirePlaybackWakeLock()
             runCatching { notificationUpdater.updateNotification() }
             runCatching { onUpdateNotification(mediaSession, true) }
             return
         }
+        releasePlaybackWakeLock()
         super.onTaskRemoved(rootIntent)
     }
 

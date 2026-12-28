@@ -125,7 +125,8 @@ class MainActivity : ComponentActivity() {
         // Handle back navigation here; swiping the task away is handled by the service.
         if (stopMusicOnTaskClear &&
             playerConnection?.isPlaying?.value == true &&
-            isFinishing
+            isFinishing &&
+            !isChangingConfigurations
         ) {
             // onStop already unbound the connection; only stop the service here.
             stopService(Intent(this, MusicService::class.java))

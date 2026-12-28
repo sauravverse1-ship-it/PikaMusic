@@ -38,8 +38,19 @@ class PlaybackServiceConnector @Inject constructor(
         if (isBound) return
         this.lifecycleScope = lifecycleScope
         this.onConnectionChanged = onConnectionChanged
+        val serviceIntent = Intent(context, MusicService::class.java)
+        // Promote MusicService to a STARTED foreground service while the Activity is visible
+        // (exempt from API 31+ background FGS limits). Without this, BIND_AUTO_CREATE alone
+        // lets Android kill the service as soon as MainActivity.onStop() unbinds on task swipe,
+        // ignoring android:stopWithTask="false" and START_STICKY.
+        runCatching {
+            androidx.core.content.ContextCompat.startForegroundService(context, serviceIntent)
+        }.onFailure { err ->
+            Timber.tag(TAG).w(err, "startForegroundService failed; falling back to startService")
+            runCatching { context.startService(serviceIntent) }
+        }
         isBound = context.bindService(
-            Intent(context, MusicService::class.java),
+            serviceIntent,
             this,
             Context.BIND_AUTO_CREATE,
         )
