@@ -189,13 +189,24 @@ fun AppleLibraryScreen(
                 defaultValue = true,
             )
             if (recapEnabled) {
-                com.nexamusic.music.ui.replay.ReplayEntryCard(
-                    title = "Replay",
-                    subtitle = "Your private listening story",
-                    badge = "NEW",
-                    onClick = { navController.navigate("recap") },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
+                val currentYear = remember { java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.Start,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    com.nexamusic.music.ui.replay.ReplayYearButton(
+                        badge = com.nexamusic.music.ui.replay.ReplayYearBadge(
+                            year = currentYear,
+                            artworkUrl = recent.firstOrNull()?.thumbnailUrl,
+                            contentDescription = "Open Replay",
+                            onOpen = { navController.navigate("recap") },
+                        ),
+                        height = 32.dp,
+                    )
+                }
             }
         }
         if (!needsAccess && pinned.isNotEmpty()) {

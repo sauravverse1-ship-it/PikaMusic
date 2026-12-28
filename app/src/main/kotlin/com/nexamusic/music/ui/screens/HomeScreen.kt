@@ -609,13 +609,25 @@ fun HomeScreen(
                     if (selectedChip == null) {
                         item(key = "wrapped_card", contentType = "wrapped_card") {
                             AnimatedVisibility(visible = shouldShowWrappedCard) {
-                                com.nexamusic.music.ui.replay.ReplayEntryCard(
-                                    title = "Your Replay",
-                                    subtitle = "Weekly, Monthly, Yearly & All-Time story",
-                                    badge = "REPLAY",
-                                    onClick = { navController.navigate("recap") },
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                                )
+                                val currentYear = remember { java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) }
+                                val topArt = remember(wrappedState) { wrappedState.topSongs.firstOrNull()?.thumbnailUrl }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Start,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    com.nexamusic.music.ui.replay.ReplayYearButton(
+                                        badge = com.nexamusic.music.ui.replay.ReplayYearBadge(
+                                            year = currentYear,
+                                            artworkUrl = topArt,
+                                            contentDescription = "Open Replay",
+                                            onOpen = { navController.navigate("recap") },
+                                        ),
+                                        height = 32.dp,
+                                    )
+                                }
                             }
                         }
                     }
