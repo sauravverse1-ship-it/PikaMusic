@@ -706,19 +706,11 @@ class MusicService :
                     lastNotificationId = created.notificationId
                     val lyric = liveNotifLyricLine
                     val finalNotification = if (!lyric.isNullOrBlank() && liveNotifLyricsEnabled) {
-                        val songTitle = currentSong.value?.song?.title.orEmpty()
-                        val artistName = currentSong.value?.artists?.joinToString(", ") { it.name }.orEmpty()
-                        val subtitle = listOf(songTitle, artistName).filter { it.isNotBlank() }.joinToString(" • ")
-                        NotificationCompat.Builder(this@MusicService, created.notification)
-                            .setOnlyAlertOnce(true)
-                            .setContentTitle(lyric)
-                            .setContentText(subtitle.ifBlank { null })
-                            .setSubText(songTitle.ifBlank { null })
-                            .build()
+                        buildLiveLyricsNotification(created.notification, lyric)
                     } else {
                         created.notification
                     }
-                    lastNotification = created.notification
+                    lastNotification = finalNotification
                     return androidx.media3.session.MediaNotification(created.notificationId, finalNotification)
                 }
 
@@ -2848,6 +2840,8 @@ class MusicService :
 
         syncCastForMediaItem(mediaItem)
 
+        restartLiveLyricsNotificationTicker()
+
         loadMoreQueueIfNeeded(reason)
 
         if (cachedPersistentQueue) {
@@ -4399,19 +4393,123 @@ class MusicService :
     @Volatile
     private var liveNotifLyricLine: String? = null
     @Volatile
+    private var liveNotifPositionMs: Long = 0L
+    @Volatile
+    private var liveNotifDurationMs: Long = 0L
+    @Volatile
+    private var liveNotifLastSecond: Long = -1L
+    @Volatile
     private var lastNotificationId: Int = 0
     @Volatile
     private var lastNotification: Notification? = null
     private var liveLyricsSessionPlayer: LiveLyricsMetadataPlayer? = null
     private var liveNotifLyricsJob: Job? = null
     private var liveNotifCachedSongId: String? = null
+    @Volatile
     private var liveNotifParsedLines: List<Pair<Long, String>> = emptyList()
+
+    private fun formatTimelineMs(ms: Long): String {
+        val totalSec = (ms / 1000L).coerceAtLeast(0L)
+        val hours = totalSec / 3600L
+        val minutes = (totalSec % 3600L) / 60L
+        val seconds = totalSec % 60L
+        return if (hours > 0L) {
+            String.format(java.util.Locale.getDefault(), "%d:%02d:%02d", hours, minutes, seconds)
+        } else {
+            String.format(java.util.Locale.getDefault(), "%d:%02d", minutes, seconds)
+        }
+    }
+
+    private fun liveTimelineLabel(posMs: Long, durMs: Long): String = when {
+        durMs > 0L -> "${formatTimelineMs(posMs.coerceIn(0L, durMs))} / ${formatTimelineMs(durMs)}"
+        posMs > 0L -> formatTimelineMs(posMs)
+        else -> ""
+    }
+
+    private fun buildLiveLyricsNotification(base: Notification, lyric: String): Notification {
+        val songTitle = currentSong.value?.song?.title.orEmpty()
+        val artistName = currentSong.value?.artists?.joinToString(", ") { it.name }.orEmpty()
+        val posMs = liveNotifPositionMs
+        val durMs = liveNotifDurationMs
+        val timeline = liveTimelineLabel(posMs, durMs)
+        val subtitle = listOf(timeline, songTitle, artistName)
+            .filter { it.isNotBlank() }
+            .joinToString(" • ")
+
+        val compatBuilder = NotificationCompat.Builder(this@MusicService, base)
+            .setOnlyAlertOnce(true)
+            .setOngoing(true)
+            .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
+            .setContentTitle(lyric)
+            .setContentText(subtitle.ifBlank { null })
+            .setSubText(songTitle.ifBlank { null })
+
+        if (durMs > 0L) {
+            val maxSec = (durMs / 1000L).coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
+            val curSec = (posMs / 1000L).coerceIn(0L, maxSec.toLong()).toInt()
+            compatBuilder.setProgress(maxSec, curSec, false)
+            val remainingMs = (durMs - posMs).coerceAtLeast(0L)
+            compatBuilder.setWhen(System.currentTimeMillis() + remainingMs)
+            compatBuilder.setUsesChronometer(true)
+            compatBuilder.extras.putBoolean("android.chronometerCountDown", true)
+        }
+
+        val built = compatBuilder.build()
+
+        // Android 16+ Live Updates / Status Chips support when available.
+        val isAndroid16 = Build.VERSION.SDK_INT >= 36 || Build.VERSION.CODENAME == "Baklava"
+        val updated = if (isAndroid16) {
+            runCatching {
+                val platformBuilder = Notification.Builder.recoverBuilder(this@MusicService, built)
+                platformBuilder.setOngoing(true)
+                platformBuilder.setCategory(Notification.CATEGORY_TRANSPORT)
+                platformBuilder.setSmallIcon(R.drawable.nexamusic_notification)
+                platformBuilder.extras.putBoolean("android.requestPromotedOngoing", true)
+                for (name in arrayOf("setRequestPromotedOngoing", "setPromotedOngoing", "setOngoingActivity")) {
+                    runCatching {
+                        Notification.Builder::class.java
+                            .getMethod(name, Boolean::class.javaPrimitiveType)
+                            .invoke(platformBuilder, true)
+                    }
+                }
+                val chipText = timeline.ifBlank { formatTimelineMs(posMs) }
+                runCatching {
+                    Notification.Builder::class.java
+                        .getMethod("setShortCriticalText", CharSequence::class.java)
+                        .invoke(platformBuilder, chipText)
+                }.onFailure {
+                    platformBuilder.extras.putCharSequence("android.shortCriticalText", chipText)
+                }
+                platformBuilder.build()
+            }.getOrDefault(built)
+        } else {
+            built
+        }
+
+        // Ensure MediaSession token is never dropped when rebuilding the notification.
+        runCatching {
+            val token = if (Build.VERSION.SDK_INT >= 33) {
+                base.extras.getParcelable(
+                    Notification.EXTRA_MEDIA_SESSION,
+                    android.media.session.MediaSession.Token::class.java,
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                base.extras.getParcelable<android.media.session.MediaSession.Token>(
+                    Notification.EXTRA_MEDIA_SESSION,
+                )
+            }
+            if (token != null) {
+                updated.extras.putParcelable(Notification.EXTRA_MEDIA_SESSION, token)
+            }
+        }
+        return updated
+    }
 
     /**
      * Wraps the raw ExoPlayer ONLY for MediaLibrarySession so Android 13-16 SystemUI
      * MediaStyle notifications, Lock Screen, and Origin Island display live synced lyrics
-     * in place of the song title via MediaMetadata (SystemUI ignores NotificationCompat
-     * setContentTitle() whenever a MediaSession token is attached).
+     * with timeline in place of the song title via MediaMetadata.
      * MusicService.player stays untouched so UI, DB, scrobbling, and history always see
      * the real track title and artist.
      */
@@ -4440,15 +4538,20 @@ class MusicService :
                 .ifBlank { currentSong.value?.song?.title.orEmpty() }
             val origArtist = base.artist?.toString().orEmpty()
                 .ifBlank { currentSong.value?.artists?.joinToString(", ") { it.name }.orEmpty() }
-            val subtitle = listOf(origTitle, origArtist)
+            val timeline = liveTimelineLabel(liveNotifPositionMs, liveNotifDurationMs)
+            val subtitle = listOf(timeline, origTitle, origArtist)
                 .filter { it.isNotBlank() }
                 .joinToString(" • ")
-            return base.buildUpon()
+            val builder = base.buildUpon()
                 .setTitle(lyric)
                 .setDisplayTitle(lyric)
                 .setArtist(subtitle.ifBlank { base.artist })
                 .setSubtitle(origTitle.ifBlank { base.subtitle })
-                .build()
+            val durMs = liveNotifDurationMs
+            if (durMs > 0L) {
+                builder.setDurationMs(durMs)
+            }
+            return builder.build()
         }
 
         fun notifyLiveMetadataChanged() {
@@ -4501,12 +4604,37 @@ class MusicService :
 
     private fun pushLiveLyricNotification(lyric: String?) {
         liveLyricsSessionPlayer?.notifyLiveMetadataChanged()
-        runCatching { onUpdateNotification(mediaSession, !lyric.isNullOrBlank()) }
+        runCatching { onUpdateNotification(mediaSession, player.isPlaying) }
+    }
+
+    private fun refreshLiveLyricAtCurrentPosition(force: Boolean = false) {
+        if (!liveNotifLyricsEnabled || !player.isPlaying) return
+        val lines = liveNotifParsedLines
+        if (lines.isEmpty()) {
+            if (liveNotifLyricLine != null) {
+                liveNotifLyricLine = null
+                liveNotifLastSecond = -1L
+                pushLiveLyricNotification(null)
+            }
+            return
+        }
+        val pos = player.currentPosition.coerceAtLeast(0L)
+        val dur = player.duration.takeIf { it != C.TIME_UNSET && it > 0L } ?: 0L
+        liveNotifPositionMs = pos
+        liveNotifDurationMs = dur
+        val currentSec = pos / 1000L
+        val activeLine = lines.lastOrNull { it.first <= pos }?.second
+        if (force || activeLine != liveNotifLyricLine || currentSec != liveNotifLastSecond) {
+            liveNotifLyricLine = activeLine
+            liveNotifLastSecond = currentSec
+            pushLiveLyricNotification(activeLine)
+        }
     }
 
     private fun restartLiveLyricsNotificationTicker() {
         liveNotifLyricsJob?.cancel()
         liveNotifLyricsJob = null
+        liveNotifLastSecond = -1L
         if (!liveNotifLyricsEnabled || !player.isPlaying) {
             if (liveNotifLyricLine != null) {
                 liveNotifLyricLine = null
@@ -4518,31 +4646,31 @@ class MusicService :
         if (liveNotifCachedSongId != mediaId) {
             liveNotifCachedSongId = mediaId
             liveNotifParsedLines = emptyList()
-            liveNotifLyricLine = null
+            if (liveNotifLyricLine != null) {
+                liveNotifLyricLine = null
+                pushLiveLyricNotification(null)
+            }
         }
         liveNotifLyricsJob = scope.launch {
-            // Observe Room DB continuously so lyrics fetched asynchronously after track start
-            // immediately begin ticking in the notification without needing a skip/pause.
+            val powerManager = getSystemService(PowerManager::class.java)
             val dbObserver = launch(Dispatchers.IO) {
                 database.lyrics(mediaId).collect { entity ->
                     val raw = entity?.lyrics
-                    if (!raw.isNullOrBlank()) {
-                        liveNotifParsedLines = parseSyncedLrcLines(raw)
+                    liveNotifParsedLines = if (raw.isNullOrBlank() || raw == LyricsEntity.LYRICS_NOT_FOUND) {
+                        emptyList()
+                    } else {
+                        parseSyncedLrcLines(raw)
                     }
                 }
             }
             try {
                 while (isActive && player.isPlaying && liveNotifLyricsEnabled) {
-                    val lines = liveNotifParsedLines
-                    if (lines.isNotEmpty()) {
-                        val pos = player.currentPosition
-                        val activeLine = lines.lastOrNull { it.first <= pos }?.second
-                        if (activeLine != liveNotifLyricLine) {
-                            liveNotifLyricLine = activeLine
-                            pushLiveLyricNotification(activeLine)
-                        }
+                    if (powerManager?.isInteractive != false) {
+                        refreshLiveLyricAtCurrentPosition()
+                        delay(350L)
+                    } else {
+                        delay(1_000L)
                     }
-                    delay(450L)
                 }
             } finally {
                 dbObserver.cancel()
@@ -4722,6 +4850,12 @@ class MusicService :
                 "oldId=${oldPosition.mediaItem?.mediaId} newIndex=${newPosition.mediaItemIndex} " +
                 "newId=${newPosition.mediaItem?.mediaId}"
         )
+        if (liveNotifLyricsEnabled && (reason == Player.DISCONTINUITY_REASON_SEEK ||
+                reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT ||
+                reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION)
+        ) {
+            refreshLiveLyricAtCurrentPosition(force = true)
+        }
     }
 
     /**
@@ -4744,7 +4878,10 @@ class MusicService :
         _playerFlow.value = player
 
         try {
-            (mediaSession as MediaSession).player = player
+            // Keep MediaLibrarySession wrapped in LiveLyricsMetadataPlayer across crossfades.
+            val sessionPlayer = LiveLyricsMetadataPlayer(player)
+            liveLyricsSessionPlayer = sessionPlayer
+            (mediaSession as MediaSession).player = sessionPlayer
         } catch (e: Exception) {
             timber.log.Timber.e(e, "Failed to swap player in MediaSession")
         }
@@ -4754,6 +4891,7 @@ class MusicService :
             applyShuffleOrder(incoming.currentMediaItemIndex, incoming.mediaItemCount, shufflePlaylistFirst)
         }
 
+        restartLiveLyricsNotificationTicker()
         sleepTimer.notifySongTransition()
         if (player.isPlaying) audioResources.acquireWifiLock()
     }
