@@ -7,22 +7,24 @@ import com.dokar.quickjs.binding.FunctionBinding
 import com.dokar.quickjs.binding.define
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.Response
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 import org.json.JSONObject
-import java.net.URI
 import java.io.IOException
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -31,13 +33,30 @@ internal object QuickJsExecutor {
     private const val TAG = "SpineDebug"
     private const val MAX_MODULES = 12
     private const val ENGINES_PER_MODULE = 3
-    private val httpClient by lazy {
+    private const val LOAD_TIMEOUT_MS = 20_000L
+    private const val CALL_TIMEOUT_MS = 20_000L
+    private const val MODULE_USER_AGENT =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
+    private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
+
+    private val baseHttpClient by lazy {
         OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
+            .connectTimeout(12, TimeUnit.SECONDS)
             .readTimeout(15, TimeUnit.SECONDS)
             .callTimeout(20, TimeUnit.SECONDS)
+            .followRedirects(false)
+            .followSslRedirects(false)
             .build()
     }
+    private val remoteModuleClient by lazy {
+        baseHttpClient.newBuilder().dns(SandboxDns(allowPrivate = false)).build()
+    }
+    private val localModuleClient by lazy {
+        baseHttpClient.newBuilder().dns(SandboxDns(allowPrivate = true)).build()
+    }
+
+    private fun clientFor(fetchBase: String): OkHttpClient =
+        if (ModuleSandboxPolicy.baseAllowsPrivate(fetchBase)) localModuleClient else remoteModuleClient
 
     private class Pool(source: String, val baseUrl: String) {
         val code by lazy { preprocessModuleCode(source) }
@@ -62,22 +81,41 @@ internal object QuickJsExecutor {
         val pool = synchronized(engineLock) {
             pools.getOrPut(moduleId) { Pool(jsCode, fetchBase) }.also { it.users++ }
         }
+        var initFailed = false
         return try {
-            pool.initialization.withLock {
-                if (!pool.initialized) {
-                    val engine = newEngine(pool)
-                    synchronized(engineLock) {
-                        pool.idle.addLast(engine)
-                        pool.initialized = true
+            val loadedManifest = withTimeoutOrNull(LOAD_TIMEOUT_MS) {
+                pool.initialization.withLock {
+                    if (!pool.initialized) {
+                        val engine = newEngine(pool)
+                        synchronized(engineLock) {
+                            if (pool.retired) {
+                                engine.close()
+                                throw IllegalStateException("Module was unloaded while initializing")
+                            }
+                            pool.idle.addLast(engine)
+                            pool.initialized = true
+                        }
                     }
+                    synchronized(engineLock) { pool.manifest }
+                }
+            } ?: run {
+                initFailed = true
+                return Result.failure(IllegalStateException("Timed out loading module"))
+            }
+            Result.success(loadedManifest)
+        } catch (e: CancellationException) {
+            if (!pool.initialized) initFailed = true
+            throw e
+        } catch (e: Throwable) {
+            if (!pool.initialized) initFailed = true
+            Result.failure(if (e is Exception) e else IllegalStateException(e.message ?: "Module load error", e))
+        } finally {
+            synchronized(engineLock) {
+                if (initFailed && !pool.initialized && pools[moduleId] === pool) {
+                    pools.remove(moduleId)
+                    pool.retired = true
                 }
             }
-            Result.success(pool.manifest)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Result.failure(e)
-        } finally {
             release(pool)
         }
     }
@@ -92,30 +130,41 @@ internal object QuickJsExecutor {
             val code = pool.code
             qjs.evaluate<String>(
                 """
+                var __spine_iife_error = null;
                 var __spine_mod = (function() {
-                    var module = { exports: {} };
-                    var exports = module.exports;
-                    var self = {};
-                    $code
-                    if (module.exports && (module.exports.searchTracks || module.exports.getTrackStreamUrl)) {
-                        return module.exports;
+                    try {
+                        var module = { exports: {} };
+                        var exports = module.exports;
+                        var self = {};
+                        $code
+                        if (module.exports && (module.exports.searchTracks || module.exports.getTrackStreamUrl)) {
+                            return module.exports;
+                        }
+                        return {};
+                    } catch(e) {
+                        __spine_iife_error = e && e.message ? e.message : String(e);
+                        return {};
                     }
-                    return {};
                 })();
                 'ok'
                 """.trimIndent()
             )
-            val exports = qjs.evaluate<String>("Object.keys(__spine_mod).join(',')")
-            check(exports.split(',').contains("searchTracks") && exports.split(',').contains("getTrackStreamUrl")) {
+            val iifeError = runCatching { qjs.evaluate<String>("__spine_iife_error || 'none'") }.getOrDefault("none")
+            check(iifeError == "none") { "Module init error: $iifeError" }
+            val exports = runCatching { qjs.evaluate<String>("Object.keys(__spine_mod).join(',')") }.getOrDefault("")
+            val exportSet = exports.split(',').map { it.trim() }.toSet()
+            check("searchTracks" in exportSet && "getTrackStreamUrl" in exportSet) {
                 "Module must export searchTracks and getTrackStreamUrl"
             }
-            val manifest = qjs.evaluate<String>(
-                "JSON.stringify({settings: __spine_mod.settings || {}, noStreamCache: !!__spine_mod.noStreamCache})",
-            )
+            val manifest = runCatching {
+                qjs.evaluate<String>(
+                    "JSON.stringify({settings: __spine_mod.settings || {}, noStreamCache: !!__spine_mod.noStreamCache})",
+                )
+            }.getOrDefault("{}")
             synchronized(engineLock) { pool.manifest = manifest }
             qjs
         } catch (e: Throwable) {
-            qjs.close()
+            runCatching { qjs.close() }
             throw e
         }
     }
@@ -125,54 +174,61 @@ internal object QuickJsExecutor {
             pools[moduleId]?.also { it.users++ }
         } ?: return Result.failure(IllegalStateException("Module $moduleId is not loaded"))
         return try {
-            pool.permits.withPermit {
-                val qjs = synchronized(engineLock) { pool.idle.removeFirstOrNull() } ?: newEngine(pool)
-                var reusable = false
-                try {
-                    val answer = withContext(Dispatchers.Default) {
-                        val name = JSONObject.quote(functionName)
-                        check(qjs.evaluate<String>("typeof __spine_mod[$name]") == "function") {
-                            "$functionName is not exported"
+            val result = withTimeoutOrNull(CALL_TIMEOUT_MS) {
+                pool.permits.withPermit {
+                    val qjs = synchronized(engineLock) { pool.idle.removeFirstOrNull() } ?: newEngine(pool)
+                    var reusable = false
+                    try {
+                        val answer = withContext(Dispatchers.Default) {
+                            val name = JsLiteral.encode(functionName)
+                            check(qjs.evaluate<String>("typeof __spine_mod[$name]") == "function") {
+                                "$functionName is not exported"
+                            }
+                            val arguments = args.joinToString(",")
+                            qjs.evaluate<String>(
+                                """
+                                var __spine_resolved_json = undefined;
+                                (async function() {
+                                    try {
+                                        var r = await __spine_mod[$name]($arguments);
+                                        __spine_resolved_json = typeof r === 'string' ? r : JSON.stringify(r);
+                                    } catch(e) {
+                                        __spine_resolved_json = JSON.stringify({error: String(e && e.message || e)});
+                                    }
+                                })();
+                                """.trimIndent()
+                            )
+                            qjs.evaluate<String>("typeof __spine_resolved_json === 'string' ? __spine_resolved_json : ''")
                         }
-                        val arguments = args.joinToString(",")
-                        qjs.evaluate<String>(
-                            """
-                            var __spine_resolved_json = undefined;
-                            (async function() {
-                                try {
-                                    var r = await __spine_mod[$name]($arguments);
-                                    __spine_resolved_json = typeof r === 'string' ? r : JSON.stringify(r);
-                                } catch(e) {
-                                    __spine_resolved_json = JSON.stringify({error: String(e && e.message || e)});
-                                }
-                            })();
-                            """.trimIndent()
-                        )
-                        qjs.evaluate<String>("__spine_resolved_json")
-                    }
-                    val response = JSONObject(answer)
-                    check(!response.has("error")) {
-                        response.optString("error", "Module call failed")
-                    }
-                    reusable = true
-                    Result.success(answer)
-                } finally {
-                    synchronized(engineLock) {
-                        if (reusable && !pool.retired) pool.idle.addLast(qjs) else qjs.close()
+                        check(answer.isNotBlank()) { "Module call returned no result" }
+                        if (answer.trimStart().startsWith("{")) {
+                            val response = runCatching { JSONObject(answer) }.getOrNull()
+                            if (response != null && response.has("error") && !response.isNull("error")) {
+                                val err = response.optString("error", "Module call failed")
+                                if (err.isNotBlank()) error(err)
+                            }
+                        }
+                        reusable = true
+                        Result.success(answer)
+                    } finally {
+                        synchronized(engineLock) {
+                            if (reusable && !pool.retired) pool.idle.addLast(qjs) else runCatching { qjs.close() }
+                        }
                     }
                 }
             }
+            result ?: Result.failure(IllegalStateException("Module call timed out ($functionName)"))
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
-            Result.failure(e)
+        } catch (e: Throwable) {
+            Result.failure(if (e is Exception) e else IllegalStateException(e.message ?: "Module call failed", e))
         } finally {
             release(pool)
         }
     }
 
     private fun release(pool: Pool) = synchronized(engineLock) {
-        pool.users--
+        pool.users = (pool.users - 1).coerceAtLeast(0)
         if (pool.retired && pool.users == 0) closeIdle(pool)
         while (pools.size > MAX_MODULES) {
             val candidate = pools.entries.firstOrNull { it.value.users == 0 } ?: break
@@ -183,7 +239,7 @@ internal object QuickJsExecutor {
     }
 
     private fun closeIdle(pool: Pool) {
-        while (pool.idle.isNotEmpty()) pool.idle.removeFirst().close()
+        while (pool.idle.isNotEmpty()) runCatching { pool.idle.removeFirst().close() }
     }
 
     fun unload(moduleId: String) = synchronized(engineLock) {
@@ -214,9 +270,7 @@ internal object QuickJsExecutor {
                     continue
                 }
                 if (code[i] == '`') {
-                    val extracted = code.substring(contentStart, i).trim()
-                    Log.d(TAG, "  ✓ Extracted template literal: ${extracted.length} chars")
-                    return extracted
+                    return code.substring(contentStart, i).trim()
                 }
                 i++
             }
@@ -259,34 +313,31 @@ internal object QuickJsExecutor {
         qjs.define("__spine") {
             asyncFunction("fetch", object : AsyncFunctionBinding<String> {
                 override suspend fun invoke(args: Array<Any?>): String {
-                    val rawUrl = args[0]?.toString() ?: throw IllegalArgumentException("fetch requires a URL")
-                    val method = args[1]?.toString() ?: "GET"
-                    val headersJson = args[2]?.toString() ?: "{}"
-                    val body = args[3]?.toString()
-                    val url = resolveUrl(rawUrl, fetchBase)
+                    val rawUrl = args.getOrNull(0)?.toString()
+                        ?: throw IllegalArgumentException("fetch requires a URL")
+                    val method = args.getOrNull(1)?.toString() ?: "GET"
+                    val headersJson = args.getOrNull(2)?.toString() ?: "{}"
+                    val body = args.getOrNull(3)?.toString()
+                    val url = safeResolveUrl(fetchBase, rawUrl)
 
+                    val (statusCode, responseBody) = fetchUrl(url, method, headersJson, body, fetchBase)
 
-                    val (statusCode, responseBody) = fetchUrl(url, method, headersJson, body)
-
-                    val respObj = org.json.JSONObject().apply {
+                    return JSONObject().apply {
                         put("status", statusCode)
                         put("ok", statusCode in 200..299)
                         put("body", responseBody)
-                    }
-                    return respObj.toString()
+                    }.toString()
                 }
             })
             asyncFunction("setTimeout", object : AsyncFunctionBinding<String> {
                 override suspend fun invoke(args: Array<Any?>): String {
-                    val ms = args.getOrNull(1)?.toString()?.toLongOrNull() ?: 0L
+                    val ms = (args.getOrNull(1)?.toString()?.toLongOrNull() ?: 0L).coerceIn(0L, 10_000L)
                     kotlinx.coroutines.delay(ms)
                     return "0"
                 }
             })
             asyncFunction("clearTimeout", object : AsyncFunctionBinding<String> {
-                override suspend fun invoke(args: Array<Any?>): String {
-                    return "ok"
-                }
+                override suspend fun invoke(args: Array<Any?>): String = "ok"
             })
         }
         qjs.evaluate<Unit>(
@@ -312,7 +363,7 @@ internal object QuickJsExecutor {
                     }
                 }
                 var raw = JSON.parse(await __spine.fetch(url, method, headers, body));
-                var respBody = raw.body;
+                var respBody = raw.body == null ? '' : String(raw.body);
                 return {
                     ok: raw.ok,
                     status: raw.status,
@@ -335,73 +386,104 @@ internal object QuickJsExecutor {
         )
     }
 
-    private fun resolveUrl(url: String, base: String): String {
-        return if (base.isEmpty()) url else URI(base.trimEnd('/') + "/").resolve(url).toString()
-    }
-
-    private suspend fun fetchUrl(url: String, method: String, headersJson: String, body: String?): Pair<Int, String> {
-        return try {
-            val builder = Request.Builder()
-                .url(url)
-
-            var hasUserAgent = false
-            try {
-                val headersObj = JSONObject(headersJson)
-                for (key in headersObj.keys()) {
-                    val value = headersObj.optString(key, "")
+    private suspend fun fetchUrl(
+        url: String,
+        method: String,
+        headersJson: String,
+        body: String?,
+        fetchBase: String,
+    ): Pair<Int, String> {
+        var currentUrl = url
+        var currentHeaders = parseHeaders(headersJson)
+        val normalizedMethod = method.uppercase(Locale.ROOT)
+        try {
+            repeat(ModuleSandboxPolicy.MAX_REDIRECTS + 1) {
+                if (!ModuleSandboxPolicy.allowsDestination(currentUrl, fetchBase)) {
+                    throw IllegalStateException("Module network destination is not permitted")
+                }
+                val builder = Request.Builder().url(currentUrl)
+                var hasUserAgent = false
+                var contentType: String? = null
+                for ((key, value) in currentHeaders) {
                     builder.header(key, value)
                     if (key.equals("user-agent", ignoreCase = true)) hasUserAgent = true
+                    if (key.equals("content-type", ignoreCase = true)) contentType = value
                 }
-            } catch (_: Exception) {
-                // Malformed headers must not prevent the request from using the default User-Agent.
-            }
+                if (!hasUserAgent) builder.header("User-Agent", MODULE_USER_AGENT)
 
-            if (!hasUserAgent) {
-                builder.header(
-                    "User-Agent",
-                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
-                )
-            }
-
-            val mediaType = (builder.build().header("Content-Type") ?: "application/json; charset=utf-8").toMediaType()
-            when (method.uppercase(java.util.Locale.ROOT)) {
-                "POST" -> {
-                    builder.post((body ?: "").toRequestBody(mediaType))
+                val mediaType = contentType?.toMediaTypeOrNull() ?: JSON_MEDIA
+                when (normalizedMethod) {
+                    "POST" -> builder.post((body ?: "").toRequestBody(mediaType))
+                    "PUT" -> builder.put((body ?: "").toRequestBody(mediaType))
+                    "PATCH" -> builder.patch((body ?: "").toRequestBody(mediaType))
+                    "DELETE" -> builder.delete(body?.toRequestBody(mediaType))
+                    "HEAD" -> builder.head()
+                    else -> builder.get()
                 }
-                "PUT" -> {
-                    builder.put((body ?: "").toRequestBody(mediaType))
-                }
-                "PATCH" -> builder.patch((body ?: "").toRequestBody(mediaType))
-                "DELETE" -> builder.delete(body?.toRequestBody(mediaType))
-                "HEAD" -> builder.head()
-                else -> builder.get()
-            }
 
-            suspendCancellableCoroutine { continuation ->
-                val call = httpClient.newCall(builder.build())
-                continuation.invokeOnCancellation { call.cancel() }
-                call.enqueue(object : Callback {
-                    override fun onFailure(call: Call, error: IOException) {
-                        if (continuation.isActive) continuation.resumeWithException(error)
-                    }
-
-                    override fun onResponse(call: Call, response: Response) {
-                        try {
-                            val result = response.use { it.code to it.body.string() }
-                            if (continuation.isActive) continuation.resume(result)
-                        } catch (error: Exception) {
+                val response = suspendCancellableCoroutine<Triple<Int, String?, String>> { continuation ->
+                    val call = clientFor(fetchBase).newCall(builder.build())
+                    continuation.invokeOnCancellation { call.cancel() }
+                    call.enqueue(object : Callback {
+                        override fun onFailure(call: Call, error: IOException) {
                             if (continuation.isActive) continuation.resumeWithException(error)
                         }
-                    }
-                })
+
+                        override fun onResponse(call: Call, response: Response) {
+                            try {
+                                response.use { resp ->
+                                    if (resp.code in 300..399) {
+                                        val next = resp.header("Location")?.let { resp.request.url.resolve(it)?.toString() }
+                                        if (continuation.isActive) {
+                                            continuation.resume(Triple(resp.code, next, ""))
+                                        }
+                                        return
+                                    }
+                                    val respBody = resp.body
+                                    if (respBody == null) {
+                                        if (continuation.isActive) continuation.resume(Triple(resp.code, null, ""))
+                                        return
+                                    }
+                                    if (respBody.contentLength() > ModuleSandboxPolicy.MAX_RESPONSE_BYTES) {
+                                        throw IOException("Module response exceeded size limit")
+                                    }
+                                    val text = respBody.byteStream()
+                                        .use { readBounded(it, ModuleSandboxPolicy.MAX_RESPONSE_BYTES) }
+                                        .toString(Charsets.UTF_8)
+                                    if (continuation.isActive) continuation.resume(Triple(resp.code, null, text))
+                                }
+                            } catch (error: Exception) {
+                                if (continuation.isActive) continuation.resumeWithException(error)
+                            }
+                        }
+                    })
+                }
+
+                val (code, redirectTarget, text) = response
+                if (code in 300..399) {
+                    val next = redirectTarget
+                        ?: throw IllegalStateException("Module redirect without a usable Location")
+                    currentHeaders = ModuleSandboxPolicy.headersForRedirect(currentUrl, next, currentHeaders)
+                    currentUrl = next
+                    return@repeat
+                }
+                return code to text
             }
+            throw IllegalStateException("Module request followed too many redirects")
         } catch (error: CancellationException) {
             throw error
         } catch (e: Exception) {
-            Log.e(TAG, "    fetch FAILED: $method $url — ${e.message}", e)
+            Log.e(TAG, "    fetch FAILED: $normalizedMethod $currentUrl — ${e.message}", e)
             throw e
         }
     }
+
+    private fun parseHeaders(headersJson: String): Map<String, String> = runCatching {
+        val obj = JSONObject(headersJson)
+        buildMap {
+            for (key in obj.keys()) put(key, obj.optString(key, ""))
+        }
+    }.getOrDefault(emptyMap())
 
     private const val POLYFILLS = """
         if (typeof AbortController === 'undefined') {

@@ -440,18 +440,23 @@ object YTPlayerUtils {
 
                     Timber.tag(TAG).d("  Search query: \"$query\" (artists=$artistNames)")
 
+                    val isVideo = currentSong?.musicVideoType != null &&
+                        currentSong.musicVideoType != "MUSIC_VIDEO_TYPE_ATV"
                     ModuleManager.cacheDir = context.filesDir.resolve("module-scripts")
                     val match = ModulePlaybackResolver.resolve(
                         sourceUrls = sourceUrls,
                         enabledOrder = enabledOrder,
                         settings = allModuleSettings,
-                        title = cleanTitle,
+                        // Pass raw title so ModuleTrackMatcher preserves version markers like [Remix] / [Live] / [Slowed].
+                        title = title,
                         artists = artistNames,
                         duration = currentSong?.duration,
                         query = query,
                         audioQuality = audioQuality,
                         allowLossless = allowLossless,
                         forceSelectedQuality = false,
+                        album = currentSong?.album?.name,
+                        isVideo = isVideo,
                     ) ?: return@runCatching null
 
                     val playback = with(ModulePlaybackResolver) { match.playbackData(meta) }

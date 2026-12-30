@@ -21,13 +21,16 @@ object EclipseAddon {
 
     /** Removes `/manifest.json` while preserving any token path segment. */
     fun baseUrl(manifestUrl: String): String =
-        manifestUrl.substringBefore('?').removeSuffix("/").removeSuffix("/manifest.json").removeSuffix("/")
+        manifestUrl.trim().substringBefore('?').removeSuffix("/").removeSuffix("/manifest.json").removeSuffix("/")
 
     /** HTTPS only, except loopback/emulator hosts for addon development (per the spec). */
     fun isAllowedUrl(url: String): Boolean {
-        val uri = runCatching { URI(url) }.getOrNull() ?: return false
-        return uri.scheme == "https" ||
-            (uri.scheme == "http" && uri.host in setOf("localhost", "127.0.0.1", "10.0.2.2"))
+        val trimmed = url.trim()
+        val uri = runCatching { URI(trimmed) }.getOrNull() ?: return false
+        val scheme = uri.scheme?.lowercase() ?: return false
+        val host = uri.host?.lowercase() ?: return false
+        return scheme == "https" ||
+            (scheme == "http" && host in setOf("localhost", "127.0.0.1", "10.0.2.2"))
     }
 
     fun toModule(json: Json, manifestUrl: String, body: String): SpineModule {
@@ -85,19 +88,22 @@ object EclipseAddon {
 
     fun parseSearch(json: Json, body: String, limit: Int): ModuleSearchResponse {
         val r = json.decodeFromString(Search.serializer(), body)
-        val tracks = r.tracks.take(limit).map {
-            ModuleSearchResult(
-                id = it.id,
-                title = it.title,
-                artist = it.artist,
-                album = it.album.orEmpty(),
-                albumCover = it.artworkURL ?: it.albumArtworkURL,
-                duration = it.duration?.toInt() ?: 0,
-                format = it.format.orEmpty(),
-                audioQuality = it.audioQuality,
-                streamUrl = it.streamURL,
-            )
-        }
+        val tracks = r.tracks
+            .filter { it.id.isNotBlank() }
+            .take(limit)
+            .map {
+                ModuleSearchResult(
+                    id = it.id,
+                    title = it.title,
+                    artist = it.artist,
+                    album = it.album.orEmpty(),
+                    albumCover = it.artworkURL ?: it.albumArtworkURL,
+                    duration = it.duration?.takeIf { d -> d.isFinite() && d > 0.0 }?.toInt() ?: 0,
+                    format = it.format.orEmpty(),
+                    audioQuality = it.audioQuality,
+                    streamUrl = it.streamURL,
+                )
+            }
         return ModuleSearchResponse(tracks = tracks, total = tracks.size)
     }
 

@@ -673,7 +673,8 @@ fun NavGraphBuilder.navigationBuilder(
             },
         ),
     ) {
-        ModuleDetailScreen(navController, scrollBehavior, it.arguments?.getString("moduleId") ?: "")
+        val rawId = it.arguments?.getString("moduleId").orEmpty()
+        ModuleDetailScreen(navController, scrollBehavior, android.net.Uri.decode(rawId))
     }
 
     sharedComposable("settings/integrations/discord") {

@@ -16,12 +16,12 @@ import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import timber.log.Timber
 import java.net.URI
-import java.text.Normalizer
 import java.util.Locale
 
-/** Bounded concurrent module lookup; preferences decide between sources that answer in time. */
+/** Bounded concurrent module lookup; strict track matching prevents mismatched audio. */
 internal object ModulePlaybackResolver {
     data class Match(
         val module: SpineModule,
@@ -35,11 +35,10 @@ internal object ModulePlaybackResolver {
 
     private data class LookupRequest(
         val enabledOrder: List<String>,
+        val priorityById: Map<String, Int>,
         val settings: Map<String, Map<String, String>>,
-        val title: String,
-        val artists: List<String>,
-        val duration: Int?,
-        val query: String,
+        val target: ModuleTrackMatcher.Target,
+        val queries: List<String>,
         val audioQuality: AudioQuality,
         val allowLossless: Boolean,
         val forceSelectedQuality: Boolean,
@@ -52,13 +51,19 @@ internal object ModulePlaybackResolver {
             }
         }.getOrDefault(false)
     }
-    private data class CachedMatch(val match: Match?, val storedAtMs: Long)
+
+    private data class CachedMatch(val match: Match, val expiresAtMs: Long)
     private val lookupCache = object : LinkedHashMap<String, CachedMatch>(64, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedMatch>): Boolean = size > 64
     }
-    private const val CACHE_TTL_MS = 5L * 60L * 1000L
+    private const val DEFAULT_CACHE_TTL_MS = 60_000L
+    private const val EXPIRY_SAFETY_MARGIN_MS = 15_000L
 
     private val gate = Semaphore(3)
+
+    fun clearCache() {
+        synchronized(lookupCache) { lookupCache.clear() }
+    }
 
     suspend fun resolve(
         sourceUrls: List<String>,
@@ -71,85 +76,118 @@ internal object ModulePlaybackResolver {
         audioQuality: AudioQuality,
         allowLossless: Boolean,
         forceSelectedQuality: Boolean,
+        album: String? = null,
+        isVideo: Boolean = false,
     ): Match? {
+        val cleanSources = sourceUrls.map { it.trim().trimEnd('/') }.filter { it.isNotBlank() }.distinct()
+        val cleanOrder = enabledOrder.filter { it.isNotBlank() }.distinct()
+        if (cleanSources.isEmpty() || cleanOrder.isEmpty() || title.isBlank()) return null
+
+        val target = ModuleTrackMatcher.Target(
+            title = title,
+            artists = artists,
+            durationSec = duration?.takeIf { it > 0 },
+            album = album?.takeIf { it.isNotBlank() },
+            isVideo = isVideo,
+        )
+        val smartQueries = (ModuleTrackMatcher.queries(target) + listOf(query.trim()))
+            .filter { it.isNotBlank() }
+            .distinct()
+            .take(3)
+
         val cacheKey = buildString {
             append(title.lowercase(Locale.ROOT)).append('|')
             append(artists.joinToString(",").lowercase(Locale.ROOT)).append('|')
-            append(enabledOrder.joinToString(",")).append('|')
-            append(audioQuality.name).append('|').append(allowLossless).append('|').append(forceSelectedQuality)
+            append(duration ?: -1).append('|')
+            append(album.orEmpty().lowercase(Locale.ROOT)).append('|')
+            append(cleanSources.sorted().joinToString(",")).append('|')
+            append(cleanOrder.joinToString(",")).append('|')
+            append(audioQuality.name).append('|')
+            append(allowLossless).append('|')
+            append(forceSelectedQuality).append('|')
+            append(isVideo)
         }
         val nowMs = System.currentTimeMillis()
         synchronized(lookupCache) {
-            lookupCache[cacheKey]?.takeIf { nowMs - it.storedAtMs < CACHE_TTL_MS }?.let {
-                return it.match
+            lookupCache[cacheKey]?.let { cached ->
+                if (nowMs < cached.expiresAtMs) return cached.match
+                lookupCache.remove(cacheKey)
             }
         }
-        val resolved = withTimeoutOrNull(15_000L) {
-        supervisorScope {
-            val request = LookupRequest(
-                enabledOrder = enabledOrder,
-                settings = settings,
-                title = title,
-                artists = artists,
-                duration = duration,
-                query = query,
-                audioQuality = audioQuality,
-                allowLossless = allowLossless,
-                forceSelectedQuality = forceSelectedQuality,
-            )
-            val deadline = System.nanoTime() / 1_000_000 + 15_000L
-            val answers = Channel<Match>(Channel.UNLIMITED)
-            val jobs = sourceUrls.distinct().map { source ->
-                launch(Dispatchers.IO) {
-                    val modules = ModuleManager.shared.fetchIndex(source).getOrNull().orEmpty()
-                        .filter { it.id in enabledOrder }
-                        .sortedBy { enabledOrder.indexOf(it.id) }
-                    supervisorScope {
-                        modules.forEach { module ->
-                            launch {
-                                try {
-                                    val match = gate.withPermit { findModuleMatch(module, source, request) }
-                                    if (match != null) answers.send(match)
-                                } catch (e: CancellationException) {
-                                    throw e
-                                } catch (e: Exception) {
-                                    Timber.tag("ModulePlayback").w("Module %s failed: %s", module.id, e.message)
+
+        val priorityById = cleanOrder.withIndex().associate { it.value to it.index }
+        val resolved = withTimeoutOrNull(14_000L) {
+            supervisorScope {
+                val request = LookupRequest(
+                    enabledOrder = cleanOrder,
+                    priorityById = priorityById,
+                    settings = settings,
+                    target = target,
+                    queries = smartQueries,
+                    audioQuality = audioQuality,
+                    allowLossless = allowLossless,
+                    forceSelectedQuality = forceSelectedQuality,
+                )
+                val deadline = System.nanoTime() / 1_000_000 + 14_000L
+                val answers = Channel<Match>(Channel.UNLIMITED)
+                val jobs = cleanSources.map { source ->
+                    launch(Dispatchers.IO) {
+                        val modules = ModuleManager.shared.fetchIndex(source).getOrNull().orEmpty()
+                            .filter { it.id in priorityById }
+                            .sortedBy { priorityById[it.id] ?: Int.MAX_VALUE }
+                        supervisorScope {
+                            modules.forEach { module ->
+                                launch {
+                                    try {
+                                        val match = gate.withPermit { findModuleMatch(module, source, request) }
+                                        if (match != null) answers.send(match)
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (e: Exception) {
+                                        Timber.tag("ModulePlayback").w("Module %s failed: %s", module.id, e.message)
+                                    }
                                 }
                             }
                         }
                     }
                 }
-            }
-            val completion = launch { jobs.joinAll(); answers.close() }
-            try {
-                val first = answers.receiveCatching().getOrNull() ?: return@supervisorScope null
-                val firstIsHiFi = first.lossless || first.atmos
-                if (firstIsHiFi && first.priority == 0) return@supervisorScope first
-                val candidates = mutableListOf(first)
-                // Give other enabled sources a brief window to deliver lossless/Atmos even if
-                // a faster source replied first with only a lossy AAC/MP3 stream.
-                val graceMs = if (firstIsHiFi) 400L else 900L
-                val grace = minOf(graceMs, deadline - System.nanoTime() / 1_000_000 - 20L)
-                if (grace > 0) withTimeoutOrNull(grace) {
-                    for (answer in answers) {
-                        candidates.add(answer)
-                        if ((answer.lossless || answer.atmos) && answer.priority == 0) break
+                val completion = launch { jobs.joinAll(); answers.close() }
+                try {
+                    val first = answers.receiveCatching().getOrNull() ?: return@supervisorScope null
+                    val firstIsHiFi = first.lossless || first.atmos
+                    if (firstIsHiFi && first.priority == 0) return@supervisorScope first
+                    val candidates = mutableListOf(first)
+                    val graceMs = if (firstIsHiFi) 400L else 900L
+                    val grace = minOf(graceMs, deadline - System.nanoTime() / 1_000_000 - 20L)
+                    if (grace > 0) withTimeoutOrNull(grace) {
+                        for (answer in answers) {
+                            candidates.add(answer)
+                            if ((answer.lossless || answer.atmos) && answer.priority == 0) break
+                        }
                     }
+                    candidates.minWithOrNull(
+                        compareByDescending<Match> { it.lossless || it.atmos }
+                            .thenBy { it.priority },
+                    )
+                } finally {
+                    jobs.forEach { it.cancel() }
+                    completion.cancel()
+                    answers.cancel()
                 }
-                candidates.minWithOrNull(
-                    compareByDescending<Match> { it.lossless || it.atmos }
-                        .thenBy { it.priority },
-                )
-            } finally {
-                jobs.forEach { it.cancel() }
-                completion.cancel()
-                answers.cancel()
             }
-        }
         }
         if (resolved != null) {
-            synchronized(lookupCache) {
-                lookupCache[cacheKey] = CachedMatch(resolved, System.currentTimeMillis())
+            val storedAt = System.currentTimeMillis()
+            val streamExpiryMs = resolved.stream.expiresAt?.let { it * 1000L - EXPIRY_SAFETY_MARGIN_MS }
+            val expiresAt = if (streamExpiryMs != null) {
+                minOf(storedAt + DEFAULT_CACHE_TTL_MS, streamExpiryMs)
+            } else {
+                storedAt + DEFAULT_CACHE_TTL_MS
+            }
+            if (expiresAt > storedAt) {
+                synchronized(lookupCache) {
+                    lookupCache[cacheKey] = CachedMatch(resolved, expiresAt)
+                }
             }
         }
         return resolved
@@ -161,7 +199,10 @@ internal object ModulePlaybackResolver {
         request: LookupRequest,
     ): Match? {
         val loaded = ModuleManager.shared.loadModule(module) { source.substringBeforeLast('/') }
-            .getOrThrow()
+            .getOrElse { e ->
+                Timber.tag("ModulePlayback").w("Load failed for %s: %s", module.id, e.message)
+                return null
+            }
         val moduleSettings = request.settings[module.id]
         val configured = loaded.manifest.defaults + moduleSettings.orEmpty().filterValues { it.isNotBlank() }
         val selected = selectedQuality(
@@ -173,18 +214,22 @@ internal object ModulePlaybackResolver {
         val wanted = qualityForDevice(loaded, compatibleQuality(loaded, selected), supportsAtmos)
         fun settingsFor(tier: String) = configured + mapOf(
             "quality" to tier,
+            "fallbackMode" to if (tierIsLossless(tier)) "strict" else "flexible",
             "dolbyAtmos" to (wantsAtmos(tier) && supportsAtmos && !request.forceSelectedQuality).toString(),
         )
 
         val candidates = findCandidates(
             loaded = loaded,
-            query = request.query,
-            title = request.title,
-            artists = request.artists,
-            duration = request.duration,
+            queries = request.queries,
+            target = request.target,
             settings = settingsFor(wanted),
         )
-        val losslessUpgradeTier = if (request.allowLossless && !request.forceSelectedQuality && request.audioQuality != AudioQuality.LOW && !tierIsLossless(wanted)) {
+        if (candidates.isEmpty()) return null
+
+        val losslessUpgradeTier = if (
+            request.allowLossless && !request.forceSelectedQuality &&
+            request.audioQuality != AudioQuality.LOW && !tierIsLossless(wanted)
+        ) {
             listOf(compatibleQuality(loaded, "LOSSLESS"))
         } else {
             emptyList()
@@ -193,11 +238,9 @@ internal object ModulePlaybackResolver {
             listOf(wanted) +
             (if (wantsAtmos(wanted)) listOf(stereoQuality(loaded)) else emptyList()) +
             (if (wanted != "LOW") listOf("HIGH") else emptyList())).distinct()
+        val priority = request.priorityById[module.id] ?: Int.MAX_VALUE
 
         for (track in candidates) {
-            // A URL attached to search results is often just the add-on's default AAC stream.
-            // Ask the stream endpoint for each requested tier first so the quality setting can
-            // actually upgrade that result to FLAC when the add-on supports it.
             for (tier in tiers) {
                 val stream = ModuleManager.shared.getStreamUrl(
                     loaded, track.id, settingsFor(tier), hostTier(tier),
@@ -219,12 +262,10 @@ internal object ModulePlaybackResolver {
                     mimeType = mime,
                     lossless = lossless,
                     atmos = atmos,
-                    priority = request.enabledOrder.indexOf(module.id),
+                    priority = priority,
                 )
             }
 
-            // Legacy modules can put a playable URL directly on search results and have no
-            // stream endpoint. Keep those usable after all quality-aware lookups have failed.
             val directUrl = track.streamUrl?.takeIf(::validUrl) ?: continue
             val directStream = ModuleStreamResponse(
                 streamUrl = directUrl,
@@ -246,7 +287,7 @@ internal object ModulePlaybackResolver {
                 mimeType = mime,
                 lossless = lossless,
                 atmos = atmos,
-                priority = request.enabledOrder.indexOf(module.id),
+                priority = priority,
             )
         }
         return null
@@ -266,69 +307,77 @@ internal object ModulePlaybackResolver {
         if (forceSelectedQuality || !allowLossless) {
             return if (audioQuality == AudioQuality.LOW) "LOW" else "HIGH"
         }
-
         moduleSettings?.get("quality")?.takeIf { it.isNotBlank() }?.let { return it }
         if (audioQuality == AudioQuality.LOW) return "LOW"
-
-        // A manifest's default is often just its safe AAC tier. Treat that as an add-on
-        // default only when the user has explicitly saved it; otherwise try lossless and
-        // fall back through the advertised tiers above.
         return "LOSSLESS"
     }
 
     private suspend fun findCandidates(
         loaded: ModuleManager.LoadedModule,
-        query: String,
-        title: String,
-        artists: List<String>,
-        duration: Int?,
+        queries: List<String>,
+        target: ModuleTrackMatcher.Target,
         settings: Map<String, String>,
     ): List<ModuleSearchResult> {
-        var tracks = ModuleManager.shared.searchTracks(loaded, query, 8, settings)
-            .getOrThrow().tracks
-        if (tracks.isEmpty() && artists.isNotEmpty()) {
-            tracks = ModuleManager.shared.searchTracks(
-                loaded,
-                "${artists.first()} $title",
-                8,
-                settings,
-            ).getOrThrow().tracks
+        val seenIds = HashSet<String>()
+        val collected = mutableListOf<ModuleSearchResult>()
+
+        for (query in queries) {
+            val tracks = ModuleManager.shared.searchTracks(loaded, query, 10, settings)
+                .getOrNull()?.tracks.orEmpty()
+            for (track in tracks) {
+                if (track.id.isNotBlank() && seenIds.add(track.id)) {
+                    collected.add(track)
+                }
+            }
+            val matched = ModuleTrackMatcher.ranked(collected, target)
+            if (matched.isNotEmpty()) {
+                return resolveCollisions(matched, target).take(3)
+            }
         }
-
-        return tracks
-            .filter { matches(it, title, artists, duration) }
-            .sortedBy { kotlin.math.abs(it.duration - (duration ?: it.duration)) }
-            .take(2)
+        return emptyList()
     }
 
-    private fun matches(track: ModuleSearchResult, title: String, artists: List<String>, duration: Int?): Boolean {
-        val requested = normalize(title)
-        if (requested.isEmpty() || normalize(track.title) != requested) return false
-        if (artists.isNotEmpty() && artists.none { artist ->
-            val identity = normalize(artist)
-            identity.isNotEmpty() && (" " + normalize(track.artist) + " ").contains(" $identity ")
-        }) return false
-        return duration == null || duration <= 0 || track.duration <= 0 || kotlin.math.abs(track.duration - duration) <= 10
+    private fun resolveCollisions(
+        ranked: List<ModuleSearchResult>,
+        target: ModuleTrackMatcher.Target,
+    ): List<ModuleSearchResult> {
+        if (ranked.size <= 1 || !ModuleTrackMatcher.hasConflictingAlbums(ranked, target)) {
+            return ranked
+        }
+        // Multiple releases match with no album hint on the target: only proceed when
+        // one candidate is clearly more specifically credited than the others.
+        val winner = ModuleTrackMatcher.uniquelyMostCreditedCloseMatch(ranked, target)
+        return if (winner != null) listOf(winner) else emptyList()
     }
 
-    private fun normalize(value: String): String = Normalizer.normalize(value, Normalizer.Form.NFKD)
-        .replace(Regex("\\p{M}+"), "")
-        .lowercase(Locale.ROOT)
-        .replace(Regex("\\s*[\\[(](?:feat\\.?|ft\\.?|featuring)\\s+[^\\])]*[\\])]"), "")
-        .replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
+    /** Rejects malformed, non-HTTP, placeholder, and doubled-origin URLs before playback. */
+    internal fun validUrl(value: String): Boolean {
+        val trimmed = value.trim()
+        if (trimmed.isEmpty()) return false
+        val parsed = trimmed.toHttpUrlOrNull() ?: return false
+        if (parsed.scheme !in setOf("https", "http") || parsed.host.isBlank()) return false
+        val path = parsed.encodedPath
+        if (path.endsWith("/undefined") || path.endsWith("/null")) return false
+        val schemeEnd = trimmed.indexOf("://")
+        if (schemeEnd >= 0) {
+            val originEnd = trimmed.indexOf('/', schemeEnd + 3)
+            if (originEnd >= 0 && trimmed.indexOf(trimmed.substring(0, originEnd), originEnd) >= 0) {
+                return false
+            }
+        }
+        return true
+    }
 
-    private fun validUrl(value: String): Boolean = runCatching {
-        val uri = URI(value)
-        uri.scheme in setOf("https", "http") && !uri.host.isNullOrBlank() &&
-            !uri.path.orEmpty().endsWith("/undefined") && !uri.path.orEmpty().endsWith("/null")
-    }.getOrDefault(false)
+    private fun safePath(url: String): String =
+        url.toHttpUrlOrNull()?.encodedPath
+            ?: runCatching { URI(url).path.orEmpty() }.getOrDefault("")
 
     internal fun mimeType(stream: ModuleStreamResponse, track: ModuleSearchResult, url: String): String {
         stream.track?.mimeType?.takeIf { it.startsWith("audio/", true) }?.let { return it }
         stream.mimeType?.takeIf { it.startsWith("audio/", true) }?.let { return it }
         val resolved = listOfNotNull(stream.track?.format, stream.track?.codec, stream.track?.audioQuality)
         val description = (if (resolved.any { it.isNotBlank() }) resolved else listOf(track.audioQuality, track.format))
-            .plus(URI(url).path)
+            .plus(safePath(url))
             .joinToString(" ").uppercase(Locale.ROOT)
         return when {
             "EAC3" in description || "EC-3" in description || "ATMOS" in description -> "audio/mp4; codecs=\"ec-3\""
@@ -374,6 +423,7 @@ internal object ModulePlaybackResolver {
 
     fun Match.playbackData(meta: PlayerResponse?): YTPlayerUtils.PlaybackData {
         val url = requireNotNull(stream.streamUrl)
+        val path = safePath(url)
         val tier = when { atmos -> "DOLBY_ATMOS"; lossless -> "LOSSLESS"; else -> stream.track?.audioQuality ?: "HIGH" }
         val rate = stream.track?.sampleRate?.let { if (it < 1000) (it * 1000).toInt() else it.toInt() }
         val bitrate = stream.track?.bitrate?.let { if (it < 10_000) it * 1000 else it }
@@ -405,14 +455,13 @@ internal object ModulePlaybackResolver {
                 audioTrack = null,
             ),
             streamUrl = url,
-            // The module contract supplies no expiry. Keep service caching conservative.
             streamExpiresInSeconds = stream.expiresAt?.let {
                 (it - System.currentTimeMillis() / 1000 - 10).coerceIn(0L, 30L).toInt()
             } ?: 30,
             isSpineStream = true,
-            isDashStream = stream.streamType.equals("dash", true) || URI(url).path.orEmpty().endsWith(".mpd", true),
+            isDashStream = stream.streamType.equals("dash", true) || path.endsWith(".mpd", true),
             isHlsStream = stream.streamType.equals("hls", true) || stream.mimeType.orEmpty().contains("mpegurl", true) ||
-                URI(url).path.orEmpty().endsWith(".m3u8", true),
+                path.endsWith(".m3u8", true),
         )
     }
 }

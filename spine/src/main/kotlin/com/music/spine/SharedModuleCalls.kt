@@ -54,11 +54,22 @@ internal class SharedModuleCalls<T>(private val ttlMs: Long) {
         work?.cancel()
     }
 
+    fun removeWhere(predicate: (String) -> Boolean) {
+        val cancelled = synchronized(entries) {
+            val matching = entries.entries.filter { predicate(it.key) }
+            val works = matching.map { it.value.work }
+            matching.forEach { entries.remove(it.key) }
+            works
+        }
+        cancelled.forEach { it.cancel() }
+    }
+
     fun clear() {
         val pending = synchronized(entries) {
             entries.values.map { it.work }.also { entries.clear() }
         }
         pending.forEach { it.cancel() }
     }
+
     private fun now() = System.nanoTime() / 1_000_000
 }

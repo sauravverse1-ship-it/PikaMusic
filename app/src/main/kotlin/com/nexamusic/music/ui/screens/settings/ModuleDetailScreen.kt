@@ -34,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,7 +43,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.datastore.preferences.core.edit
 import androidx.navigation.NavController
+import com.music.spine.EclipseAddon
 import com.nexamusic.music.LocalPlayerAwareWindowInsets
 import com.nexamusic.music.R
 import com.nexamusic.music.constants.EnabledModulesKey
@@ -51,7 +54,13 @@ import com.nexamusic.music.constants.FetchedModulesKey
 import com.nexamusic.music.ui.component.ModernSwitch
 import com.nexamusic.music.ui.theme.AppleTokens
 import com.nexamusic.music.ui.utils.backToMain
+import com.nexamusic.music.utils.ModulePlaybackResolver
+import com.nexamusic.music.utils.dataStore
 import com.nexamusic.music.utils.rememberPreference
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import com.music.spine.ModuleManager
@@ -79,40 +88,52 @@ fun ModuleDetailScreen(
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val (fetchedJson, _) = rememberPreference(FetchedModulesKey, defaultValue = "[]")
-    val module = remember(fetchedJson, moduleId) {
-        runCatching {
-            moduleDetailJson.decodeFromString<List<SpineModule>>(fetchedJson)
-                .firstOrNull { it.id == moduleId }
-        }.getOrNull()
+    val module by produceState<SpineModule?>(initialValue = null, key1 = fetchedJson, key2 = moduleId) {
+        value = withContext(Dispatchers.Default) {
+            runCatching {
+                moduleDetailJson.decodeFromString<List<SpineModule>>(fetchedJson)
+                    .firstOrNull { it.id == moduleId }
+            }.getOrNull()
+        }
     }
     var runtime by remember(moduleId) { mutableStateOf<ModuleManager.LoadedModule?>(null) }
+    var checkStatus by remember(moduleId) { mutableStateOf<String?>(null) }
     LaunchedEffect(module) {
-        val descriptor = module?.takeIf { it.download.startsWith("https://") } ?: return@LaunchedEffect
-        ModuleManager.cacheDir = context.filesDir.resolve("module-scripts")
-        runtime = ModuleManager.shared.loadModule(descriptor).getOrNull()
+        val descriptor = module?.takeIf { EclipseAddon.isAllowedUrl(it.download) } ?: return@LaunchedEffect
+        val loaded = withContext(Dispatchers.IO) {
+            ModuleManager.cacheDir = context.filesDir.resolve("module-scripts")
+            withTimeoutOrNull(15_000L) {
+                ModuleManager.shared.loadModule(descriptor)
+            }?.getOrNull()
+        }
+        runtime = loaded
     }
     val qualityOptions = runtime?.manifest?.settings?.get("quality")?.options
         ?.takeIf { it.isNotEmpty() }?.map { it.label to it.value } ?: QUALITY_OPTIONS
     val qualityDefault = runtime?.manifest?.defaults?.get("quality").orEmpty()
-    val (enabledJson, onEnabledJsonChange) = rememberPreference(EnabledModulesKey, defaultValue = "[]")
-    val (moduleSettingsJson, onModuleSettingsJsonChange) = rememberPreference(ModuleSettingsKey, defaultValue = "{}")
+    val (enabledJson, _) = rememberPreference(EnabledModulesKey, defaultValue = "[]")
+    val (moduleSettingsJson, _) = rememberPreference(ModuleSettingsKey, defaultValue = "{}")
 
     val enabledIds = remember(enabledJson) {
         runCatching {
             val arr = JSONArray(enabledJson)
-            (0 until arr.length()).map { arr.getString(it) }.toSet()
+            (0 until arr.length()).mapNotNull { arr.optString(it).takeIf(String::isNotBlank) }.toSet()
         }.getOrElse { emptySet<String>() }
     }
 
     val isEnabled = enabledIds.contains(moduleId)
 
     fun toggleEnabled() {
-        val current = enabledIds.toMutableSet()
-        if (current.contains(moduleId)) current.remove(moduleId) else current.add(moduleId)
-        val arr = JSONArray()
-        current.forEach { arr.put(it) }
-        ModuleManager.shared.unloadModule(moduleId)
-        onEnabledJsonChange(arr.toString())
+        scope.launch(Dispatchers.IO) {
+            context.dataStore.edit { prefs ->
+                val arr = runCatching { JSONArray(prefs[EnabledModulesKey] ?: "[]") }.getOrElse { JSONArray() }
+                val current = (0 until arr.length()).mapNotNull { arr.optString(it).takeIf(String::isNotBlank) }.distinct()
+                val updated = if (moduleId in current) current - moduleId else current + moduleId
+                prefs[EnabledModulesKey] = JSONArray(updated).toString()
+            }
+            ModuleManager.shared.unloadModule(moduleId)
+            ModulePlaybackResolver.clearCache()
+        }
     }
 
     val moduleSettings = remember(moduleSettingsJson) {
@@ -126,12 +147,17 @@ fun ModuleDetailScreen(
     }
 
     fun updateModuleSetting(key: String, value: String) {
-        val obj = runCatching { JSONObject(moduleSettingsJson) }.getOrElse { JSONObject() }
-        val inner = obj.optJSONObject(moduleId) ?: JSONObject()
-        inner.put(key, value)
-        ModuleManager.shared.unloadModule(moduleId)
-        obj.put(moduleId, inner)
-        onModuleSettingsJsonChange(obj.toString())
+        scope.launch(Dispatchers.IO) {
+            context.dataStore.edit { prefs ->
+                val obj = runCatching { JSONObject(prefs[ModuleSettingsKey] ?: "{}") }.getOrElse { JSONObject() }
+                val inner = obj.optJSONObject(moduleId) ?: JSONObject()
+                inner.put(key, value)
+                obj.put(moduleId, inner)
+                prefs[ModuleSettingsKey] = obj.toString()
+            }
+            ModuleManager.shared.unloadModule(moduleId)
+            ModulePlaybackResolver.clearCache()
+        }
     }
 
     var qualityExpanded by remember { mutableStateOf(false) }
@@ -140,7 +166,6 @@ fun ModuleDetailScreen(
     val currentQuality = moduleSettings["quality"] ?: ""
     val currentTidalQuality = moduleSettings["tidalQuality"] ?: ""
     var checking by remember(moduleId) { mutableStateOf(false) }
-    var checkStatus by remember(moduleId) { mutableStateOf<String?>(null) }
 
     SettingsPage(
         navController = navController,
@@ -204,19 +229,30 @@ fun ModuleDetailScreen(
                 stringResource(R.string.module_status),
                 if (isEnabled) stringResource(R.string.enabled) else stringResource(R.string.disabled)
             )
-            module?.takeIf { it.download.startsWith("https://") }?.let { descriptor ->
+            module?.takeIf { EclipseAddon.isAllowedUrl(it.download) }?.let { descriptor ->
                 com.nexamusic.music.ui.ios.compat.TextButton(
                     enabled = !checking,
                     onClick = {
                         scope.launch {
                             checking = true
                             try {
-                                ModuleManager.cacheDir = context.filesDir.resolve("module-scripts")
-                                val result = ModuleManager.shared.loadModule(descriptor)
+                                val result = withContext(Dispatchers.IO) {
+                                    ModuleManager.cacheDir = context.filesDir.resolve("module-scripts")
+                                    withTimeoutOrNull(18_000L) {
+                                        ModuleManager.shared.loadModule(descriptor)
+                                    } ?: Result.failure(IllegalStateException("Timed out loading module"))
+                                }
                                 runtime = result.getOrNull()
-                                checkStatus = context.getString(
-                                    if (result.isSuccess) R.string.module_ready else R.string.module_load_failed,
-                                )
+                                checkStatus = if (result.isSuccess) {
+                                    context.getString(R.string.module_ready)
+                                } else {
+                                    result.exceptionOrNull()?.message?.take(100)
+                                        ?: context.getString(R.string.module_load_failed)
+                                }
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (e: Exception) {
+                                checkStatus = e.message?.take(100) ?: context.getString(R.string.module_load_failed)
                             } finally {
                                 checking = false
                             }

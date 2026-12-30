@@ -50,4 +50,42 @@ class ModuleProtocolTest {
         assertEquals(1, calls.get("key") { Result.success(1) }.getOrThrow())
         assertEquals(2, calls.get("key") { Result.success(2) }.getOrThrow())
     }
+
+    @Test fun `removeWhere clears only matching module entries`() = runBlocking {
+        val calls = SharedModuleCalls<Int>(60_000)
+        val count = AtomicInteger()
+        assertEquals(1, calls.get("4:modA|q") { Result.success(count.incrementAndGet()) }.getOrThrow())
+        assertEquals(2, calls.get("4:modB|q") { Result.success(count.incrementAndGet()) }.getOrThrow())
+        calls.removeWhere { it.startsWith("4:modA|") }
+        assertEquals(3, calls.get("4:modA|q") { Result.success(count.incrementAndGet()) }.getOrThrow())
+        assertEquals(2, calls.get("4:modB|q") { Result.success(count.incrementAndGet()) }.getOrThrow())
+    }
+
+    @Test fun `module index ignores malformed JSON blank IDs and excluded categories`() {
+        assertTrue(ModuleIndex.parseModules(json, "not json").isEmpty())
+        assertTrue(ModuleIndex.parseModules(json, "[]").isEmpty())
+        val parsed = ModuleIndex.parseModules(
+            json,
+            """{
+                "category:modules": [
+                    {"id":"","name":"No ID","download":"a.js"},
+                    {"id":"valid","name":"","download":"a.js"},
+                    {"id":"valid","name":"Dup","download":"b.js"},
+                    {"id":"no-dl","name":"No DL","download":""}
+                ],
+                "category:testing": [{"id":"test-only","name":"Test","download":"t.js"}]
+            }""",
+        )
+        assertEquals(listOf("valid"), parsed.map { it.id })
+        assertEquals("valid", parsed.single().name)
+    }
+
+    @Test fun `JsLiteral escapes quotes and JS line terminators`() {
+        val encoded = JsLiteral.encode("a\"b\u2028c\u2029d")
+        assertTrue(encoded.contains("\\\""))
+        assertTrue(encoded.contains("\\u2028"))
+        assertTrue(encoded.contains("\\u2029"))
+        assertFalse(encoded.contains("\u2028"))
+        assertFalse(encoded.contains("\u2029"))
+    }
 }
