@@ -60,6 +60,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.nexamusic.music.R
+import com.nexamusic.music.ui.theme.comic.comicCardTexture
+import com.nexamusic.music.ui.theme.comic.comicRegistrationTicks
 
 import kotlinx.coroutines.delay
 
@@ -107,6 +109,12 @@ fun DefaultDialog(
                 .dialogEnter()
                 .clip(glassShape)
                 .background(glassFill)
+                .then(
+                    if (isComic) Modifier
+                        .comicCardTexture(comicPalette, comicConfig, scale = 0.75f)
+                        .comicRegistrationTicks(comicPalette.ink.copy(alpha = 0.28f), tickLengthDp = 7.dp, insetDp = 6.dp)
+                    else Modifier
+                )
                 .border(
                     width = if (isComic) comicConfig.inkThicknessDp.coerceIn(1.8f, 3.2f).dp else 0.9.dp,
                     brush = glassRim,

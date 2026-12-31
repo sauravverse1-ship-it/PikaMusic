@@ -30,10 +30,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.luminance
+import com.nexamusic.music.ui.theme.comic.comicCardTexture
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -214,7 +216,9 @@ fun OverlayMenu(
                     .then(
                         when {
                             isComic -> Modifier
+                                .clip(shape)
                                 .background(comicPalette.paper, shape)
+                                .comicCardTexture(comicPalette, comicConfig, scale = 0.75f)
                                 .border(comicConfig.inkThicknessDp.coerceIn(1.4f, 2.4f).dp, comicPalette.deepInk, shape)
                             paperSpec != null -> Modifier.paperCardChrome(
                                 spec = paperSpec,

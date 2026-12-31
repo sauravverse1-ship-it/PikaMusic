@@ -104,6 +104,8 @@ fun PikaComicQueueScreen(
         modifier = modifier
             .fillMaxSize()
             .background(palette.paper)
+            .comicPaperGrain(inkColor = palette.ink, intensity = (0.04f + config.paperGrainIntensity * 0.08f) * config.libraryTextureScale.coerceIn(0.3f, 1.4f))
+            .comicScreentonePattern(lineColor = palette.ink.copy(alpha = 0.03f * config.libraryTextureScale.coerceIn(0.3f, 1.4f)), spacingDp = 8.dp)
             .comicPaperGrain(inkColor = palette.ink, intensity = subtleGrain),
     ) {
         // Editorial header

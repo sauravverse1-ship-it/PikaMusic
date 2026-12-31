@@ -3,6 +3,9 @@ package com.nexamusic.music.ui.theme.comic
 import android.graphics.Bitmap
 import android.graphics.Canvas as AndroidCanvas
 import android.graphics.Paint as AndroidPaint
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -170,4 +173,132 @@ fun Modifier.comicNewsprintRule(
         drawLine(color, Offset(0f, thick * 0.5f), Offset(size.width, thick * 0.5f), thick)
         drawLine(color.copy(alpha = color.alpha * 0.65f), Offset(0f, thick + gap), Offset(size.width, thick + gap), thin)
     }
+}
+
+/**
+ * Reusable comic cardstock texture for menus, sheets, settings groups, dialogs, and mini-player.
+ * Combines GPU-cached cotton-paper grain with subtle 45° manga screentone line shading.
+ */
+fun Modifier.comicCardTexture(
+    palette: ComicPalette,
+    config: ComicUniverseConfig,
+    scale: Float = 1f,
+): Modifier {
+    val grainAlpha = (0.04f + config.paperGrainIntensity * 0.08f) * scale * config.textureIntensity.coerceIn(0.15f, 1f) * 2.2f
+    val toneAlpha = (0.025f + config.halftoneDensity * 0.045f) * scale * config.textureIntensity.coerceIn(0.15f, 1f) * 2.0f
+    return this
+        .comicPaperGrain(
+            inkColor = palette.ink,
+            intensity = grainAlpha.coerceIn(0.02f, 0.14f),
+        )
+        .comicScreentonePattern(
+            lineColor = palette.ink.copy(alpha = toneAlpha.coerceIn(0.015f, 0.08f)),
+            spacingDp = 7.dp,
+            strokeDp = 0.75.dp,
+        )
+}
+
+/**
+ * Full-screen non-interactive **Comic & Manga Print Texture Overlay** rendered across the
+ * entire app (Home, Library, Search, Explore, Settings, Album, Artist, Playlist) when
+ * Pika Comic is enabled. All tiles are GPU-cached once via [drawWithCache].
+ */
+@androidx.compose.runtime.Composable
+fun ComicAppTextureOverlay(
+    modifier: Modifier = Modifier,
+) {
+    val palette = LocalPikaComicPalette.current
+    val config = LocalComicConfig.current
+    val libScale = config.libraryTextureScale.coerceIn(0.2f, 1.5f)
+    val texBoost = config.textureIntensity.coerceIn(0.15f, 1.0f)
+    val grainStrength = ((0.038f + config.paperGrainIntensity * 0.085f) * libScale * (0.65f + texBoost * 0.6f))
+        .coerceIn(0.028f, 0.12f)
+    val toneAlpha = ((0.035f + config.halftoneDensity * 0.06f) * libScale * (0.6f + texBoost * 0.6f))
+        .coerceIn(0.025f, 0.09f)
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            // 1. Whole-screen vintage newsprint grain
+            .comicPaperGrain(
+                inkColor = palette.ink,
+                intensity = grainStrength,
+                tilePx = 112,
+            )
+            // 2. Optional subtle topographic print isolines
+            .then(
+                if (config.topographicVisible) {
+                    Modifier.comicTopographicContours(
+                        lineColor = palette.ink.copy(alpha = 0.045f * libScale),
+                        lineCount = 6,
+                    )
+                } else {
+                    Modifier
+                }
+            )
+            // 3. Manga diagonal screentone corner wedges + Ben-Day edge fade (leaves center text crisp)
+            .drawWithCache {
+                val w = size.width
+                val h = size.height
+                val hatchColor = palette.ink.copy(alpha = toneAlpha)
+                val accentDot = palette.red.copy(alpha = (toneAlpha * 0.65f).coerceAtMost(0.055f))
+                val hatchPath = Path()
+                val step = 11.dp.toPx()
+                val wedge = (minOf(w, h) * 0.34f).coerceAtLeast(120f)
+                // Top-right corner manga hatch wedge
+                var d = 0f
+                while (d < wedge) {
+                    hatchPath.moveTo(w - d, 0f)
+                    hatchPath.lineTo(w, d)
+                    d += step
+                }
+                // Bottom-left corner manga hatch wedge
+                d = 0f
+                while (d < wedge) {
+                    hatchPath.moveTo(0f, h - d)
+                    hatchPath.lineTo(d, h)
+                    d += step
+                }
+                // Tiny Ben-Day dots along top & bottom margins
+                val dotStep = 14.dp.toPx()
+                val dotRadius = (1.15.dp.toPx() * (0.7f + config.halftoneDensity)).coerceIn(0.8f, 2.2f)
+                val topBand = h * 0.09f
+                val bottomBand = h * 0.91f
+                onDrawBehind {
+                    drawPath(hatchPath, color = hatchColor, style = Stroke(width = 0.9.dp.toPx()))
+                    // Subtle accent halftone dot band at very top & bottom edges
+                    var y = dotStep * 0.5f
+                    var row = 0
+                    while (y < topBand) {
+                        val fade = (1f - y / topBand).coerceIn(0f, 1f)
+                        var x = if (row % 2 == 0) dotStep * 0.5f else dotStep
+                        while (x < w) {
+                            drawCircle(accentDot.copy(alpha = accentDot.alpha * fade), dotRadius * (0.55f + 0.45f * fade), Offset(x, y))
+                            x += dotStep
+                        }
+                        y += dotStep
+                        row++
+                    }
+                    y = bottomBand
+                    row = 0
+                    while (y < h) {
+                        val fade = ((y - bottomBand) / (h - bottomBand).coerceAtLeast(1f)).coerceIn(0f, 1f)
+                        var x = if (row % 2 == 0) dotStep * 0.5f else dotStep
+                        while (x < w) {
+                            drawCircle(hatchColor.copy(alpha = hatchColor.alpha * fade), dotRadius * (0.5f + 0.5f * fade), Offset(x, y))
+                            x += dotStep
+                        }
+                        y += dotStep
+                        row++
+                    }
+                }
+            }
+            // 4. Crisp print-press crop/registration marks inside outer screen corners
+            .comicRegistrationTicks(
+                color = palette.ink.copy(alpha = (0.20f + texBoost * 0.14f).coerceAtMost(0.36f)),
+                tickLengthDp = 9.dp,
+                insetDp = 8.dp,
+                strokeDp = 1.dp,
+            ),
+    )
 }

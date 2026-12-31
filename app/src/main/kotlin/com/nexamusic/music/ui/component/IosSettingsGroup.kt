@@ -46,6 +46,8 @@ import com.nexamusic.music.ui.ios.foundation.LocalIosTextStyle
 import com.nexamusic.music.ui.screens.settings.SettingsDesign
 import com.nexamusic.music.ui.theme.paperCardChrome
 import com.nexamusic.music.ui.theme.paperStampTile
+import com.nexamusic.music.ui.theme.comic.comicCardTexture
+import com.nexamusic.music.ui.theme.comic.comicRegistrationTicks
 
 /**
  * An iOS inset-grouped settings section: a sentence-case header over one rounded card
@@ -109,7 +111,9 @@ fun IosSettingsGroup(
                         isComic -> Modifier
                             .clip(cardShape)
                             .background(comicPalette.paper)
+                            .comicCardTexture(comicPalette, comicConfig, scale = 0.7f)
                             .border(comicConfig.inkThicknessDp.coerceIn(1.5f, 3f).dp, comicPalette.deepInk, cardShape)
+                            .comicRegistrationTicks(comicPalette.ink.copy(alpha = 0.25f), tickLengthDp = 6.dp, insetDp = 4.dp)
                         paperSpec != null -> Modifier.paperCardChrome(paperSpec, cardShape, cornerRadiusDp = cardRadius)
                         else -> Modifier
                             .clip(cardShape)

@@ -19,6 +19,7 @@ import com.nexamusic.music.ui.theme.isHueless
 import com.nexamusic.music.utils.rememberPreference
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.luminance
+import com.nexamusic.music.ui.theme.comic.comicCardTexture
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.Spring
@@ -258,6 +259,7 @@ private fun AppFloatingNavBarChrome(
         isComic -> Modifier
             .clip(NavBarShape)
             .background(comicPalette.paper.copy(alpha = 0.96f))
+            .comicCardTexture(comicPalette, comicConfig, scale = 0.65f)
             .border(comicConfig.inkThicknessDp.coerceIn(1.2f, 2.0f).dp, comicPalette.deepInk.copy(alpha = 0.88f), NavBarShape)
         useGlass -> Modifier.liquidGlass(
             config = glassConfig,

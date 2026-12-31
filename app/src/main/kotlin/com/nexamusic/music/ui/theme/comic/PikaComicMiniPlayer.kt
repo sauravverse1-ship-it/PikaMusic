@@ -58,6 +58,7 @@ fun PikaComicMiniPlayer(
             .padding(horizontal = 12.dp, vertical = 4.dp)
             .clip(shape)
             .background(palette.paper.copy(alpha = 0.97f))
+            .comicCardTexture(palette = palette, config = config, scale = 0.75f)
             .border(config.inkThicknessDp.coerceIn(1.3f, 2.2f).dp, palette.deepInk.copy(alpha = 0.9f), shape)
             .clickable(onClick = onExpand),
     ) {

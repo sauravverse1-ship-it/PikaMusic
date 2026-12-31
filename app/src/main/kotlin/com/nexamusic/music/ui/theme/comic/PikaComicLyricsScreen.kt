@@ -164,6 +164,8 @@ fun PikaComicLyricsScreen(
         modifier = modifier
             .fillMaxSize()
             .background(palette.paper)
+            .comicPaperGrain(inkColor = palette.ink, intensity = (0.04f + config.paperGrainIntensity * 0.08f) * config.lyricsTextureScale.coerceIn(0.3f, 1.4f))
+            .comicScreentonePattern(lineColor = palette.ink.copy(alpha = 0.03f * config.lyricsTextureScale.coerceIn(0.3f, 1.4f)), spacingDp = 8.dp)
             .comicPaperGrain(inkColor = palette.ink, intensity = subtleGrain)
             .then(
                 if (config.topographicVisible) {
@@ -240,6 +242,8 @@ fun PikaComicLyricsScreen(
                             onDismissRequest = { showMenu = false },
                             modifier = Modifier
                                 .background(palette.paper)
+            .comicPaperGrain(inkColor = palette.ink, intensity = (0.04f + config.paperGrainIntensity * 0.08f) * config.lyricsTextureScale.coerceIn(0.3f, 1.4f))
+            .comicScreentonePattern(lineColor = palette.ink.copy(alpha = 0.03f * config.lyricsTextureScale.coerceIn(0.3f, 1.4f)), spacingDp = 8.dp)
                                 .border(stroke, palette.deepInk, RoundedCornerShape(6.dp)),
                         ) {
                             DropdownMenuItem(

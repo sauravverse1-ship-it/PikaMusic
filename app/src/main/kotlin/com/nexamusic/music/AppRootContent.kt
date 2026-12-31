@@ -1641,7 +1641,13 @@ internal fun AppRootContent(
                     com.nexamusic.music.constants.ShowDecorationsInPlayerKey,
                     defaultValue = true,
                 )
-                if (showDecorationsInPlayer || !playerBottomSheetState.isExpanded) {
+                if (com.nexamusic.music.ui.theme.comic.LocalPikaComicEnabled.current &&
+                    !com.nexamusic.music.ui.theme.comic.LocalPikaRoninEnabled.current
+                ) {
+                    com.nexamusic.music.ui.theme.comic.ComicAppTextureOverlay(
+                        modifier = Modifier.zIndex(45f),
+                    )
+                } else if (showDecorationsInPlayer || !playerBottomSheetState.isExpanded) {
                     com.nexamusic.music.ui.theme.AppDecorationOverlay(
                         theme = decorationTheme,
                         spec = resolvedDecorationSpec,

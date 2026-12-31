@@ -34,10 +34,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
+import com.nexamusic.music.ui.theme.comic.comicCardTexture
+import com.nexamusic.music.ui.theme.comic.comicRegistrationTicks
 import com.nexamusic.music.constants.SheetCornerRadiusKey
 import com.nexamusic.music.ui.component.shapes.ContinuousRoundedRectangle
 import com.nexamusic.music.ui.component.backdrop.Backdrop
@@ -155,12 +158,15 @@ fun BottomSheetPage(
                                 .then(
                                     when {
                                         isComic -> Modifier
+                                            .clip(ContinuousRoundedRectangle(22.dp))
                                             .background(comicPalette.paper, ContinuousRoundedRectangle(22.dp))
+                                            .comicCardTexture(comicPalette, comicConfig, scale = 0.75f)
                                             .border(
                                                 comicConfig.inkThicknessDp.coerceIn(1.5f, 2.5f).dp,
                                                 comicPalette.deepInk,
                                                 ContinuousRoundedRectangle(22.dp),
                                             )
+                                            .comicRegistrationTicks(comicPalette.ink.copy(alpha = 0.28f), tickLengthDp = 7.dp, insetDp = 6.dp)
                                         paperSpec != null -> Modifier.paperCardChrome(
                                             spec = paperSpec,
                                             shape = ContinuousRoundedRectangle(18.dp),
