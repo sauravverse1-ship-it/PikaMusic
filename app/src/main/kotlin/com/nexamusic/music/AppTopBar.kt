@@ -338,6 +338,27 @@ private fun TopBarThemeSticker(
                 drawCircle(Color(0xFFFFB454), radius = w * 0.18f, center = Offset(cx, cy))
                 drawCircle(Color(0xFF2B1D14), radius = w * 0.06f, center = Offset(cx, cy))
             }
+            AppDecorationTheme.BMW_M_EDITION -> {
+                // Slanted 3-bar BMW Motorsport M-stripes badge
+                val skew = w * 0.16f
+                val sw = w * 0.18f
+                val gap = w * 0.055f
+                val topY = h * 0.20f
+                val botY = h * 0.80f
+                val startX = cx - (sw * 1.5f + gap)
+                val colors = arrayOf(Color(0xFF1C69D4), Color(0xFF2D2B88), Color(0xFFE7222E))
+                for (i in 0 until 3) {
+                    val bx = startX + i * (sw + gap)
+                    val p = Path().apply {
+                        moveTo(bx + skew, topY)
+                        lineTo(bx + skew + sw, topY)
+                        lineTo(bx - skew * 0.4f + sw, botY)
+                        lineTo(bx - skew * 0.4f, botY)
+                        close()
+                    }
+                    drawPath(p, color = colors[i])
+                }
+            }
             AppDecorationTheme.PINTEREST_PAPER,
             AppDecorationTheme.NEO_PAPER -> {
                 // Editorial paper stamp badge

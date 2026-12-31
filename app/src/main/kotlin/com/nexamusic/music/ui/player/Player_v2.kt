@@ -96,6 +96,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import com.nexamusic.music.ui.component.heroFootLiveBlur
 import com.nexamusic.music.constants.SliderStyle
 import com.nexamusic.music.constants.SliderStyleKey
+import com.nexamusic.music.ui.component.BmwCarSeekBar
 import com.nexamusic.music.ui.component.HookPlaySummaryPill
 import com.nexamusic.music.ui.component.HookWindowRailOverlay
 import com.nexamusic.music.ui.component.PlayerSliderTrack
@@ -2312,7 +2313,18 @@ private fun V2SeekSection(
             .height(if (sliderStyle == SliderStyle.WAVEFORM) 40.dp else 28.dp),
         contentAlignment = Alignment.Center,
     ) {
-        when (sliderStyle) {
+        val isBmwTheme = com.nexamusic.music.ui.theme.LocalAppDecorationTheme.current == com.nexamusic.music.ui.theme.AppDecorationTheme.BMW_M_EDITION
+        if (isBmwTheme) {
+            BmwCarSeekBar(
+                value = positionProvider().coerceIn(0, duration.coerceAtLeast(1)).toFloat(),
+                valueRange = 0f..duration.coerceAtLeast(1).toFloat(),
+                onValueChange = { if (enabled) onScrub(it.toLong()) },
+                onValueChangeFinished = { if (enabled) onScrubEnd() },
+                enabled = enabled && duration > 0,
+                isPlaying = isPlayingForWave,
+                modifier = Modifier.fillMaxWidth().requiredHeight(48.dp).flamingoChrome(additiveChrome),
+            )
+        } else when (sliderStyle) {
             SliderStyle.SLIM -> Slider(
                 value = positionProvider().coerceIn(0, duration.coerceAtLeast(1)).toFloat(),
                 valueRange = 0f..duration.coerceAtLeast(1).toFloat(),

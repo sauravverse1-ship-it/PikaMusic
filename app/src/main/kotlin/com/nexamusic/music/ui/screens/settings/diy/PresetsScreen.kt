@@ -445,6 +445,17 @@ private val BUILT_IN_PRESETS = listOf(
         glassEnabled = true,
     ),
     BuiltInLookPreset(
+        id = "bmw_m_edition",
+        name = "BMW M Edition",
+        subtitle = "Carbon · M-Stripes · RPM",
+        theme = AppDecorationTheme.BMW_M_EDITION,
+        slider = SliderStyle.NEON_PULSE,
+        lyrics = LyricsAnimationStyle.GLOW,
+        colors = listOf(Color(0xFF080B11), Color(0xFF1C69D4), Color(0xFFE7222E)),
+        accent = Color(0xFF1C69D4),
+        glassEnabled = true,
+    ),
+    BuiltInLookPreset(
         id = "amoled_vinyl",
         name = "AMOLED Vinyl",
         subtitle = "Pure Black · Needle",

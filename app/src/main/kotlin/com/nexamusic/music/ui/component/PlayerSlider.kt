@@ -8,12 +8,25 @@ package com.nexamusic.music.ui.component
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import com.nexamusic.music.ui.theme.AppDecorationTheme
+import com.nexamusic.music.ui.theme.appVibrator
+import com.nexamusic.music.ui.theme.playOneShotHaptic
 import com.nexamusic.music.ui.utils.Motion
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -471,6 +484,16 @@ fun ThemedSeekBarCanvas(
     val p = fraction.coerceIn(0f, 1f)
     val overrideControls = com.nexamusic.music.ui.theme.LocalThemeOverrideControls.current
     val decorSpec = if (overrideControls) com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current else null
+    if (decorSpec?.theme == AppDecorationTheme.BMW_M_EDITION) {
+        BmwCarSeekBarCanvas(
+            fraction = p,
+            isPlaying = true,
+            isScrubbing = false,
+            hookWindow = hookWindow,
+            modifier = modifier,
+        )
+        return
+    }
     val themeActive = when (decorSpec?.theme) {
         com.nexamusic.music.ui.theme.AppDecorationTheme.REM_RAM -> Color(0xFF38BDF8)
         com.nexamusic.music.ui.theme.AppDecorationTheme.REZERO_SPIRIT -> Color(0xFFC4B5FD)
@@ -724,5 +747,309 @@ fun ThemedSeekBarCanvas(
                 drawLine(activeColor, Offset(left, midY), Offset(headX, midY), 4.dp.toPx(), StrokeCap.Round)
             }
         }
+    }
+}
+
+/**
+ * Interactive animated BMW M-Series car-themed seek bar.
+ * Features a carbon-fiber rail, precision RPM tachometer graduation ticks with amber/crimson
+ * redline zone, sweeping Motorsport speed-shimmer gradient, glowing twin Angel-Eye headlight
+ * thumb with forward beam cone, trailing exhaust sparks, and 5% OEM-reliable haptic RPM ticks.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BmwCarSeekBar(
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+    onValueChange: (Float) -> Unit,
+    onValueChangeFinished: () -> Unit,
+    enabled: Boolean,
+    isPlaying: Boolean,
+    modifier: Modifier = Modifier,
+    showAutomix: Boolean = true,
+) {
+    val context = LocalContext.current
+    val vibrator = remember(context) { context.appVibrator() }
+    val interactionSource = remember { MutableInteractionSource() }
+    val isDragged by interactionSource.collectIsDraggedAsState()
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scrubbing = isDragged || isPressed
+
+    val lastTickBucket = remember { mutableIntStateOf(-1) }
+    val safeEnd = valueRange.endInclusive.coerceAtLeast(valueRange.start + 0.001f)
+    val safeVal = value.coerceIn(valueRange.start, safeEnd)
+    val frac = calcFraction(valueRange.start, safeEnd, safeVal)
+
+    LaunchedEffect(frac, scrubbing) {
+        if (scrubbing) {
+            val bucket = (frac * 20f).toInt()
+            if (bucket != lastTickBucket.intValue) {
+                lastTickBucket.intValue = bucket
+                val amp = if (frac >= 0.76f) 195 else 115
+                playOneShotHaptic(vibrator, ms = 9L, amplitude = amp)
+            }
+        } else {
+            lastTickBucket.intValue = -1
+        }
+    }
+
+    Slider(
+        value = safeVal,
+        valueRange = valueRange.start..safeEnd,
+        onValueChange = onValueChange,
+        onValueChangeFinished = onValueChangeFinished,
+        enabled = enabled,
+        interactionSource = interactionSource,
+        thumb = { SpacerThumb() },
+        track = { sliderState ->
+            val range = sliderState.valueRange
+            val f = calcFraction(range.start, range.endInclusive, sliderState.value)
+            val hookWindow = if (showAutomix) AppSettings.hookPlayWindow.value?.fractionRange else null
+            BmwCarSeekBarCanvas(
+                fraction = f,
+                isPlaying = isPlaying,
+                isScrubbing = scrubbing,
+                hookWindow = hookWindow,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(28.dp),
+            )
+        },
+        modifier = modifier,
+    )
+}
+
+/**
+ * Draw-only animated BMW M-Series tachometer & Angel-Eye headlight seek bar canvas.
+ */
+@Composable
+fun BmwCarSeekBarCanvas(
+    fraction: Float,
+    isPlaying: Boolean,
+    isScrubbing: Boolean,
+    modifier: Modifier = Modifier,
+    hookWindow: ClosedFloatingPointRange<Float>? = null,
+) {
+    val p = fraction.coerceIn(0f, 1f)
+    val infinite = rememberInfiniteTransition(label = "bmwSeek")
+    val sheenPhase by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = if (isPlaying) 1450 else 3600, easing = androidx.compose.animation.core.LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "bmwSheen",
+    )
+    val sparkPhase by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 820, easing = androidx.compose.animation.core.LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "bmwSparks",
+    )
+    val thumbScale by animateFloatAsState(
+        targetValue = if (isScrubbing) 1.24f else 1.0f,
+        animationSpec = spring(dampingRatio = 0.58f, stiffness = 460f),
+        label = "bmwThumbScale",
+    )
+    val trackHeight by animateDpAsState(
+        targetValue = if (isScrubbing) 10.dp else 7.dp,
+        animationSpec = spring(dampingRatio = 0.65f, stiffness = 380f),
+        label = "bmwTrackH",
+    )
+
+    val bmwBlue = Color(0xFF1C69D4)
+    val bmwCyan = Color(0xFF56B4FF)
+    val bmwViolet = Color(0xFF2D2B88)
+    val bmwAmber = Color(0xFFFFB020)
+    val bmwRed = Color(0xFFE7222E)
+    val carbonRail = Color(0xFF131926)
+    val carbonBorder = Color(0xFF2C3B57)
+
+    Canvas(modifier = modifier) {
+        val midY = size.height / 2f
+        val pad = 12.dp.toPx().coerceAtMost(size.width * 0.08f)
+        val left = pad
+        val right = (size.width - pad).coerceAtLeast(left + 1f)
+        val usable = right - left
+        val headX = left + usable * p
+        val h = trackHeight.toPx().coerceAtMost(size.height * 0.52f)
+        val radius = CornerRadius(h / 2f)
+        val inRedline = p >= 0.76f
+
+        // Hook window subtle glow.
+        hookWindow?.let { w ->
+            val hs = left + usable * w.start.coerceIn(0f, 1f)
+            val he = left + usable * w.endInclusive.coerceIn(0f, 1f)
+            if (he - hs > 1f) {
+                drawRoundRect(
+                    color = bmwCyan.copy(alpha = 0.24f),
+                    topLeft = Offset(hs, midY - h * 0.9f),
+                    size = Size(he - hs, h * 1.8f),
+                    cornerRadius = CornerRadius(h * 0.9f),
+                )
+            }
+        }
+
+        // Carbon-fiber recessed rail housing.
+        drawRoundRect(
+            color = carbonRail,
+            topLeft = Offset(left, midY - h / 2f),
+            size = Size(usable, h),
+            cornerRadius = radius,
+        )
+        drawRoundRect(
+            color = carbonBorder.copy(alpha = 0.75f),
+            topLeft = Offset(left, midY - h / 2f),
+            size = Size(usable, h),
+            cornerRadius = radius,
+            style = Stroke(width = 0.9.dp.toPx()),
+        )
+
+        // Subtle redline zone warning tint (last 24% of rail).
+        val redStartX = left + usable * 0.76f
+        drawRoundRect(
+            color = bmwRed.copy(alpha = if (inRedline) 0.42f else 0.18f),
+            topLeft = Offset(redStartX, midY - h / 2f),
+            size = Size((right - redStartX).coerceAtLeast(0f), h),
+            cornerRadius = radius,
+        )
+
+        // Active BMW M-Power gradient progress fill.
+        if (headX > left + 1f) {
+            drawRoundRect(
+                brush = Brush.horizontalGradient(
+                    colorStops = arrayOf(
+                        0.0f to bmwBlue,
+                        0.52f to bmwCyan,
+                        0.76f to bmwViolet,
+                        1.0f to if (inRedline) bmwRed else bmwCyan,
+                    ),
+                    startX = left,
+                    endX = right,
+                ),
+                topLeft = Offset(left, midY - h / 2f),
+                size = Size(headX - left, h),
+                cornerRadius = radius,
+            )
+
+            // Animated gliding Motorsport speed-shimmer sweep.
+            val sheenX = left + (headX - left) * sheenPhase
+            val sheenW = 28.dp.toPx().coerceAtMost((headX - left).coerceAtLeast(1f))
+            drawLine(
+                brush = Brush.horizontalGradient(
+                    colors = listOf(Color.Transparent, Color.White.copy(alpha = if (isPlaying || isScrubbing) 0.65f else 0.25f), Color.Transparent),
+                    startX = (sheenX - sheenW).coerceAtLeast(left),
+                    endX = (sheenX + sheenW).coerceAtMost(headX),
+                ),
+                start = Offset((sheenX - sheenW).coerceAtLeast(left), midY),
+                end = Offset((sheenX + sheenW).coerceAtMost(headX), midY),
+                strokeWidth = h * 0.78f,
+                cap = StrokeCap.Round,
+            )
+        }
+
+        // 20 precision RPM tachometer ticks along the track.
+        val ticks = 20
+        for (i in 0..ticks) {
+            val frac = i / ticks.toFloat()
+            val tx = left + usable * frac
+            val major = i % 5 == 0
+            val lit = tx <= headX + 1f
+            val tickH = (if (major) h * 0.85f else h * 0.50f)
+            val tickColor = when {
+                frac >= 0.76f -> if (lit) bmwRed else bmwRed.copy(alpha = 0.45f)
+                lit -> if (major) Color.White.copy(alpha = 0.92f) else bmwCyan.copy(alpha = 0.75f)
+                else -> Color(0xFF475569).copy(alpha = 0.55f)
+            }
+            drawLine(
+                color = tickColor,
+                start = Offset(tx, midY - tickH / 2f),
+                end = Offset(tx, midY + tickH / 2f),
+                strokeWidth = if (major) 1.3.dp.toPx() else 0.85.dp.toPx(),
+                cap = StrokeCap.Round,
+            )
+        }
+
+        // Animated trailing speed / exhaust sparks behind the moving car headlight thumb.
+        if ((isPlaying || isScrubbing) && headX > left + 10.dp.toPx()) {
+            for (k in 0 until 4) {
+                val sp = (sparkPhase + k * 0.25f) % 1f
+                val dist = (8.dp.toPx() + sp * 22.dp.toPx())
+                val sx = (headX - dist).coerceAtLeast(left)
+                val sy = midY + sin((sp * 6.28f) + k * 1.9f) * (4.5.dp.toPx() * (0.4f + sp * 0.6f))
+                val sparkColor = if (inRedline) bmwRed else if (k % 2 == 0) bmwCyan else bmwAmber
+                drawCircle(
+                    color = sparkColor.copy(alpha = (1f - sp) * 0.72f),
+                    radius = (1.9.dp.toPx() * (1f - sp * 0.55f)),
+                    center = Offset(sx, sy),
+                )
+            }
+        }
+
+        // Forward Angel-Eye headlight beam cone illuminating track ahead.
+        val beamLen = (24.dp.toPx() * thumbScale).coerceAtMost((right - headX + 8.dp.toPx()).coerceAtLeast(0f))
+        if (beamLen > 2f) {
+            val beamColor = if (inRedline) bmwRed else bmwCyan
+            val beamPath = Path().apply {
+                moveTo(headX + 4.dp.toPx(), midY - 2.dp.toPx())
+                lineTo(headX + beamLen, midY - 9.dp.toPx())
+                lineTo(headX + beamLen, midY + 9.dp.toPx())
+                lineTo(headX + 4.dp.toPx(), midY + 2.dp.toPx())
+                close()
+            }
+            drawPath(
+                path = beamPath,
+                brush = Brush.horizontalGradient(
+                    colors = listOf(beamColor.copy(alpha = 0.42f), Color.Transparent),
+                    startX = headX,
+                    endX = headX + beamLen,
+                ),
+            )
+        }
+
+        // Sleek animated BMW Coupe / Angel-Eye headlight capsule thumb.
+        val tw = (22.dp.toPx() * thumbScale).coerceAtMost(32.dp.toPx())
+        val th = (12.dp.toPx() * thumbScale).coerceAtMost(size.height * 0.86f)
+        val tlX = headX - tw / 2f
+        val tlY = midY - th / 2f
+        val glowColor = if (inRedline) bmwRed else bmwCyan
+
+        // Ambient shift-light outer corona glow.
+        drawCircle(
+            color = glowColor.copy(alpha = if (isScrubbing || inRedline) 0.45f else 0.28f),
+            radius = th * 1.15f,
+            center = Offset(headX, midY),
+        )
+        // Metallic obsidian car-pod chassis.
+        drawRoundRect(
+            color = Color(0xFF0A0E17),
+            topLeft = Offset(tlX, tlY),
+            size = Size(tw, th),
+            cornerRadius = CornerRadius(th / 2f),
+        )
+        drawRoundRect(
+            color = if (inRedline) bmwRed else Color.White.copy(alpha = 0.85f),
+            topLeft = Offset(tlX, tlY),
+            size = Size(tw, th),
+            cornerRadius = CornerRadius(th / 2f),
+            style = Stroke(width = 1.25.dp.toPx()),
+        )
+
+        // Slanted mini M-tri-stripe tail badge on left side of thumb.
+        val sx = tlX + 4.5.dp.toPx()
+        val mH = th * 0.48f
+        drawLine(bmwBlue, Offset(sx + 1.2.dp.toPx(), midY - mH / 2f), Offset(sx, midY + mH / 2f), 1.5.dp.toPx(), StrokeCap.Round)
+        drawLine(bmwViolet, Offset(sx + 3.4.dp.toPx(), midY - mH / 2f), Offset(sx + 2.2.dp.toPx(), midY + mH / 2f), 1.5.dp.toPx(), StrokeCap.Round)
+        drawLine(bmwRed, Offset(sx + 5.6.dp.toPx(), midY - mH / 2f), Offset(sx + 4.4.dp.toPx(), midY + mH / 2f), 1.5.dp.toPx(), StrokeCap.Round)
+
+        // Twin mini glowing BMW Angel-Eye DRL headlight rings on front edge of thumb.
+        val eyeR = th * 0.19f
+        val eyeColor = if (inRedline) bmwAmber else Color.White
+        drawCircle(eyeColor, eyeR, Offset(tlX + tw - 8.2.dp.toPx(), midY), style = Stroke(1.3.dp.toPx()))
+        drawCircle(eyeColor, eyeR, Offset(tlX + tw - 4.0.dp.toPx(), midY), style = Stroke(1.3.dp.toPx()))
     }
 }

@@ -23,7 +23,7 @@ class AppDecorationThemeTest {
     @Test
     fun `all non-default decoration themes provide non-null specs with readable contrast`() {
         val nonDefault = AppDecorationTheme.entries.filter { it != AppDecorationTheme.DEFAULT }
-        assertEquals(18, nonDefault.size)
+        assertEquals(19, nonDefault.size)
 
         nonDefault.forEach { theme ->
             listOf(true, false).forEach { dark ->
@@ -126,7 +126,16 @@ class AppDecorationThemeTest {
                 spec.background to spec.accentColor
             }
             .toSet()
-        assertEquals(18, signatures.size)
+        assertEquals(19, signatures.size)
+    }
+
+    @Test
+    fun `bmw m edition theme exposes dark carbon motorsport palette`() {
+        val bmw = AppDecorationTheme.BMW_M_EDITION.paletteSpec(darkTheme = true, pureBlack = false)!!
+        assertTrue(bmw.isDark)
+        assertFalse(bmw.usesPaperSurface)
+        assertEquals(Color(0xFF1C69D4), bmw.accentColor)
+        assertEquals(Color(0xFFE7222E), bmw.particleSecondary)
     }
 
     @Test

@@ -2291,7 +2291,37 @@ fun BottomSheetPlayer(
                     textColor = TextBackgroundColor,
                     modifier = Modifier.padding(bottom = 4.dp),
                 )
-            when (sliderStyle) {
+            val isBmwTheme = com.nexamusic.music.ui.theme.LocalAppDecorationTheme.current == com.nexamusic.music.ui.theme.AppDecorationTheme.BMW_M_EDITION
+            if (isBmwTheme) {
+                com.nexamusic.music.ui.component.BmwCarSeekBar(
+                    value = (sliderPosition ?: effectivePosition).toFloat(),
+                    valueRange = 0f..(if (duration == C.TIME_UNSET) 0f else duration.toFloat()),
+                    onValueChange = {
+                        if (!isListenTogetherGuest) sliderPosition = it.toLong()
+                    },
+                    onValueChangeFinished = {
+                        if (!isListenTogetherGuest) {
+                            sliderPosition?.let {
+                                if (isCasting) {
+                                    castHandler?.seekTo(it)
+                                    lastManualSeekTime = System.currentTimeMillis()
+                                } else {
+                                    playerConnection.player.seekTo(it)
+                                }
+                                position = it
+                            }
+                            sliderPosition = null
+                        }
+                    },
+                    enabled = !isListenTogetherGuest,
+                    isPlaying = isPlaying,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = PlayerHorizontalPadding)
+                        .flamingoChrome(additiveChrome)
+                        .graphicsLayer { if (additiveChrome) alpha = AdditiveChromeContentAlpha },
+                )
+            } else when (sliderStyle) {
                 SliderStyle.DEFAULT -> {
                     Box(
                         contentAlignment = Alignment.Center,

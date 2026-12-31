@@ -117,6 +117,21 @@ object ThemeTouchBurstBridge {
     }
 }
 
+/**
+ * Triggers the signature BMW M-Power tri-stripe speed-slash transition sweep on screen changes.
+ */
+object BmwTransitionSweepBridge {
+    val seq = androidx.compose.runtime.mutableIntStateOf(0)
+    @Volatile var lastStartNanos: Long = 0L
+    @Volatile var reverse: Boolean = false
+
+    fun fire(reverseDir: Boolean = false) {
+        reverse = reverseDir
+        lastStartNanos = System.nanoTime()
+        seq.intValue = seq.intValue + 1
+    }
+}
+
 @Composable
 fun AppDecorationOverlay(
     theme: AppDecorationTheme,
@@ -167,12 +182,15 @@ fun AppDecorationOverlay(
     }
 
     val paperTile = remember(theme, spec.isDark) {
-        if (theme == AppDecorationTheme.PINTEREST_PAPER || theme == AppDecorationTheme.NEO_PAPER || theme == AppDecorationTheme.VINYL_LOFI) {
-            buildGrainTile(
-                isPaper = theme == AppDecorationTheme.PINTEREST_PAPER || theme == AppDecorationTheme.NEO_PAPER,
-                isDark = spec.isDark,
-            )
-        } else null
+        when {
+            theme == AppDecorationTheme.PINTEREST_PAPER || theme == AppDecorationTheme.NEO_PAPER || theme == AppDecorationTheme.VINYL_LOFI ->
+                buildGrainTile(
+                    isPaper = theme == AppDecorationTheme.PINTEREST_PAPER || theme == AppDecorationTheme.NEO_PAPER,
+                    isDark = spec.isDark,
+                )
+            theme == AppDecorationTheme.BMW_M_EDITION -> buildCarbonWeaveTile()
+            else -> null
+        }
     }
     val grainBrush = remember(paperTile) {
         paperTile?.let { ShaderBrush(ImageShader(it, TileMode.Repeated, TileMode.Repeated)) }
@@ -186,6 +204,32 @@ fun AppDecorationOverlay(
     val touchNowNanos = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     val burstSeq = ThemeTouchBurstBridge.pulseSeq.intValue
     val touchActive = remember { androidx.compose.runtime.mutableStateOf(false) }
+    val bmwSweepSeq = BmwTransitionSweepBridge.seq.intValue
+    val bmwSweepProgress = remember { androidx.compose.runtime.mutableFloatStateOf(-1f) }
+    LaunchedEffect(theme) {
+        if (theme == AppDecorationTheme.BMW_M_EDITION && ambientEnabled && !lowEndPerformance) {
+            BmwTransitionSweepBridge.fire(reverseDir = false)
+        }
+    }
+    LaunchedEffect(bmwSweepSeq, theme, ambientEnabled, lowEndPerformance) {
+        if (theme != AppDecorationTheme.BMW_M_EDITION || !ambientEnabled || lowEndPerformance || bmwSweepSeq == 0) {
+            bmwSweepProgress.floatValue = -1f
+            return@LaunchedEffect
+        }
+        val durationNs = 440_000_000f
+        val startNs = BmwTransitionSweepBridge.lastStartNanos
+        while (true) {
+            val done = withFrameNanos {
+                val p = ((System.nanoTime() - startNs) / durationNs).coerceIn(0f, 1f)
+                bmwSweepProgress.floatValue = p
+                p >= 1f
+            }
+            if (done) {
+                bmwSweepProgress.floatValue = -1f
+                break
+            }
+        }
+    }
     LaunchedEffect(touchEnabled, burstSeq, lifecycleOwner) {
         if (!touchEnabled || burstSeq == 0) {
             touchActive.value = false
@@ -216,13 +260,14 @@ fun AppDecorationOverlay(
             .graphicsLayer()
             .drawWithCache {
                 val topBrush = buildTopWashBrush(theme, spec, size.height)
-                val vignetteBrush = if (theme == AppDecorationTheme.COLD_WINTER || theme == AppDecorationTheme.VINYL_LOFI || theme == AppDecorationTheme.MONSOON_RAIN) {
+                val vignetteBrush = if (theme == AppDecorationTheme.COLD_WINTER || theme == AppDecorationTheme.VINYL_LOFI || theme == AppDecorationTheme.MONSOON_RAIN || theme == AppDecorationTheme.BMW_M_EDITION) {
                     Brush.radialGradient(
                         0f to Color.Transparent,
                         0.68f to Color.Transparent,
                         1f to when (theme) {
                             AppDecorationTheme.COLD_WINTER -> Color(0xFF7DD3FC).copy(alpha = if (spec.isDark) 0.14f else 0.18f)
                             AppDecorationTheme.MONSOON_RAIN -> Color(0xFF042029).copy(alpha = 0.28f)
+                            AppDecorationTheme.BMW_M_EDITION -> Color(0xFF03060E).copy(alpha = 0.42f)
                             else -> Color(0xFF090604).copy(alpha = 0.34f)
                         },
                         center = Offset(size.width * 0.5f, size.height * 0.45f),
@@ -518,6 +563,25 @@ fun AppDecorationOverlay(
                             }
                         }
 
+                        AppDecorationTheme.BMW_M_EDITION -> {
+                            // Authentic diagonal carbon-fiber twill weave (GPU-cached ShaderBrush).
+                            grainBrush?.let { drawRect(brush = it, alpha = 0.22f * alphaScale.coerceAtMost(1.25f)) }
+                            if (ambientEnabled) {
+                                // Crisp top M-Motorsport tri-stripe hairline bar.
+                                val barH = 2.6.dp.toPx()
+                                val third = size.width / 3f
+                                drawRect(Color(0xFF1C69D4).copy(alpha = 0.85f), Offset.Zero, Size(third, barH))
+                                drawRect(Color(0xFF2D2B88).copy(alpha = 0.85f), Offset(third, 0f), Size(third, barH))
+                                drawRect(Color(0xFFE7222E).copy(alpha = 0.88f), Offset(third * 2f, 0f), Size(third, barH))
+                                // Subtle bottom-right tachometer dial watermark arc.
+                                val dcx = size.width * 1.04f
+                                val dcy = size.height * 0.88f
+                                val dr = 96.dp.toPx()
+                                drawCircle(Color(0xFF1C69D4).copy(alpha = 0.08f), dr, Offset(dcx, dcy), style = Stroke(1.2.dp.toPx()))
+                                drawCircle(Color(0xFFE7222E).copy(alpha = 0.06f), dr + 14.dp.toPx(), Offset(dcx, dcy), style = Stroke(1.dp.toPx()))
+                            }
+                        }
+
                         AppDecorationTheme.AMOLED_ONYX -> {
                             if (ambientEnabled) {
                                 drawRect(
@@ -644,6 +708,10 @@ fun AppDecorationOverlay(
                                     drawVinylVuShimmer(t, spec.accentColor, spec.particlePrimary)
                                     drawRisingBokeh(pool, t, spec.particlePrimary, spec.particleSecondary, ringStyle = false, sizeScale = sizeScale)
                                 }
+                                AppDecorationTheme.BMW_M_EDITION -> {
+                                    drawBmwCockpitOverlay(t, spec.accentColor, spec.particlePrimary, spec.particleSecondary)
+                                    drawBmwTelemetryStreaks(pool, t, spec.particlePrimary, spec.particleSecondary, sizeScale = sizeScale)
+                                }
                                 else -> Unit
                             }
                         }
@@ -668,10 +736,16 @@ fun AppDecorationOverlay(
                         val cy = ThemeTouchBurstBridge.y[i]
                         val r = (8f + p * 34f) * d
                         drawCircle(p1, r, Offset(cx, cy), alpha = alpha * 0.65f, style = Stroke(1.8f * d))
-                        if (theme == AppDecorationTheme.REM_RAM || theme == AppDecorationTheme.INFINITE_VOID || theme == AppDecorationTheme.COMET_TWILIGHT || theme == AppDecorationTheme.SLAYER_BLADE || theme == AppDecorationTheme.ATTACK_ON_TITAN) {
+                        if (theme == AppDecorationTheme.REM_RAM || theme == AppDecorationTheme.INFINITE_VOID || theme == AppDecorationTheme.COMET_TWILIGHT || theme == AppDecorationTheme.SLAYER_BLADE || theme == AppDecorationTheme.ATTACK_ON_TITAN || theme == AppDecorationTheme.BMW_M_EDITION) {
                             drawCircle(p2, r * 0.68f, Offset(cx, cy), alpha = alpha * 0.75f, style = Stroke(1.3f * d))
                         }
-                        if (theme == AppDecorationTheme.CHRISTMAS || theme == AppDecorationTheme.WINTER_CAROL || theme == AppDecorationTheme.COLD_WINTER) {
+                        if (theme == AppDecorationTheme.BMW_M_EDITION) {
+                            // Angel-Eye headlight core flash + crisp M-stripe speed spark
+                            drawCircle(Color.White, (3.0f * (1f - p * 0.45f)) * d, Offset(cx, cy), alpha = alpha * 0.85f)
+                            drawLine(Color(0xFF1C69D4), Offset(cx - r * 0.55f, cy - r * 0.16f), Offset(cx - r * 0.25f, cy - r * 0.52f), 2.2f * d, StrokeCap.Round, alpha = alpha * 0.9f)
+                            drawLine(Color(0xFF2D2B88), Offset(cx - r * 0.16f, cy - r * 0.16f), Offset(cx + r * 0.14f, cy - r * 0.52f), 2.2f * d, StrokeCap.Round, alpha = alpha * 0.9f)
+                            drawLine(Color(0xFFE7222E), Offset(cx + r * 0.23f, cy - r * 0.16f), Offset(cx + r * 0.53f, cy - r * 0.52f), 2.2f * d, StrokeCap.Round, alpha = alpha * 0.9f)
+                        } else if (theme == AppDecorationTheme.CHRISTMAS || theme == AppDecorationTheme.WINTER_CAROL || theme == AppDecorationTheme.COLD_WINTER) {
                             drawSnowflakeStar(Offset(cx, cy), r * 0.58f, p1.copy(alpha = alpha))
                         } else if (theme == AppDecorationTheme.NEW_YEAR) {
                             // Crisp 8-ray cracker firework pop on touch (champagne gold + rose + white core).
@@ -706,6 +780,42 @@ fun AppDecorationOverlay(
                         }
                     }
                 }
+            }
+        }
+        // Layer 4: passive BMW M-Power diagonal speed-slash sweep on screen transitions.
+        if (theme == AppDecorationTheme.BMW_M_EDITION && bmwSweepProgress.floatValue in 0f..1f) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val p = bmwSweepProgress.floatValue
+                val rev = BmwTransitionSweepBridge.reverse
+                val eased = 1f - (1f - p) * (1f - p) * (1f - p)
+                val alpha = (sin(p * PI).toFloat() * 0.62f).coerceIn(0f, 1f)
+                val d = density
+                val w = size.width
+                val h = size.height
+                val travel = w + 180f * d
+                val baseX = if (rev) w + 90f * d - travel * eased else -90f * d + travel * eased
+                val skew = h * 0.24f
+                val sw = 18f * d
+                val gap = 6f * d
+                val colors = arrayOf(Color(0xFF1C69D4), Color(0xFF2D2B88), Color(0xFFE7222E))
+                for (i in 0 until 3) {
+                    val sx = baseX + (i - 1) * (sw + gap)
+                    val path = Path().apply {
+                        moveTo(sx + skew, 0f)
+                        lineTo(sx + skew + sw, 0f)
+                        lineTo(sx - skew * 0.45f + sw, h)
+                        lineTo(sx - skew * 0.45f, h)
+                        close()
+                    }
+                    drawPath(path, color = colors[i], alpha = alpha * 0.42f)
+                }
+                // Crisp white headlight leading flash edge
+                drawLine(
+                    color = Color.White.copy(alpha = alpha * 0.45f),
+                    start = Offset(baseX + skew + sw * 2f, 0f),
+                    end = Offset(baseX - skew * 0.45f + sw * 2f, h),
+                    strokeWidth = 2.2f * d,
+                )
             }
         }
     }
@@ -897,6 +1007,22 @@ fun ThemeCardEffectPreview(
                     drawCircle(p1.copy(alpha = 0.32f), (8 + i * 6).dp.toPx(), c, style = Stroke(0.9.dp.toPx()))
                 }
                 drawCircle(accent.copy(alpha = 0.55f), 2.2.dp.toPx(), Offset(size.width * 0.26f, size.height * 0.48f))
+            }
+            AppDecorationTheme.BMW_M_EDITION -> {
+                // Iconic slanted M-tri-stripe + twin Angel-Eye preview arcs
+                val sw = 5.5.dp.toPx()
+                val gap = 2.5.dp.toPx()
+                val skew = 10.dp.toPx()
+                val sx = size.width * 0.16f
+                val mColors = arrayOf(Color(0xFF1C69D4), Color(0xFF2D2B88), Color(0xFFE7222E))
+                for (i in 0 until 3) {
+                    val bx = sx + i * (sw + gap)
+                    drawLine(mColors[i], Offset(bx + skew, size.height * 0.14f), Offset(bx, size.height * 0.86f), sw, StrokeCap.Butt)
+                }
+                val eyeR = 9.dp.toPx()
+                val ey = size.height * 0.52f
+                drawArc(Color(0xFF7CB8FF), 15f, 150f, false, Offset(size.width * 0.60f, ey - eyeR), Size(eyeR * 2f, eyeR * 1.4f), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+                drawArc(Color.White.copy(alpha = 0.9f), 15f, 150f, false, Offset(size.width * 0.76f, ey - eyeR), Size(eyeR * 2f, eyeR * 1.4f), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
             }
             AppDecorationTheme.AMOLED_ONYX -> {
                 drawRect(accent.copy(alpha = 0.8f), Offset.Zero, Size(size.width, 1.8.dp.toPx()))
@@ -1403,6 +1529,7 @@ private fun buildParticlePool(theme: AppDecorationTheme): ParticlePool {
         AppDecorationTheme.GOLDEN_FESTIVE -> 22
         AppDecorationTheme.MONSOON_RAIN -> 34
         AppDecorationTheme.VINYL_LOFI -> 18
+        AppDecorationTheme.BMW_M_EDITION -> 26
         else -> 0
     }
     val rng = Random(theme.ordinal * 7919 + 41)
@@ -1490,6 +1617,11 @@ fun themedTransportTint(spec: DecorationPaletteSpec, slot: Int, fallback: Color)
         else -> Color(0xFFF7F5ED)
     }
     AppDecorationTheme.NEO_PAPER, AppDecorationTheme.PINTEREST_PAPER -> spec.primaryText
+    AppDecorationTheme.BMW_M_EDITION -> when (slot) {
+        0 -> Color(0xFF4EA3FF) // Motorsport Blue
+        2 -> Color(0xFFEF4444) // M-Red
+        else -> Color(0xFFF4F7FC) // Crisp LED White
+    }
     AppDecorationTheme.AMOLED_ONYX -> if (slot == 1) spec.accentColor else Color.White
     else -> if (slot == 1) spec.particlePrimary.takeIf { it != Color.Transparent } ?: spec.accentColor else fallback
 }
@@ -1946,6 +2078,25 @@ private fun DrawScope.drawAestheticThemeFlourishes(
                 drawLine(amber, Offset(w - pad - len, y), Offset(w - pad, y), 0.9f * d, StrokeCap.Round)
             }
         }
+        AppDecorationTheme.BMW_M_EDITION -> {
+            // Sleek slanted M-stripe corner telemetry hash + micro RPM ticks
+            val m1 = Color(0xFF1C69D4).copy(alpha = 0.65f)
+            val m2 = Color(0xFF2D2B88).copy(alpha = 0.62f)
+            val m3 = Color(0xFFE7222E).copy(alpha = 0.68f)
+            val bx = w - 34f * d
+            val by = 18f * d
+            drawLine(m1, Offset(bx + 4f * d, by), Offset(bx, by + 9f * d), 2.1f * d, StrokeCap.Round)
+            drawLine(m2, Offset(bx + 10f * d, by), Offset(bx + 6f * d, by + 9f * d), 2.1f * d, StrokeCap.Round)
+            drawLine(m3, Offset(bx + 16f * d, by), Offset(bx + 12f * d, by + 9f * d), 2.1f * d, StrokeCap.Round)
+            // Side precision cockpit RPM ruler ticks
+            for (i in 0..5) {
+                val ty = h * (0.34f + i * 0.048f)
+                val len = if (i == 5) 9f * d else 5f * d
+                val tc = if (i == 5) m3 else m1.copy(alpha = 0.34f)
+                drawLine(tc, Offset(pad, ty), Offset(pad + len, ty), 0.9f * d, StrokeCap.Round)
+                drawLine(tc, Offset(w - pad - len, ty), Offset(w - pad, ty), 0.9f * d, StrokeCap.Round)
+            }
+        }
         AppDecorationTheme.PINTEREST_PAPER,
         AppDecorationTheme.NEO_PAPER -> {
             val ink = spec.borderColor.copy(alpha = 0.30f)
@@ -1993,5 +2144,155 @@ private fun DrawScope.drawMiniSnowSpeck(center: Offset, radius: Float, color: Co
         val dx = (kotlin.math.cos(a) * radius).toFloat()
         val dy = (kotlin.math.sin(a) * radius).toFloat()
         drawLine(color, Offset(center.x - dx, center.y - dy), Offset(center.x + dx, center.y + dy), stroke, StrokeCap.Round)
+    }
+}
+
+private fun buildCarbonWeaveTile(): ImageBitmap {
+    val size = 16
+    val pixels = IntArray(size * size)
+    val dark = Color(0xFF0A0D14).toArgb()
+    val mid = Color(0xFF1A2232).toArgb()
+    val glint = Color(0xFF2B3850).toArgb()
+    for (y in 0 until size) {
+        for (x in 0 until size) {
+            val diag = (x + y) % 8
+            val checker = ((x / 4) + (y / 4)) % 2
+            pixels[y * size + x] = when {
+                diag == 0 -> glint
+                diag < 4 && checker == 0 -> mid
+                else -> dark
+            }
+        }
+    }
+    return android.graphics.Bitmap.createBitmap(pixels, size, size, android.graphics.Bitmap.Config.ARGB_8888)
+        .asImageBitmap()
+}
+
+/**
+ * Multi-layered BMW M-Series Live Cockpit overlay:
+ * 1. Breathing twin Angel-Eye DRL hexagonal halo arcs in the upper corners.
+ * 2. Slow-sweeping diagonal M-Motorsport speed-light ribbons.
+ * 3. Bottom-corner live tachometer arc HUD with breathing RPM shift indicator.
+ */
+private fun DrawScope.drawBmwCockpitOverlay(
+    t: Float,
+    accent: Color,
+    cyan: Color,
+    red: Color,
+) {
+    val d = density
+    val w = size.width
+    val h = size.height
+    val breath = 0.55f + 0.45f * sin(t * 1.45f)
+
+    // 1. Twin Angel-Eye DRL hexagonal headlight corner halos (upper left & right).
+    val eyeR = 30f * d
+    val eyeY = 66f * d
+    val glowAlpha = 0.14f + 0.10f * breath
+    val coreAlpha = 0.28f + 0.18f * breath
+    val leftCx = 46f * d
+    val rightCx = w - 46f * d
+    drawCircle(cyan.copy(alpha = glowAlpha * 0.65f), eyeR * 1.45f, Offset(leftCx, eyeY))
+    drawCircle(cyan.copy(alpha = glowAlpha * 0.65f), eyeR * 1.45f, Offset(rightCx, eyeY))
+    drawArc(
+        color = cyan.copy(alpha = coreAlpha),
+        startAngle = 15f,
+        sweepAngle = 150f,
+        useCenter = false,
+        topLeft = Offset(leftCx - eyeR, eyeY - eyeR * 0.65f),
+        size = Size(eyeR * 2f, eyeR * 1.3f),
+        style = Stroke(width = 2.0f * d, cap = StrokeCap.Round),
+    )
+    drawArc(
+        color = Color.White.copy(alpha = coreAlpha * 0.85f),
+        startAngle = 15f,
+        sweepAngle = 150f,
+        useCenter = false,
+        topLeft = Offset(rightCx - eyeR, eyeY - eyeR * 0.65f),
+        size = Size(eyeR * 2f, eyeR * 1.3f),
+        style = Stroke(width = 2.0f * d, cap = StrokeCap.Round),
+    )
+
+    // 2. Gliding diagonal M-Power highway light-reflection ribbons.
+    val cycle = (t * 0.14f) % 1f
+    val rx = -w * 0.35f + (w * 1.7f) * cycle
+    val skew = h * 0.28f
+    val ribbonAlpha = sin(cycle * PI).toFloat().coerceAtLeast(0f) * 0.11f
+    if (ribbonAlpha > 0.005f) {
+        drawLine(accent.copy(alpha = ribbonAlpha), Offset(rx + skew, 0f), Offset(rx, h), 14f * d)
+        drawLine(Color(0xFF2D2B88).copy(alpha = ribbonAlpha), Offset(rx + skew + 18f * d, 0f), Offset(rx + 18f * d, h), 10f * d)
+        drawLine(red.copy(alpha = ribbonAlpha * 1.15f), Offset(rx + skew + 32f * d, 0f), Offset(rx + 32f * d, h), 12f * d)
+    }
+
+    // 3. Ambient lower-right BMW Live Cockpit tachometer arc & breathing shift pip.
+    val dialR = 88f * d
+    val dcx = w * 0.98f
+    val dcy = h * 0.90f
+    val rpmWave = 0.22f + 0.58f * (0.5f + 0.5f * sin(t * 0.95f))
+    drawArc(
+        color = accent.copy(alpha = 0.14f),
+        startAngle = 180f,
+        sweepAngle = 105f,
+        useCenter = false,
+        topLeft = Offset(dcx - dialR, dcy - dialR),
+        size = Size(dialR * 2f, dialR * 2f),
+        style = Stroke(width = 3.2f * d, cap = StrokeCap.Round),
+    )
+    drawArc(
+        color = if (rpmWave > 0.65f) red.copy(alpha = 0.28f) else cyan.copy(alpha = 0.26f),
+        startAngle = 180f,
+        sweepAngle = 105f * rpmWave,
+        useCenter = false,
+        topLeft = Offset(dcx - dialR, dcy - dialR),
+        size = Size(dialR * 2f, dialR * 2f),
+        style = Stroke(width = 3.2f * d, cap = StrokeCap.Round),
+    )
+    // Shift ticks around the ambient corner dial.
+    for (i in 0..8) {
+        val deg = 180f + i * 13.125f
+        val rad = deg * (PI.toFloat() / 180f)
+        val inner = dialR - 8f * d
+        val outer = dialR - 3f * d
+        val c = cos(rad)
+        val s = sin(rad)
+        val lit = (i / 8f) <= rpmWave
+        val tickColor = when {
+            i >= 7 -> red.copy(alpha = if (lit) 0.44f else 0.18f)
+            lit -> cyan.copy(alpha = 0.34f)
+            else -> accent.copy(alpha = 0.12f)
+        }
+        drawLine(tickColor, Offset(dcx + c * inner, dcy + s * inner), Offset(dcx + c * outer, dcy + s * outer), 1.4f * d, StrokeCap.Round)
+    }
+}
+
+/**
+ * High-speed drifting telemetry spark streaks echoing BMW night highway reflections.
+ */
+private fun DrawScope.drawBmwTelemetryStreaks(
+    pool: ParticlePool,
+    t: Float,
+    primary: Color,
+    secondary: Color,
+    sizeScale: Float,
+) {
+    val d = density
+    val w = size.width
+    val h = size.height
+    for (i in 0 until pool.count) {
+        val spd = 0.11f + pool.speed[i] * 0.13f
+        val p = (pool.seedY[i] + t * spd) % 1f
+        val x = ((pool.seedX[i] * w) + (p * 110f * d) + sin(t * 0.9f + pool.phase[i]) * 18f * d) % (w + 40f * d) - 20f * d
+        val y = h - p * (h + 60f * d) + 30f * d
+        val fade = sin(p * PI).toFloat().coerceAtLeast(0f)
+        if (fade < 0.04f) continue
+        val color = if (pool.isPrimary[i]) primary else secondary
+        val len = (10f + pool.radiusDp[i] * 5.2f) * d * sizeScale
+        drawLine(
+            color = color.copy(alpha = fade * 0.38f),
+            start = Offset(x, y),
+            end = Offset(x - len * 0.55f, y + len),
+            strokeWidth = (1.1f + (if (pool.isCrystal[i]) 0.8f else 0f)) * d,
+            cap = StrokeCap.Round,
+        )
     }
 }

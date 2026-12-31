@@ -109,6 +109,11 @@ enum class AppDecorationTheme(
         subtitle = "Warm espresso tones, analog amber & soft grain",
         badge = "LO-FI",
     ),
+    BMW_M_EDITION(
+        displayName = "BMW M Edition",
+        subtitle = "Carbon cockpit, angel-eye halos, M-stripes & RPM HUD",
+        badge = "M POWER",
+    ),
     AMOLED_ONYX(
         displayName = "Midnight Onyx",
         subtitle = "Pure true-black canvas & crisp high-contrast ink",
@@ -580,6 +585,26 @@ fun AppDecorationTheme.paletteSpec(
             usesPaperSurface = false,
             particlePrimary = Color(0xFFFDBA74),
             particleSecondary = Color(0xFFFDE68A),
+        )
+        AppDecorationTheme.BMW_M_EDITION -> DecorationPaletteSpec(
+            theme = this,
+            isDark = true,
+            background = Color(0xFF080B11),
+            elevatedBackground = Color(0xFF0E131D),
+            cardBackground = Color(0xFF141A26),
+            cardSecondaryBackground = Color(0xFF1C2535),
+            borderColor = Color(0xFF2E3F5E),
+            accentColor = Color(0xFF1C69D4),
+            primaryText = Color(0xFFF4F7FC),
+            secondaryText = Color(0xFFA6B7D4),
+            tertiaryText = Color(0xFF647590),
+            fillColor = Color(0xFF222F46),
+            glassTintColor = Color(0xFF0F1624),
+            glassHighlightColor = Color(0xFF7CB8FF),
+            topWashColor = Color(0xFF1C69D4),
+            usesPaperSurface = false,
+            particlePrimary = Color(0xFF4EA3FF),
+            particleSecondary = Color(0xFFE7222E),
         )
         AppDecorationTheme.AMOLED_ONYX -> DecorationPaletteSpec(
             theme = this,
