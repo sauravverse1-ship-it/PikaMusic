@@ -60,6 +60,9 @@ fun IosSettingsGroup(
     settingsRedesign: Boolean = false,
 ) {
     val colors = IosTheme.colors
+    val isComic = com.nexamusic.music.ui.theme.comic.LocalPikaComicEnabled.current
+    val comicConfig = com.nexamusic.music.ui.theme.comic.LocalComicConfig.current
+    val comicPalette = com.nexamusic.music.ui.theme.comic.LocalPikaComicPalette.current
 
     Column(
         Modifier
@@ -68,18 +71,20 @@ fun IosSettingsGroup(
     ) {
         title?.let {
             IosText(
-                text = it,
+                text = if (isComic) it.uppercase() else it,
                 style = IosTheme.typography.subheadline.copy(
-                    fontWeight = if (settingsRedesign) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.SemiBold,
-                    letterSpacing = if (settingsRedesign) 1.3.sp else 0.sp,
+                    fontFamily = if (isComic) comicConfig.displayFont.toFontFamily() else IosTheme.typography.subheadline.fontFamily,
+                    fontSize = if (isComic) 11.5.sp else IosTheme.typography.subheadline.fontSize,
+                    fontWeight = if (isComic || settingsRedesign) androidx.compose.ui.text.font.FontWeight.Black else androidx.compose.ui.text.font.FontWeight.SemiBold,
+                    letterSpacing = if (isComic) 0.9.sp else if (settingsRedesign) 1.3.sp else 0.sp,
                 ),
-                color = colors.secondaryLabel,
+                color = if (isComic) comicPalette.ink else colors.secondaryLabel,
                 modifier = Modifier.padding(start = if (settingsRedesign) 14.dp else 20.dp, end = 20.dp, top = 12.dp, bottom = 8.dp),
             )
         }
 
         val paperSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current?.takeIf { it.usesPaperSurface }
-        val cardRadius = if (paperSpec != null) 14.dp else if (settingsRedesign) 22.dp else IosMetrics.GroupedCornerRadius
+        val cardRadius = if (isComic) 9.dp else if (paperSpec != null) 14.dp else if (settingsRedesign) 22.dp else IosMetrics.GroupedCornerRadius
         val cardShape = ContinuousRoundedRectangle(cardRadius)
         val isDarkSurface = colors.systemGroupedBackground.red * 0.299f +
             colors.systemGroupedBackground.green * 0.587f +
@@ -100,10 +105,13 @@ fun IosSettingsGroup(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(
-                    if (paperSpec != null) {
-                        Modifier.paperCardChrome(paperSpec, cardShape, cornerRadiusDp = cardRadius)
-                    } else {
-                        Modifier
+                    when {
+                        isComic -> Modifier
+                            .clip(cardShape)
+                            .background(comicPalette.paper)
+                            .border(comicConfig.inkThicknessDp.coerceIn(1.5f, 3f).dp, comicPalette.deepInk, cardShape)
+                        paperSpec != null -> Modifier.paperCardChrome(paperSpec, cardShape, cornerRadiusDp = cardRadius)
+                        else -> Modifier
                             .clip(cardShape)
                             .background(glassFill)
                             .border(0.75.dp, glassSpecularRim, cardShape)
@@ -118,8 +126,8 @@ fun IosSettingsGroup(
                             // and clears the icon column when there is one.
                             .padding(start = if (item.hasLeading) 60.dp else 16.dp)
                             .fillMaxWidth()
-                            .height(IosMetrics.SeparatorThickness)
-                            .background(colors.separator)
+                            .height(if (isComic) 1.dp else IosMetrics.SeparatorThickness)
+                            .background(if (isComic) comicPalette.ink.copy(alpha = 0.28f) else colors.separator)
                     )
                 }
                 IosSettingsItemRow(item, settingsRedesign)

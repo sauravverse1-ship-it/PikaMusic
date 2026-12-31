@@ -219,7 +219,11 @@ private fun AppFloatingNavBarChrome(
     val (appBackgroundColorInt) = rememberPreference(AppBackgroundColorKey, 0)
     val (appTextColorInt) = rememberPreference(AppTextColorKey, 0)
     // A custom color overrides the system surface; glass stays transparent.
+    val isComic = com.nexamusic.music.ui.theme.comic.LocalPikaComicEnabled.current
+    val comicConfig = com.nexamusic.music.ui.theme.comic.LocalComicConfig.current
+    val comicPalette = com.nexamusic.music.ui.theme.comic.LocalPikaComicPalette.current
     val backgroundColor = when {
+        isComic -> comicPalette.paper
         useGlass -> Color.Transparent
         searchModeActive && !IosTheme.colors.isDark -> IosTheme.colors.systemBackground
         pureBlack -> Color.Black
@@ -227,14 +231,14 @@ private fun AppFloatingNavBarChrome(
         else -> AppTheme.colorScheme.surfaceContainerLow
     }
     // Theme-only: the sampled backdrop appearance flips while scrolling and made the tabs flicker.
-    val isDark = if (searchModeActive) IosTheme.colors.isDark
+    val isDark = if (isComic) comicConfig.isDarkPreset(IosTheme.colors.isDark) else if (searchModeActive) IosTheme.colors.isDark
         else AppTheme.colorScheme.surface.luminance() <= 0.5f
     val ambientColor = Color.Unspecified // plain: no artwork-driven tinting
     // The Library screens' accent, so the selected tab matches the icons on those screens.
-    val selectedIconColor = IosTheme.tint
+    val selectedIconColor = if (isComic) comicPalette.red else IosTheme.tint
     val selectedLabelColor = selectedIconColor
     // Keep every tab readable, including after restoring an older theme backup.
-    val unselectedIconColor = AppTheme.colorScheme.onSurface.copy(alpha = 0.82f)
+    val unselectedIconColor = if (isComic) comicPalette.ink else AppTheme.colorScheme.onSurface.copy(alpha = 0.82f)
     val unselectedLabelColor = unselectedIconColor
 
     val targetRimColor = com.nexamusic.music.ui.theme.GlassTintTokens.pluckColor(isDark, ambientColor, glassConfig.highlightColor)
@@ -251,6 +255,10 @@ private fun AppFloatingNavBarChrome(
     }
     val paperSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current?.takeIf { it.usesPaperSurface }
     val tabBarContentModifier = when {
+        isComic -> Modifier
+            .clip(NavBarShape)
+            .background(comicPalette.paper.copy(alpha = 0.96f))
+            .border(comicConfig.inkThicknessDp.coerceIn(1.2f, 2.0f).dp, comicPalette.deepInk.copy(alpha = 0.88f), NavBarShape)
         useGlass -> Modifier.liquidGlass(
             config = glassConfig,
             shape = NavBarShape,

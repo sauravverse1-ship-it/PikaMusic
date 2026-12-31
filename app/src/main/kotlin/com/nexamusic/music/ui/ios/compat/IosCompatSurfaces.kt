@@ -220,14 +220,25 @@ fun Switch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     colors: androidx.compose.material3.SwitchColors? = null,
-) = CupertinoSwitch(
-    checked = checked,
-    onCheckedChange = { onCheckedChange?.invoke(it) },
-    modifier = modifier,
-    enabled = enabled && onCheckedChange != null,
-)
+) {
+    if (com.nexamusic.music.ui.theme.comic.LocalPikaComicEnabled.current) {
+        com.nexamusic.music.ui.theme.comic.ComicSwitch(
+            checked = checked,
+            onCheckedChange = { onCheckedChange?.invoke(it) },
+            modifier = modifier,
+            enabled = enabled && onCheckedChange != null,
+        )
+    } else {
+        CupertinoSwitch(
+            checked = checked,
+            onCheckedChange = { onCheckedChange?.invoke(it) },
+            modifier = modifier,
+            enabled = enabled && onCheckedChange != null,
+        )
+    }
+}
 
-/** M3's Slider call shape, drawn as cupertino's iOS slider. Steps mean the same thing. */
+/** M3's Slider call shape, drawn as cupertino's iOS slider (or ComicSlider in Pika Comic). */
 @Composable
 fun Slider(
     value: Float,
@@ -237,16 +248,30 @@ fun Slider(
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     steps: Int = 0,
     onValueChangeFinished: (() -> Unit)? = null,
-) = CupertinoSlider(
-    value = value,
-    onValueChange = onValueChange,
-    modifier = modifier,
-    enabled = enabled,
-    valueRange = valueRange,
-    steps = steps,
-    backdrop = zone.ien.hig.utils.rememberDefaultBackdrop(),
-    onValueChangeFinished = onValueChangeFinished ?: {},
-)
+) {
+    if (com.nexamusic.music.ui.theme.comic.LocalPikaComicEnabled.current) {
+        com.nexamusic.music.ui.theme.comic.ComicSlider(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = modifier,
+            enabled = enabled,
+            valueRange = valueRange,
+            steps = steps,
+            onValueChangeFinished = onValueChangeFinished,
+        )
+    } else {
+        CupertinoSlider(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = modifier,
+            enabled = enabled,
+            valueRange = valueRange,
+            steps = steps,
+            backdrop = zone.ien.hig.utils.rememberDefaultBackdrop(),
+            onValueChangeFinished = onValueChangeFinished ?: {},
+        )
+    }
+}
 
 /**
  * The iOS grouped text field: a filled rounded rect, no floating label and no

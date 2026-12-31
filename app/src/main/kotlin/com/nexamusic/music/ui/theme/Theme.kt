@@ -27,7 +27,22 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.palette.graphics.Palette
 import com.nexamusic.music.constants.AppFont
 import com.nexamusic.music.constants.AppTextColorKey
+import com.nexamusic.music.constants.PikaComicConfigKey
+import com.nexamusic.music.constants.PikaComicThemeKey
+import com.nexamusic.music.constants.PikaRoninThemeKey
 import com.nexamusic.music.constants.SelectedFontKey
+import com.nexamusic.music.ui.theme.comic.ComicUniverseConfig
+import com.nexamusic.music.ui.theme.comic.LocalComicConfig
+import com.nexamusic.music.ui.theme.comic.LocalPikaComicEnabled
+import com.nexamusic.music.ui.theme.comic.LocalPikaComicPalette
+import com.nexamusic.music.ui.theme.comic.LocalPikaRoninEnabled
+import com.nexamusic.music.ui.theme.comic.RoninBladeColors
+import com.nexamusic.music.ui.theme.comic.comicIosColors
+import com.nexamusic.music.ui.theme.comic.comicIosTypography
+import com.nexamusic.music.ui.theme.comic.comicMaterialColorScheme
+import com.nexamusic.music.ui.theme.comic.comicMaterialTypography
+import com.nexamusic.music.ui.theme.comic.comicShapes
+import com.nexamusic.music.ui.theme.comic.effectiveAccent
 import com.nexamusic.music.utils.rememberPreference
 import com.materialkolor.score.Score
 import com.nexamusic.music.ui.theme.colorengine.ColorEngine
@@ -77,33 +92,56 @@ fun NexaMusicTheme(
     decorationIntensity: DecorationIntensity = DecorationIntensity.BALANCED,
     content: @Composable () -> Unit,
 ) {
-    val decorationSpec = remember(decorationTheme, darkTheme, pureBlack, paperLightMode, themeColor) {
-        decorationTheme.paletteSpec(
+    val (pikaComicEnabledRaw) = rememberPreference(PikaComicThemeKey, defaultValue = false)
+    val (pikaRoninEnabled) = rememberPreference(PikaRoninThemeKey, defaultValue = false)
+    val pikaComicEnabled = pikaComicEnabledRaw || pikaRoninEnabled
+    val (rawComicConfig) = rememberPreference(PikaComicConfigKey, defaultValue = "")
+    val comicConfig = remember(rawComicConfig) { ComicUniverseConfig.decode(rawComicConfig) }
+    val comicPalette = remember(comicConfig, darkTheme, pikaRoninEnabled) {
+        if (pikaRoninEnabled) RoninBladeColors.toComicPalette() else comicConfig.resolvePalette(darkTheme)
+    }
+    val comicAccent = remember(comicConfig, pikaRoninEnabled) {
+        if (pikaRoninEnabled) RoninBladeColors.BloodCrimson else comicConfig.effectiveAccent()
+    }
+
+    val decorationSpec = remember(decorationTheme, darkTheme, pureBlack, paperLightMode, themeColor, pikaComicEnabled) {
+        if (pikaComicEnabled) null
+        else decorationTheme.paletteSpec(
             darkTheme = darkTheme,
             pureBlack = pureBlack,
             paperLightMode = paperLightMode,
             fallbackAccent = themeColor,
         )
     }
-    val effectiveDark = decorationSpec?.isDark ?: darkTheme
-    val effectiveAccent = decorationSpec?.accentColor ?: themeColor
+    val effectiveDark = if (pikaRoninEnabled) true else if (pikaComicEnabled) comicConfig.isDarkPreset(darkTheme) else (decorationSpec?.isDark ?: darkTheme)
+    val effectiveAccent = if (pikaComicEnabled) comicAccent else (decorationSpec?.accentColor ?: themeColor)
 
-    // Keep iOS-style neutrals fixed when DEFAULT; override cleanly when a decoration theme is chosen.
-    val iosColors = remember(effectiveDark, effectiveAccent, decorationSpec) {
-        decorationSpec?.toIosColors() ?: if (effectiveDark) darkIosColors(effectiveAccent) else lightIosColors(effectiveAccent)
+    // Keep iOS-style neutrals fixed when DEFAULT; override cleanly for Pika Comic or decoration themes.
+    val iosColors = remember(effectiveDark, effectiveAccent, decorationSpec, pikaComicEnabled, comicPalette) {
+        when {
+            pikaComicEnabled -> comicIosColors(comicAccent, comicPalette, isDark = effectiveDark)
+            decorationSpec != null -> decorationSpec.toIosColors()
+            effectiveDark -> darkIosColors(effectiveAccent)
+            else -> lightIosColors(effectiveAccent)
+        }
     }
-    val baseColorScheme = remember(iosColors) { iosColorScheme(iosColors) }
+    val baseColorScheme = remember(iosColors, pikaComicEnabled, comicAccent, comicPalette, effectiveDark) {
+        if (pikaComicEnabled) comicMaterialColorScheme(comicAccent, comicPalette, isDark = effectiveDark) else iosColorScheme(iosColors)
+    }
 
     val (appTextColorInt) = rememberPreference(AppTextColorKey, defaultValue = 0)
     val (themeOverrideControls) = rememberPreference(com.nexamusic.music.constants.ThemeOverrideControlsKey, defaultValue = true)
 
-    val colorScheme = remember(baseColorScheme, pureBlack, effectiveDark, effectiveAccent, appTextColorInt, decorationSpec) {
-        val withDecoration = if (decorationSpec != null) {
-            baseColorScheme.applyDecorationSpec(decorationSpec, pureBlack)
-        } else {
-            if (effectiveDark && pureBlack) baseColorScheme.pureBlack(true) else baseColorScheme
+    val colorScheme = remember(baseColorScheme, pureBlack, effectiveDark, effectiveAccent, appTextColorInt, decorationSpec, pikaComicEnabled) {
+        if (pikaComicEnabled) baseColorScheme
+        else {
+            val withDecoration = if (decorationSpec != null) {
+                baseColorScheme.applyDecorationSpec(decorationSpec, pureBlack)
+            } else {
+                if (effectiveDark && pureBlack) baseColorScheme.pureBlack(true) else baseColorScheme
+            }
+            if (appTextColorInt != 0) withDecoration.flatText(Color(appTextColorInt)) else withDecoration
         }
-        if (appTextColorInt != 0) withDecoration.flatText(Color(appTextColorInt)) else withDecoration
     }
 
     val (selectedFont) = rememberPreference(SelectedFontKey, defaultValue = AppFont.PLUS_JAKARTA_SANS.value)
@@ -122,10 +160,22 @@ fun NexaMusicTheme(
         }
     }
 
+    val resolvedIosTypography = remember(appFont, pikaComicEnabled, comicConfig) {
+        if (pikaComicEnabled) comicIosTypography(comicConfig) else com.nexamusic.music.ui.ios.foundation.iosTypography(appFont)
+    }
+    val resolvedMaterialTypography = remember(appFont, pikaComicEnabled, comicConfig) {
+        if (pikaComicEnabled) comicMaterialTypography(comicConfig) else iosMaterialTypography(appFont)
+    }
+    val resolvedComicShapes = remember(comicConfig) { comicShapes(comicConfig) }
+
     androidx.compose.runtime.CompositionLocalProvider(
+        LocalPikaComicEnabled provides pikaComicEnabled,
+        LocalPikaRoninEnabled provides pikaRoninEnabled,
+        LocalComicConfig provides comicConfig,
+        LocalPikaComicPalette provides comicPalette,
         LocalAccentColor provides effectiveAccent,
-        LocalAppDecorationTheme provides decorationTheme,
-        LocalDecorationPaletteSpec provides decorationSpec,
+        LocalAppDecorationTheme provides (if (pikaComicEnabled) AppDecorationTheme.DEFAULT else decorationTheme),
+        LocalDecorationPaletteSpec provides (if (pikaComicEnabled) null else decorationSpec),
         LocalThemeOverrideControls provides themeOverrideControls,
         LocalLowEndPerformanceMode provides lowEndPerformance,
         LocalPaperTextureStyle provides paperTextureStyle,
@@ -134,20 +184,24 @@ fun NexaMusicTheme(
         androidx.compose.ui.platform.LocalHapticFeedback provides rememberAppHaptics(),
         // The shared top bar sits outside screen themes, so expose the user's text override here.
         LocalAccentTextColor provides (
-            if (appTextColorInt != 0) Color(appTextColorInt) else accentTextColor(effectiveAccent, effectiveDark)
+            when {
+                pikaComicEnabled -> comicPalette.ink
+                appTextColorInt != 0 -> Color(appTextColorInt)
+                else -> accentTextColor(effectiveAccent, effectiveDark)
+            }
         ),
     ) {
         IosTheme(
             darkTheme = effectiveDark,
             accent = effectiveAccent,
-            overrideColors = if (decorationSpec != null) iosColors else null,
-            typography = remember(appFont) { com.nexamusic.music.ui.ios.foundation.iosTypography(appFont) },
+            overrideColors = if (pikaComicEnabled || decorationSpec != null) iosColors else null,
+            typography = resolvedIosTypography,
         ) {
             // Keeps unported screens on the app palette while they still use Material3.
             MaterialTheme(
                 colorScheme = colorScheme,
-                typography = remember(appFont) { iosMaterialTypography(appFont) },
-                shapes = AppShapes,
+                typography = resolvedMaterialTypography,
+                shapes = if (pikaComicEnabled) resolvedComicShapes else AppShapes,
                 content = content
             )
         }

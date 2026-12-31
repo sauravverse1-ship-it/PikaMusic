@@ -215,6 +215,14 @@ val PaperLightModeKey = booleanPreferencesKey("paperLightMode")
 val PaperTextureStyleKey = stringPreferencesKey("paperTextureStyle")
 /** Effect intensity for seasonal overlays and animations (SUBTLE, BALANCED, RICH). */
 val DecorationIntensityKey = stringPreferencesKey("decorationIntensity")
+/** Exclusive Universal Theme: Pika Comic — Universal Edition. */
+val PikaComicThemeKey = booleanPreferencesKey("pikaComicThemeEnabled")
+/** 2nd Exclusive Universal Theme: Ronin Blade — Universal Edition (includes all Comic 4.0 features). */
+val PikaRoninThemeKey = booleanPreferencesKey("pikaRoninThemeEnabled")
+/** Stores the user's previous DarkMode enum name so disabling Pika Comic restores it cleanly. */
+val PikaComicPreviousDarkModeKey = stringPreferencesKey("pikaComicPreviousDarkMode")
+/** Serialized ComicUniverseConfig holding preset + all 14 live customization controls. */
+val PikaComicConfigKey = stringPreferencesKey("pikaComicUniverseConfig")
 /** Newline-separated folder paths excluded from local scanning. */
 val LocalExcludedFoldersKey = stringPreferencesKey("localExcludedFolders")
 val ListenBrainzEnabledKey = booleanPreferencesKey("listenbrainz_enabled")

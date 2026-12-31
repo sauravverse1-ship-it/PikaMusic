@@ -359,6 +359,78 @@ private fun PlayerV2Content(
     val paneState: androidx.compose.runtime.MutableState<PlayerInternalState> =
         auxiliaryPageState ?: remember { mutableStateOf(PlayerInternalState.COVER) }
     var playerState by paneState
+    if (com.nexamusic.music.ui.theme.comic.LocalPikaComicEnabled.current &&
+        mediaMetadata != null &&
+        !isPreviewOnly &&
+        auxiliaryPageState == null
+    ) {
+        val isRonin = com.nexamusic.music.ui.theme.comic.LocalPikaRoninEnabled.current
+        if (playerState == PlayerInternalState.COVER) {
+            if (isRonin) {
+                com.nexamusic.music.ui.theme.comic.PikaRoninPlayer(
+                    mediaMetadata = mediaMetadata!!,
+                    playerConnection = playerConnection,
+                    state = state,
+                    navController = navController,
+                    isLiked = currentSong?.song?.liked == true,
+                    isPlaying = isPlaying,
+                    onOpenLyrics = { playerState = PlayerInternalState.LYRICS },
+                    onOpenQueue = { playerState = PlayerInternalState.QUEUE },
+                    lyricsEntity = currentLyrics,
+                    canvasController = canvasVideo,
+                    hasCanvasVideo = !state.isCollapsed && canvasVideo.hasRenderedCanvasFrame,
+                    modifier = modifier,
+                )
+            } else {
+                com.nexamusic.music.ui.theme.comic.PikaComicPlayer(
+                    mediaMetadata = mediaMetadata!!,
+                    playerConnection = playerConnection,
+                    state = state,
+                    navController = navController,
+                    isLiked = currentSong?.song?.liked == true,
+                    isPlaying = isPlaying,
+                    onOpenLyrics = { playerState = PlayerInternalState.LYRICS },
+                    onOpenQueue = { playerState = PlayerInternalState.QUEUE },
+                    lyricsEntity = currentLyrics,
+                    canvasController = canvasVideo,
+                    hasCanvasVideo = !state.isCollapsed && canvasVideo.hasRenderedCanvasFrame,
+                    modifier = modifier,
+                )
+            }
+            return
+        }
+        if (playerState == PlayerInternalState.LYRICS) {
+            if (isRonin) {
+                com.nexamusic.music.ui.theme.comic.PikaRoninLyricsScreen(
+                    mediaMetadata = mediaMetadata!!,
+                    lyricsEntity = currentLyrics,
+                    playerConnection = playerConnection,
+                    isPlaying = isPlaying,
+                    onClose = { playerState = PlayerInternalState.COVER },
+                    modifier = modifier,
+                )
+            } else {
+                com.nexamusic.music.ui.theme.comic.PikaComicLyricsScreen(
+                    mediaMetadata = mediaMetadata!!,
+                    lyricsEntity = currentLyrics,
+                    playerConnection = playerConnection,
+                    isPlaying = isPlaying,
+                    onClose = { playerState = PlayerInternalState.COVER },
+                    modifier = modifier,
+                )
+            }
+            return
+        }
+        if (playerState == PlayerInternalState.QUEUE) {
+            com.nexamusic.music.ui.theme.comic.PikaComicQueueScreen(
+                playerConnection = playerConnection,
+                isPlaying = isPlaying,
+                onClose = { playerState = PlayerInternalState.COVER },
+                modifier = modifier,
+            )
+            return
+        }
+    }
     // Mounted from the classic player the page has no inner transition to play (it starts on the
     // page), so lift its list in the way V2's own page change does.
     val auxMount = remember { Animatable(if (auxiliaryPageState != null) 0f else 1f) }

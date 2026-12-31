@@ -1,0 +1,30 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Offset black ink drop shadow -->
+    <path
+        android:fillColor="#080807"
+        android:pathData="M36,34 h38 a8,8 0 0,1 8,8 v32 a8,8 0 0,1 -8,8 h-38 a8,8 0 0,1 -8,-8 v-32 a8,8 0 0,1 8,-8 z" />
+    <!-- Crisp ivory center stamp card -->
+    <path
+        android:fillColor="#FFFDF2"
+        android:strokeColor="#080807"
+        android:strokeWidth="3.5"
+        android:pathData="M33,31 h38 a8,8 0 0,1 8,8 v32 a8,8 0 0,1 -8,8 h-38 a8,8 0 0,1 -8,-8 v-32 a8,8 0 0,1 8,-8 z" />
+    <!-- Minimalist vinyl record glyph + red center dot -->
+    <path
+        android:fillColor="#171511"
+        android:pathData="M52,55 m-15,0 a15,15 0 1,0 30,0 a15,15 0 1,0 -30,0" />
+    <path
+        android:fillColor="#E51E2A"
+        android:pathData="M52,55 m-5.5,0 a5.5,5.5 0 1,0 11,0 a5.5,5.5 0 1,0 -11,0" />
+    <path
+        android:fillColor="#FFFDF2"
+        android:pathData="M52,55 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0" />
+    <!-- Play triangle badge -->
+    <path
+        android:fillColor="#FFFDF2"
+        android:pathData="M60,39 l9,5 l-9,5 z" />
+</vector>

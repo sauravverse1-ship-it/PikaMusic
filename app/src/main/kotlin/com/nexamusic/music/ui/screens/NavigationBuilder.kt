@@ -490,6 +490,10 @@ fun NavGraphBuilder.navigationBuilder(
         ThemeScreen(navController)
     }
 
+    sharedComposable("settings/appearance/comic") {
+        com.nexamusic.music.ui.theme.comic.PikaComicStudioScreen(navController)
+    }
+
     sharedComposable("settings/appearance/font") {
         FontSelectionScreen(navController, scrollBehavior)
     }

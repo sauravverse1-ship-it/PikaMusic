@@ -1482,4 +1482,6 @@
     <string name="prefer_music_version_only">Prefer music version only</string>
     <string name="prefer_music_version_only_desc">Filter out unofficial music video uploads when searching and building queues</string>
     <string name="audio_pipeline_button">Audio Pipeline</string>
+    <string name="widget_comic_title">Pika Music Comic 4.0</string>
+    <string name="widget_comic_desc">Graphic-novel styled Now Spinning home screen card</string>
 </resources>

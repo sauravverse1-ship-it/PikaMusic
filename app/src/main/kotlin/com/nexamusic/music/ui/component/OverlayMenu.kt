@@ -178,9 +178,12 @@ fun OverlayMenu(
             }
             val shape = IosMenuMaterial.PanelShape
             val glassConfig = LocalGlassEffectConfig.current
+            val isComic = com.nexamusic.music.ui.theme.comic.LocalPikaComicEnabled.current
+            val comicPalette = com.nexamusic.music.ui.theme.comic.LocalPikaComicPalette.current
+            val comicConfig = com.nexamusic.music.ui.theme.comic.LocalComicConfig.current
             val paperSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current?.takeIf { it.usesPaperSurface }
             val decorationSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current
-            val useGlass = glass && liquid && isGlassAllowed()
+            val useGlass = !isComic && glass && liquid && isGlassAllowed()
             val darkAppearance = AppTheme.colorScheme.surface.luminance() <= 0.5f
             val menuGlassConfig = if (darkAppearance) {
                 glassConfig.copy(surfaceTintColor = IosMenuMaterial.DarkPanelFill, surfaceOpacity = 0.82f, blurRadius = 8f)
@@ -188,6 +191,7 @@ fun OverlayMenu(
                 glassConfig.copy(blurRadius = 8f)
             }
             val menuFallbackColor = when {
+                isComic -> comicPalette.paper
                 decorationSpec != null -> decorationSpec.cardBackground
                 darkAppearance -> IosMenuMaterial.DarkPanelFill
                 else -> AppTheme.colorScheme.surfaceContainerHigh
@@ -209,6 +213,9 @@ fun OverlayMenu(
                     // flat solid tinted panel in low-end / non-glass mode.
                     .then(
                         when {
+                            isComic -> Modifier
+                                .background(comicPalette.paper, shape)
+                                .border(comicConfig.inkThicknessDp.coerceIn(1.4f, 2.4f).dp, comicPalette.deepInk, shape)
                             paperSpec != null -> Modifier.paperCardChrome(
                                 spec = paperSpec,
                                 shape = shape,
@@ -226,9 +233,9 @@ fun OverlayMenu(
                                 )
                         }
                     )
-                    .then(if (paperSpec != null) Modifier else highlight.modifier)
-                    .then(if (paperSpec != null) Modifier else highlight.gestureModifier)
-                    .then(if (paperSpec != null) Modifier else Modifier.menuVibrancy())
+                    .then(if (isComic || paperSpec != null) Modifier else highlight.modifier)
+                    .then(if (isComic || paperSpec != null) Modifier else highlight.gestureModifier)
+                    .then(if (isComic || paperSpec != null) Modifier else Modifier.menuVibrancy())
                     // Swallows taps so a press on the panel does not reach the dismiss layer.
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },

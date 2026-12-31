@@ -83,7 +83,12 @@ import com.nexamusic.music.constants.DecorationIntensityKey
 import com.nexamusic.music.constants.DynamicThemeKey
 import com.nexamusic.music.constants.PaperLightModeKey
 import com.nexamusic.music.constants.PaperTextureStyleKey
+import com.nexamusic.music.constants.PikaComicPreviousDarkModeKey
+import com.nexamusic.music.constants.PikaComicThemeKey
+import com.nexamusic.music.constants.PikaRoninThemeKey
 import com.nexamusic.music.constants.PureBlackKey
+import com.nexamusic.music.ui.theme.comic.PikaComicThemeCard
+import com.nexamusic.music.ui.theme.comic.PikaRoninThemeCard
 import com.nexamusic.music.constants.SelectedFontKey
 import com.nexamusic.music.constants.SelectedThemeColorKey
 import com.nexamusic.music.ui.ios.compat.AppTheme
@@ -203,6 +208,7 @@ fun ThemeScreen(
                 onAmbientDecorationsChange = onAmbientDecorationsChange,
                 paperLightMode = paperLightMode,
                 onPaperLightModeChange = onPaperLightModeChange,
+                onOpenComicStudio = { navController.navigate("settings/appearance/comic") },
             )
         } else {
             PortraitThemeLayout(
@@ -220,6 +226,7 @@ fun ThemeScreen(
                 onAmbientDecorationsChange = onAmbientDecorationsChange,
                 paperLightMode = paperLightMode,
                 onPaperLightModeChange = onPaperLightModeChange,
+                onOpenComicStudio = { navController.navigate("settings/appearance/comic") },
             )
         }
     }
@@ -241,11 +248,52 @@ fun PortraitThemeLayout(
     onAmbientDecorationsChange: (Boolean) -> Unit,
     paperLightMode: Boolean,
     onPaperLightModeChange: (Boolean) -> Unit,
+    onOpenComicStudio: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        val (pikaComicEnabled, onPikaComicEnabledChange) = rememberPreference(PikaComicThemeKey, false)
+        val (pikaRoninEnabled, onPikaRoninEnabledChange) = rememberPreference(PikaRoninThemeKey, false)
+        val (prevDarkMode, onPrevDarkModeChange) = rememberPreference(PikaComicPreviousDarkModeKey, "")
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        PikaComicThemeCard(
+            enabled = pikaComicEnabled,
+            onToggle = { next ->
+                if (next) {
+                    onPrevDarkModeChange(darkMode.name)
+                    onPikaRoninEnabledChange(false)
+                    onPikaComicEnabledChange(true)
+                } else {
+                    onPikaComicEnabledChange(false)
+                    runCatching { DarkMode.valueOf(prevDarkMode) }.getOrNull()?.let(onDarkModeChange)
+                }
+            },
+            onOpenStudio = onOpenComicStudio,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        PikaRoninThemeCard(
+            enabled = pikaRoninEnabled,
+            onToggle = { next ->
+                if (next) {
+                    onPrevDarkModeChange(darkMode.name)
+                    onPikaComicEnabledChange(false)
+                    onPikaRoninEnabledChange(true)
+                } else {
+                    onPikaRoninEnabledChange(false)
+                    runCatching { DarkMode.valueOf(prevDarkMode) }.getOrNull()?.let(onDarkModeChange)
+                }
+            },
+            onOpenStudio = onOpenComicStudio,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+
         Spacer(modifier = Modifier.height(24.dp))
 
         Box(
@@ -770,6 +818,7 @@ fun LandscapeThemeLayout(
     onAmbientDecorationsChange: (Boolean) -> Unit,
     paperLightMode: Boolean,
     onPaperLightModeChange: (Boolean) -> Unit,
+    onOpenComicStudio: () -> Unit = {},
 ) {
     Row(
         modifier = Modifier
@@ -804,6 +853,42 @@ fun LandscapeThemeLayout(
                 .weight(0.6f)
                 .padding(end = 16.dp, top = 16.dp, bottom = 16.dp)
         ) {
+            val (pikaComicEnabled, onPikaComicEnabledChange) = rememberPreference(PikaComicThemeKey, false)
+            val (pikaRoninEnabled, onPikaRoninEnabledChange) = rememberPreference(PikaRoninThemeKey, false)
+            val (prevDarkMode, onPrevDarkModeChange) = rememberPreference(PikaComicPreviousDarkModeKey, "")
+
+            PikaComicThemeCard(
+                enabled = pikaComicEnabled,
+                onToggle = { next ->
+                    if (next) {
+                        onPrevDarkModeChange(darkMode.name)
+                        onPikaRoninEnabledChange(false)
+                        onPikaComicEnabledChange(true)
+                    } else {
+                        onPikaComicEnabledChange(false)
+                        runCatching { DarkMode.valueOf(prevDarkMode) }.getOrNull()?.let(onDarkModeChange)
+                    }
+                },
+                onOpenStudio = onOpenComicStudio,
+                modifier = Modifier.padding(bottom = 12.dp),
+            )
+
+            PikaRoninThemeCard(
+                enabled = pikaRoninEnabled,
+                onToggle = { next ->
+                    if (next) {
+                        onPrevDarkModeChange(darkMode.name)
+                        onPikaComicEnabledChange(false)
+                        onPikaRoninEnabledChange(true)
+                    } else {
+                        onPikaRoninEnabledChange(false)
+                        runCatching { DarkMode.valueOf(prevDarkMode) }.getOrNull()?.let(onDarkModeChange)
+                    }
+                },
+                onOpenStudio = onOpenComicStudio,
+                modifier = Modifier.padding(bottom = 16.dp),
+            )
+
             ThemeControls(
                 darkMode = darkMode,
                 onDarkModeChange = onDarkModeChange,

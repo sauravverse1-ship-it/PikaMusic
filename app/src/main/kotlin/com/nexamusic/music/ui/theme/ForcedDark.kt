@@ -31,7 +31,8 @@ val LocalDarkGlassEffectConfig = compositionLocalOf<com.nexamusic.music.ui.compo
  */
 @Composable
 fun ForcedDarkScope(enabled: Boolean = true, content: @Composable () -> Unit) {
-    if (!enabled) {
+    // Keep Pika Comic — Universal Edition unified on its active comic palette across every screen.
+    if (!enabled || com.nexamusic.music.ui.theme.comic.LocalPikaComicEnabled.current) {
         content()
         return
     }

@@ -203,6 +203,33 @@ fun FloatingMiniPlayer(
     val context = LocalContext.current
     val mediaMetadata by playerConnection.mediaMetadata.collectAsStateWithLifecycle()
     val isPlaying by playerConnection.isPlaying.collectAsStateWithLifecycle()
+    if (com.nexamusic.music.ui.theme.comic.LocalPikaComicEnabled.current && mediaMetadata != null) {
+        val meta = mediaMetadata!!
+        var comicPos by remember { mutableLongStateOf(playerConnection.player.currentPosition.coerceAtLeast(0L)) }
+        var comicDur by remember { mutableLongStateOf(playerConnection.player.duration.takeIf { it > 0 } ?: (meta.duration * 1000L).coerceAtLeast(1L)) }
+        LaunchedEffect(meta.id, isPlaying) {
+            while (isActive) {
+                comicPos = playerConnection.player.currentPosition.coerceAtLeast(0L)
+                val d = playerConnection.player.duration
+                if (d > 0) comicDur = d
+                delay(400L)
+            }
+        }
+        com.nexamusic.music.ui.theme.comic.PikaComicMiniPlayer(
+            title = meta.title,
+            artist = meta.artists.joinToString(", ") { it.name }.ifBlank { "Unknown Artist" },
+            thumbnailUrl = meta.thumbnailUrl,
+            isPlaying = isPlaying,
+            progressFraction = (comicPos.toFloat() / comicDur.coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f),
+            onExpand = onClick,
+            onTogglePlayPause = {
+                if (playerConnection.player.isPlaying) playerConnection.player.pause() else playerConnection.player.play()
+            },
+            onNext = { playerConnection.seekToNext() },
+            modifier = modifier,
+        )
+        return
+    }
     val shuffleModeEnabled by playerConnection.shuffleModeEnabled.collectAsStateWithLifecycle()
     val repeatMode by playerConnection.repeatMode.collectAsStateWithLifecycle()
     val canSkipPrevious by playerConnection.canSkipPrevious.collectAsStateWithLifecycle()

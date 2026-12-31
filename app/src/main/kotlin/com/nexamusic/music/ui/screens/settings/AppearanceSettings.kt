@@ -351,6 +351,16 @@ fun AppearanceSettings(
             items = listOf(
                 IosSettingsItem(
                     icon = painterResource(R.drawable.palette),
+                    title = { Text("Pika Comic — Universal Edition") },
+                    description = { Text("SPECIAL EDITION • Complete comic-book transformation") },
+                    trailingContent = {
+                        val (comicOn, setComicOn) = rememberPreference(com.nexamusic.music.constants.PikaComicThemeKey, false)
+                        Switch(checked = comicOn, onCheckedChange = setComicOn)
+                    },
+                    onClick = { navController.navigate("settings/appearance/theme") }
+                ),
+                IosSettingsItem(
+                    icon = painterResource(R.drawable.palette),
                     title = { Text(stringResource(R.string.theme_colors)) },
                     onClick = { navController.navigate("settings/appearance/theme") }
                 ),

@@ -106,10 +106,14 @@ fun BottomSheetPage(
         )
     }
 
+    val isComic = com.nexamusic.music.ui.theme.comic.LocalPikaComicEnabled.current
+    val comicPalette = com.nexamusic.music.ui.theme.comic.LocalPikaComicPalette.current
+    val comicConfig = com.nexamusic.music.ui.theme.comic.LocalComicConfig.current
     val decorationSpec = com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current
     val paperSpec = decorationSpec?.takeIf { it.usesPaperSurface }
     val resolvedContainerColor = when {
         background.isSpecified -> background
+        isComic -> comicPalette.paper
         decorationSpec != null -> decorationSpec.elevatedBackground
         isDark -> Color(0xFF141416)
         else -> iosColors.systemGroupedBackground
@@ -150,6 +154,13 @@ fun BottomSheetPage(
                                 .fillMaxHeight(0.88f)
                                 .then(
                                     when {
+                                        isComic -> Modifier
+                                            .background(comicPalette.paper, ContinuousRoundedRectangle(22.dp))
+                                            .border(
+                                                comicConfig.inkThicknessDp.coerceIn(1.5f, 2.5f).dp,
+                                                comicPalette.deepInk,
+                                                ContinuousRoundedRectangle(22.dp),
+                                            )
                                         paperSpec != null -> Modifier.paperCardChrome(
                                             spec = paperSpec,
                                             shape = ContinuousRoundedRectangle(18.dp),
@@ -189,7 +200,7 @@ fun BottomSheetPage(
                 sheetState = sheetState,
                 shape = sheetShape,
                 containerColor = resolvedContainerColor,
-                contentColor = iosColors.label,
+                contentColor = if (isComic) comicPalette.ink else iosColors.label,
                 scrimColor = Color.Black.copy(alpha = 0.12f),
                 dragHandle = {
                     Box(
