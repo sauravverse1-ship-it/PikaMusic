@@ -553,58 +553,59 @@ fun ModuleSourceScreen(
                 TextButton(
                     onClick = {
                         val url = normalizeSourceUrl(urlInput)
-                        if (url.isBlank()) {
-                            dialogError = "Please enter a valid source URL"
-                            return@TextButton
-                        }
-                        if (!EclipseAddon.isAllowedUrl(url)) {
-                            dialogError = "Source URL must use HTTPS"
-                            return@TextButton
-                        }
-                        if (sourceUrls.any { it.equals(url, ignoreCase = true) }) {
-                            dialogError = "This source is already added"
-                            return@TextButton
-                        }
-                        addJob = scope.launch {
-                            isAdding = true
-                            dialogError = null
-                            try {
-                                val modules = withContext(Dispatchers.IO) {
-                                    ModuleManager.cacheDir = context.filesDir.resolve("module-scripts")
-                                    withTimeoutOrNull(20_000L) {
-                                        moduleManager.fetchIndex(url, refresh = true)
-                                    } ?: Result.failure(IllegalStateException("Timed out reaching this source"))
-                                }.getOrThrow()
+                        when {
+                            url.isBlank() -> {
+                                dialogError = "Please enter a valid source URL"
+                            }
+                            !EclipseAddon.isAllowedUrl(url) -> {
+                                dialogError = "Source URL must use HTTPS"
+                            }
+                            sourceUrls.any { it.equals(url, ignoreCase = true) } -> {
+                                dialogError = "This source is already added"
+                            }
+                            else -> {
+                                addJob = scope.launch {
+                                    isAdding = true
+                                    dialogError = null
+                                    try {
+                                        val modules = withContext(Dispatchers.IO) {
+                                            ModuleManager.cacheDir = context.filesDir.resolve("module-scripts")
+                                            withTimeoutOrNull(20_000L) {
+                                                moduleManager.fetchIndex(url, refresh = true)
+                                            } ?: Result.failure(IllegalStateException("Timed out reaching this source"))
+                                        }.getOrThrow()
 
-                                val validModules = modules.filter { it.id.isNotBlank() }.distinctBy { it.id }
-                                require(validModules.isNotEmpty()) { "No addons or modules found at that URL" }
+                                        val validModules = modules.filter { it.id.isNotBlank() }.distinctBy { it.id }
+                                        require(validModules.isNotEmpty()) { "No addons or modules found at that URL" }
 
-                                withContext(Dispatchers.IO) {
-                                    context.dataStore.edit { prefs ->
-                                        val existingSources = parseStringList(prefs[ModuleSourcesKey] ?: "[]")
-                                        val existingModules = decodeModules(prefs[FetchedModulesKey] ?: "[]")
-                                        val existingEnabled = parseStringList(prefs[EnabledModulesKey] ?: "[]")
-                                        val existingIds = existingModules.mapTo(HashSet()) { it.id }
-                                        val brandNewIds = validModules.map { it.id }.filterNot { it in existingIds }
+                                        withContext(Dispatchers.IO) {
+                                            context.dataStore.edit { prefs ->
+                                                val existingSources = parseStringList(prefs[ModuleSourcesKey] ?: "[]")
+                                                val existingModules = decodeModules(prefs[FetchedModulesKey] ?: "[]")
+                                                val existingEnabled = parseStringList(prefs[EnabledModulesKey] ?: "[]")
+                                                val existingIds = existingModules.mapTo(HashSet()) { it.id }
+                                                val brandNewIds = validModules.map { it.id }.filterNot { it in existingIds }
 
-                                        prefs[ModuleSourcesKey] = JSONArray((existingSources + url).distinct()).toString()
-                                        prefs[FetchedModulesKey] = moduleSourceJson.encodeToString(
-                                            moduleListSerializer,
-                                            (validModules + existingModules).distinctBy { it.id },
-                                        )
-                                        prefs[EnabledModulesKey] = JSONArray((existingEnabled + brandNewIds).distinct()).toString()
+                                                prefs[ModuleSourcesKey] = JSONArray((existingSources + url).distinct()).toString()
+                                                prefs[FetchedModulesKey] = moduleSourceJson.encodeToString(
+                                                    moduleListSerializer,
+                                                    (validModules + existingModules).distinctBy { it.id },
+                                                )
+                                                prefs[EnabledModulesKey] = JSONArray((existingEnabled + brandNewIds).distinct()).toString()
+                                            }
+                                            ModulePlaybackResolver.clearCache()
+                                        }
+                                        sourceStatus[url] = context.getString(R.string.module_source_available, validModules.size) to false
+                                        showAddDialog = false
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (error: Exception) {
+                                        dialogError = error.message?.take(140) ?: "Unable to add this source"
+                                    } finally {
+                                        isAdding = false
+                                        addJob = null
                                     }
-                                    ModulePlaybackResolver.clearCache()
                                 }
-                                sourceStatus[url] = context.getString(R.string.module_source_available, validModules.size) to false
-                                showAddDialog = false
-                            } catch (cancelled: CancellationException) {
-                                throw cancelled
-                            } catch (error: Exception) {
-                                dialogError = error.message?.take(140) ?: "Unable to add this source"
-                            } finally {
-                                isAdding = false
-                                addJob = null
                             }
                         }
                     },
@@ -657,7 +658,8 @@ private fun EnabledModulesPriorityList(
     ) {
         visibleOrder.forEachIndexed { index, moduleId ->
             key(moduleId) {
-                val module = modulesById[moduleId] ?: return@key
+                val module = modulesById[moduleId]
+                if (module != null) {
                 if (index > 0) {
                     HorizontalDivider(
                         modifier = Modifier.padding(start = 64.dp),
@@ -769,6 +771,7 @@ private fun EnabledModulesPriorityList(
                             },
                         tint = AppTheme.colorScheme.onSurfaceVariant,
                     )
+                }
                 }
             }
         }
