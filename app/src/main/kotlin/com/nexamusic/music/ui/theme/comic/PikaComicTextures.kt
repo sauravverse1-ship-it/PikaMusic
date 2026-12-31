@@ -180,7 +180,7 @@ fun Modifier.comicNewsprintRule(
  * Combines GPU-cached cotton-paper grain with subtle 45° manga screentone line shading.
  */
 fun Modifier.comicCardTexture(
-    palette: ComicPalette,
+    palette: PikaComicPalette,
     config: ComicUniverseConfig,
     scale: Float = 1f,
 ): Modifier {
