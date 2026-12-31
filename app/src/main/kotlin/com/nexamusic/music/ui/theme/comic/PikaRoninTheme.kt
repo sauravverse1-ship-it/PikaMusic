@@ -773,88 +773,219 @@ fun KatanaBladeSeekBar(
             val totalW = maxWidth
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val cy = size.height / 2f + 4.dp.toPx()
-                val hiltW = 46.dp.toPx()
-                val guardW = 4.5.dp.toPx()
-                val bladeStart = hiltW + guardW
-                val bladeEnd = size.width - 8.dp.toPx()
+                val kashiraW = 5.dp.toPx()
+                val hiltW = 52.dp.toPx()
+                val tsubaW = 7.dp.toPx()
+                val habakiW = 7.dp.toPx()
+                val bladeStart = kashiraW + hiltW + tsubaW
+                val bladeEnd = size.width - 9.dp.toPx()
                 val bladeW = (bladeEnd - bladeStart).coerceAtLeast(1f)
                 val splitX = bladeStart + bladeW * animatedFrac
-                val liftPx = dragLift * 2.2.dp.toPx()
-
-                // Handle (tsuka): dark leather + crimson diamond lacing + gold end cap
-                drawRoundRect(
-                    Color(0xFF1A1212),
-                    Offset(2.dp.toPx(), cy - 5.dp.toPx()),
-                    Size(hiltW - 2.dp.toPx(), 10.dp.toPx()),
-                    CornerRadius(2.dp.toPx()),
-                )
-                var dx = 8.dp.toPx()
-                while (dx < hiltW - 4.dp.toPx()) {
-                    val p = Path().apply {
-                        moveTo(dx, cy - 4.dp.toPx())
-                        lineTo(dx + 4.dp.toPx(), cy)
-                        lineTo(dx, cy + 4.dp.toPx())
-                        lineTo(dx - 4.dp.toPx(), cy)
-                        close()
-                    }
-                    drawPath(p, RoninBladeColors.BloodCrimson.copy(alpha = 0.85f + dragLift * 0.15f))
-                    dx += 8.dp.toPx()
-                }
-                drawRect(
-                    RoninBladeColors.AntiqueGold,
-                    Offset(0f, cy - 5.5.dp.toPx()),
-                    Size(3.5.dp.toPx(), 11.dp.toPx()),
-                )
-
-                // Gold tsuba guard (expands slightly when scrubbing)
-                val guardHalfH = 10.dp.toPx() + liftPx * 0.8f
-                drawRoundRect(
-                    RoninBladeColors.AntiqueGold,
-                    Offset(hiltW, cy - guardHalfH),
-                    Size(guardW, guardHalfH * 2f),
-                    CornerRadius(1.5.dp.toPx()),
-                )
-
-                // Unplayed obsidian scabbard (saya)
-                drawRoundRect(
-                    Color(0xFF1B1516),
-                    Offset(splitX, cy - 5.dp.toPx()),
-                    Size((bladeEnd - splitX).coerceAtLeast(0f), 10.dp.toPx()),
-                    CornerRadius(2.dp.toPx()),
-                )
-                drawLine(
-                    Color(0xFF423638),
-                    Offset(splitX, cy - 4.5.dp.toPx()),
-                    Offset(bladeEnd, cy - 4.5.dp.toPx()),
-                    strokeWidth = 1.dp.toPx(),
-                )
-
-                // Exposed gleaming katana blade (played progress)
+                val liftPx = dragLift * 2.0.dp.toPx()
                 val exposedW = (splitX - bladeStart).coerceAtLeast(0f)
-                if (exposedW > 0f) {
-                    val auraHalfH = 6.dp.toPx() + liftPx
+
+                // Soft grounded contact shadow beneath the whole Nichirin katana
+                drawRoundRect(
+                    color = Color.Black.copy(alpha = 0.24f + dragLift * 0.14f),
+                    topLeft = Offset(0f, cy + 5.dp.toPx() + liftPx * 0.5f),
+                    size = Size(size.width - 2.dp.toPx(), 4.dp.toPx()),
+                    cornerRadius = CornerRadius(2.dp.toPx()),
+                )
+
+                // 1. KASHIRA (pommel cap) — aged bronze-gold with metallic top sheen
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        listOf(Color(0xFFE7C87D), Color(0xFF9E772E), Color(0xFF563D12)),
+                        startY = cy - 6.dp.toPx(),
+                        endY = cy + 6.dp.toPx(),
+                    ),
+                    topLeft = Offset(0f, cy - 5.8.dp.toPx()),
+                    size = Size(kashiraW + 1.dp.toPx(), 11.6.dp.toPx()),
+                    cornerRadius = CornerRadius(2.dp.toPx()),
+                )
+
+                // 2. TSUKA (hilt) — cream ray-skin (samegawa) + diamond-wrapped black/crimson tsuka-ito
+                val tsukaH = 10.6.dp.toPx()
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        listOf(Color(0xFFEDE6D6), Color(0xFFC5B9A3), Color(0xFF8B806C)),
+                        startY = cy - tsukaH / 2f,
+                        endY = cy + tsukaH / 2f,
+                    ),
+                    topLeft = Offset(kashiraW, cy - tsukaH / 2f),
+                    size = Size(hiltW, tsukaH),
+                    cornerRadius = CornerRadius(1.5.dp.toPx()),
+                )
+                // Fine pebbly ray-skin texture dots along center
+                var pX = kashiraW + 3.dp.toPx()
+                while (pX < kashiraW + hiltW - 2.dp.toPx()) {
+                    drawCircle(Color(0xFF6F6452).copy(alpha = 0.35f), 0.75.dp.toPx(), Offset(pX, cy))
+                    pX += 3.2.dp.toPx()
+                }
+                // Classic Demon Slayer criss-cross silk braid (tsuka-ito) leaving diamond windows
+                val wrapStep = 8.5.dp.toPx()
+                val braidColor = Color(0xFF140D0E)
+                val accentBraid = RoninBladeColors.BloodCrimson.copy(alpha = 0.92f)
+                var wx = kashiraW + 4.dp.toPx()
+                while (wx < kashiraW + hiltW - 2.dp.toPx()) {
+                    drawLine(
+                        color = braidColor,
+                        start = Offset(wx - 3.dp.toPx(), cy - tsukaH / 2f),
+                        end = Offset(wx + 3.dp.toPx(), cy + tsukaH / 2f),
+                        strokeWidth = 2.6.dp.toPx(),
+                    )
+                    drawLine(
+                        color = accentBraid,
+                        start = Offset(wx + 3.dp.toPx(), cy - tsukaH / 2f),
+                        end = Offset(wx - 3.dp.toPx(), cy + tsukaH / 2f),
+                        strokeWidth = 2.0.dp.toPx(),
+                    )
+                    wx += wrapStep
+                }
+                // Subtle gold collar (fuchi) meeting the handguard
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        listOf(Color(0xFFE7C87D), Color(0xFF9C762F), Color(0xFF5A4014)),
+                        startY = cy - 6.dp.toPx(),
+                        endY = cy + 6.dp.toPx(),
+                    ),
+                    topLeft = Offset(kashiraW + hiltW - 3.5.dp.toPx(), cy - 5.9.dp.toPx()),
+                    size = Size(3.8.dp.toPx(), 11.8.dp.toPx()),
+                )
+
+                // 3. SAYA (obsidian lacquered scabbard) for unplayed segment
+                val sayaH = 10.6.dp.toPx()
+                val sayaW = (bladeEnd - splitX).coerceAtLeast(0f)
+                if (sayaW > 0f) {
+                    drawRoundRect(
+                        brush = Brush.verticalGradient(
+                            listOf(Color(0xFF2B2224), Color(0xFF120D0F), Color(0xFF060405)),
+                            startY = cy - sayaH / 2f,
+                            endY = cy + sayaH / 2f,
+                        ),
+                        topLeft = Offset(splitX, cy - sayaH / 2f),
+                        size = Size(sayaW, sayaH),
+                        cornerRadius = CornerRadius(2.dp.toPx()),
+                    )
+                    // Glossy lacquer specular reflection line along top ridge
+                    drawLine(
+                        color = Color.White.copy(alpha = 0.22f),
+                        start = Offset(splitX + 2.dp.toPx(), cy - sayaH / 2f + 1.6.dp.toPx()),
+                        end = Offset((bladeEnd - 2.dp.toPx()).coerceAtLeast(splitX + 2.dp.toPx()), cy - sayaH / 2f + 1.6.dp.toPx()),
+                        strokeWidth = 1.dp.toPx(),
+                    )
+                    // Crimson braided sageo cord bands wrapped around scabbard mouth
+                    if (sayaW > 14.dp.toPx()) {
+                        val cordX = splitX + 6.dp.toPx()
+                        drawRect(RoninBladeColors.BloodCrimson, Offset(cordX, cy - sayaH / 2f), Size(2.4.dp.toPx(), sayaH))
+                        drawRect(RoninBladeColors.DeepCrimson, Offset(cordX + 3.4.dp.toPx(), cy - sayaH / 2f), Size(2.0.dp.toPx(), sayaH))
+                    }
+                    // Gold/brass mouth ring (koiguchi) where the blade slides into the scabbard
                     drawRect(
-                        color = RoninBladeColors.SoftCrimson.copy(alpha = effectiveGlow * 0.65f),
+                        brush = Brush.verticalGradient(
+                            listOf(Color(0xFFEDD087), Color(0xFFA07830), Color(0xFF563B10)),
+                            startY = cy - 6.dp.toPx(),
+                            endY = cy + 6.dp.toPx(),
+                        ),
+                        topLeft = Offset(splitX - 0.5.dp.toPx(), cy - 5.9.dp.toPx()),
+                        size = Size(3.6.dp.toPx(), 11.8.dp.toPx()),
+                    )
+                }
+
+                // 4. KOJIRI (gold scabbard tip cap)
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        listOf(Color(0xFFEDD087), Color(0xFFA07830), Color(0xFF563B10)),
+                        startY = cy - 5.6.dp.toPx(),
+                        endY = cy + 5.6.dp.toPx(),
+                    ),
+                    topLeft = Offset(bladeEnd - 0.5.dp.toPx(), cy - 5.4.dp.toPx()),
+                    size = Size(8.5.dp.toPx(), 10.8.dp.toPx()),
+                    cornerRadius = CornerRadius(3.dp.toPx()),
+                )
+
+                // 5. EXPOSED NICHIRIN STEEL BLADE (mune spine + brushed silver body + flame hamon + razor ha)
+                if (exposedW > 0f) {
+                    val bladeHalfH = 3.9.dp.toPx() + liftPx * 0.5f
+                    val auraHalfH = 7.5.dp.toPx() + liftPx * 1.1f
+
+                    // Sun/Flame Breathing ambient glow around drawn blade
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                RoninBladeColors.BloodCrimson.copy(alpha = effectiveGlow * 0.50f),
+                                Color(0xFFFF7A30).copy(alpha = effectiveGlow * 0.36f),
+                                Color.Transparent,
+                            ),
+                            startY = cy - auraHalfH,
+                            endY = cy + auraHalfH,
+                        ),
                         topLeft = Offset(bladeStart, cy - auraHalfH),
                         size = Size(exposedW, auraHalfH * 2f),
                     )
-                    val steelHalfH = 2.6.dp.toPx() + liftPx * 0.45f
+
+                    // Dark gunmetal upper spine (mune) — signature black Nichirin steel top half
                     drawRect(
-                        color = Color(0xFFF6F2EE),
-                        topLeft = Offset(bladeStart, cy - steelHalfH),
-                        size = Size(exposedW, steelHalfH * 2f),
-                    )
-                    drawLine(
-                        color = RoninBladeColors.BloodCrimson,
-                        start = Offset(bladeStart, cy + steelHalfH + 0.3.dp.toPx()),
-                        end = Offset(splitX, cy + steelHalfH + 0.3.dp.toPx()),
-                        strokeWidth = (1.6f + dragLift * 0.7f).dp.toPx(),
+                        brush = Brush.verticalGradient(
+                            colors = listOf(Color(0xFF15171A), Color(0xFF393E46), Color(0xFF23272C)),
+                            startY = cy - bladeHalfH,
+                            endY = cy + 0.1.dp.toPx(),
+                        ),
+                        topLeft = Offset(bladeStart, cy - bladeHalfH),
+                        size = Size(exposedW, bladeHalfH + 0.1.dp.toPx()),
                     )
 
-                    // Animated light sheen sweeping along the exposed blade
+                    // Bright brushed-silver cutting bevel (ha) along lower half
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(Color(0xFFC2C9D2), Color(0xFFF6F9FC), Color(0xFFE4E9EF)),
+                            startY = cy,
+                            endY = cy + bladeHalfH,
+                        ),
+                        topLeft = Offset(bladeStart, cy),
+                        size = Size(exposedW, bladeHalfH),
+                    )
+
+                    // Razor specular ridge separating spine (mune) & edge (shinogi)
+                    drawLine(
+                        color = Color.White.copy(alpha = 0.72f),
+                        start = Offset(bladeStart, cy),
+                        end = Offset(splitX, cy),
+                        strokeWidth = 0.9.dp.toPx(),
+                    )
+
+                    // Authentic Demon Slayer wavy flame HAMON temper pattern along the steel
+                    if (exposedW > 10.dp.toPx()) {
+                        val hamonPath = Path()
+                        val waveStart = (bladeStart + habakiW).coerceAtMost(splitX)
+                        val stepPx = 4.dp.toPx()
+                        var hx = waveStart
+                        var idx = 0
+                        val phaseShift = if (isPlaying || dragging) sheenProgress * 6.28f else 0f
+                        while (hx <= splitX) {
+                            val wave = sin(idx * 0.85f - phaseShift).toFloat()
+                            val hy = cy + bladeHalfH * 0.42f + wave * 1.35.dp.toPx()
+                            if (idx == 0) hamonPath.moveTo(hx, hy) else hamonPath.lineTo(hx, hy)
+                            hx += stepPx
+                            idx++
+                        }
+                        drawPath(
+                            path = hamonPath,
+                            color = Color(0xFFFF5A2A).copy(alpha = (0.48f + effectiveGlow * 0.48f).coerceAtMost(0.95f)),
+                            style = Stroke(width = 1.4.dp.toPx()),
+                        )
+                        drawPath(
+                            path = hamonPath,
+                            color = Color(0xFFFFE59E).copy(alpha = (0.35f + effectiveGlow * 0.4f).coerceAtMost(0.85f)),
+                            style = Stroke(width = 0.65.dp.toPx()),
+                        )
+                    }
+
+                    // Animated metallic light glint sweeping from guard toward the scabbard mouth
                     if (effectiveSheen in -0.25f..1.25f) {
                         val sheenCenter = bladeStart + exposedW * effectiveSheen
-                        val sheenW = (exposedW * 0.28f).coerceIn(10.dp.toPx(), 42.dp.toPx())
+                        val sheenW = (exposedW * 0.30f).coerceIn(12.dp.toPx(), 46.dp.toPx())
                         val left = (sheenCenter - sheenW).coerceAtLeast(bladeStart)
                         val right = (sheenCenter + sheenW).coerceAtMost(splitX)
                         if (right > left) {
@@ -862,65 +993,89 @@ fun KatanaBladeSeekBar(
                                 brush = Brush.horizontalGradient(
                                     colors = listOf(
                                         Color.Transparent,
-                                        Color.White.copy(alpha = 0.92f),
-                                        RoninBladeColors.AntiqueGold.copy(alpha = 0.70f),
+                                        Color.White.copy(alpha = 0.90f),
+                                        Color(0xFFFFD885).copy(alpha = 0.65f),
                                         Color.Transparent,
                                     ),
                                     startX = sheenCenter - sheenW,
                                     endX = sheenCenter + sheenW,
                                 ),
-                                topLeft = Offset(left, cy - steelHalfH),
-                                size = Size(right - left, steelHalfH * 2f),
+                                topLeft = Offset(left, cy - bladeHalfH),
+                                size = Size(right - left, bladeHalfH * 2f),
                             )
                         }
                     }
 
-                    // Active energy aura + pulsing spark dots at the blade collar tip
-                    val tipX = splitX.coerceAtLeast(bladeStart)
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                RoninBladeColors.AntiqueGold.copy(alpha = effectiveGlow),
-                                RoninBladeColors.BloodCrimson.copy(alpha = effectiveGlow * 0.45f),
-                                Color.Transparent,
+                    // Brushed brass HABAKI collar hugging the blade base next to the tsuba
+                    if (exposedW > 3.dp.toPx()) {
+                        val actualHabakiW = habakiW.coerceAtMost(exposedW)
+                        drawRoundRect(
+                            brush = Brush.verticalGradient(
+                                listOf(Color(0xFFF3D792), Color(0xFFB38632), Color(0xFF6B4C18)),
+                                startY = cy - bladeHalfH - 1.dp.toPx(),
+                                endY = cy + bladeHalfH + 1.dp.toPx(),
                             ),
-                            center = Offset(tipX, cy),
-                            radius = (10f + dragLift * 6f).dp.toPx(),
-                        ),
-                        radius = (10f + dragLift * 6f).dp.toPx(),
-                        center = Offset(tipX, cy),
-                    )
-                    if (isPlaying || dragging) {
-                        val sparkOffset = ((sheenProgress * 3.5f) % 1f)
-                        drawCircle(
-                            color = RoninBladeColors.AntiqueGold.copy(alpha = 0.85f * (1f - sparkOffset)),
-                            radius = (1.6f + dragLift * 0.8f).dp.toPx(),
-                            center = Offset(tipX + sparkOffset * 8.dp.toPx(), cy - (6f + sparkOffset * 6f).dp.toPx()),
-                        )
-                        drawCircle(
-                            color = RoninBladeColors.SoftCrimson.copy(alpha = 0.75f * (1f - sparkOffset)),
-                            radius = (1.4f + dragLift * 0.6f).dp.toPx(),
-                            center = Offset(tipX - sparkOffset * 6.dp.toPx(), cy + (5f + sparkOffset * 5f).dp.toPx()),
+                            topLeft = Offset(bladeStart, cy - bladeHalfH - 0.8.dp.toPx()),
+                            size = Size(actualHabakiW, (bladeHalfH + 0.8.dp.toPx()) * 2f),
+                            cornerRadius = CornerRadius(1.2.dp.toPx()),
                         )
                     }
 
-                    // Bright gold collar marking current blade point
-                    val collarW = (5.0f + dragLift * 2.0f).dp.toPx()
-                    val collarHalfH = 6.8.dp.toPx() + liftPx * 0.9f
-                    drawRoundRect(
-                        color = RoninBladeColors.AntiqueGold,
-                        topLeft = Offset((tipX - collarW / 2f).coerceAtLeast(bladeStart), cy - collarHalfH),
-                        size = Size(collarW, collarHalfH * 2f),
-                        cornerRadius = CornerRadius(2.dp.toPx()),
-                    )
+                    // Ember sparks & Sun Breathing flare right where the blade unsheathes from the saya
+                    if (isPlaying || dragging) {
+                        val sparkX = splitX.coerceAtLeast(bladeStart)
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    Color(0xFFFFE59E).copy(alpha = effectiveGlow * 0.95f),
+                                    Color(0xFFFF4D26).copy(alpha = effectiveGlow * 0.50f),
+                                    Color.Transparent,
+                                ),
+                                center = Offset(sparkX, cy),
+                                radius = (11f + dragLift * 7f).dp.toPx(),
+                            ),
+                            radius = (11f + dragLift * 7f).dp.toPx(),
+                            center = Offset(sparkX, cy),
+                        )
+                        val t1 = ((sheenProgress * 3.1f) % 1f)
+                        val t2 = ((sheenProgress * 2.3f + 0.45f) % 1f)
+                        drawCircle(
+                            color = Color(0xFFFFD166).copy(alpha = (1f - t1) * 0.92f),
+                            radius = (1.8f + dragLift * 0.9f).dp.toPx(),
+                            center = Offset(sparkX - t1 * 12.dp.toPx(), cy - (4f + t1 * 10f).dp.toPx()),
+                        )
+                        drawCircle(
+                            color = Color(0xFFFF5A2A).copy(alpha = (1f - t2) * 0.86f),
+                            radius = (1.5f + dragLift * 0.7f).dp.toPx(),
+                            center = Offset(sparkX - t2 * 16.dp.toPx(), cy + (4f + t2 * 9f).dp.toPx()),
+                        )
+                        drawCircle(
+                            color = Color.White.copy(alpha = (1f - t1) * 0.78f),
+                            radius = 1.1.dp.toPx(),
+                            center = Offset(sparkX + t1 * 7.dp.toPx(), cy - (6f + t1 * 6f).dp.toPx()),
+                        )
+                    }
                 }
 
-                // Gold scabbard tip cap (kojiri)
+                // 6. TSUBA (sculpted flame-edge Demon Slayer handguard) drawn crisp on top
+                val guardHalfH = 11.5.dp.toPx() + liftPx * 0.9f
+                val guardLeft = kashiraW + hiltW - 1.dp.toPx()
                 drawRoundRect(
-                    RoninBladeColors.AntiqueGold,
-                    Offset(bladeEnd, cy - 5.dp.toPx()),
-                    Size(7.dp.toPx(), 10.dp.toPx()),
-                    CornerRadius(3.dp.toPx()),
+                    brush = Brush.verticalGradient(
+                        listOf(Color(0xFFF3D792), Color(0xFF9F7429), Color(0xFF3E290A)),
+                        startY = cy - guardHalfH,
+                        endY = cy + guardHalfH,
+                    ),
+                    topLeft = Offset(guardLeft, cy - guardHalfH),
+                    size = Size(tsubaW, guardHalfH * 2f),
+                    cornerRadius = CornerRadius(3.dp.toPx()),
+                )
+                // Inner crimson-lacquered core slot inside the tsuba guard
+                drawRoundRect(
+                    color = RoninBladeColors.BloodCrimson,
+                    topLeft = Offset(guardLeft + 1.8.dp.toPx(), cy - guardHalfH + 3.dp.toPx()),
+                    size = Size((tsubaW - 3.6.dp.toPx()).coerceAtLeast(1f), (guardHalfH - 3.dp.toPx()) * 2f),
+                    cornerRadius = CornerRadius(1.5.dp.toPx()),
                 )
             }
 
