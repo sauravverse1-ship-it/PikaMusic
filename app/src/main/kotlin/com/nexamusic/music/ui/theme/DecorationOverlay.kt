@@ -816,6 +816,19 @@ fun AppDecorationOverlay(
                     end = Offset(baseX - skew * 0.45f + sw * 2f, h),
                     strokeWidth = 2.2f * d,
                 )
+                // Sleek racing BMW M coupe zooming across on every screen transition!
+                val carY = h * 0.78f
+                val carScale = 0.85f * d
+                val carX = if (rev) w + 110f * d - (w + 220f * d) * eased else -110f * d + (w + 220f * d) * eased
+                drawRacingBmwCoupe(
+                    centerX = carX,
+                    roadY = carY,
+                    scale = carScale,
+                    wheelDeg = eased * 1260f,
+                    alpha = (sin(p * PI).toFloat() * 0.92f).coerceIn(0f, 1f),
+                    flipX = rev,
+                    exhaustBoost = 0.85f,
+                )
             }
         }
     }
@@ -2294,5 +2307,179 @@ private fun DrawScope.drawBmwTelemetryStreaks(
             strokeWidth = (1.1f + (if (pool.isCrystal[i]) 0.8f else 0f)) * d,
             cap = StrokeCap.Round,
         )
+    }
+}
+
+/**
+ * Shared zero-bloat vector silhouette of a sleek racing BMW M-Series Coupe used in both
+ * the cold-start splash intro and screen transition speed-sweeps.
+ * Draws fastback roofline, window glass, rear lip spoiler, spinning M alloy wheels with
+ * glowing brake calipers, twin Angel-Eye headlight beam cones, crimson LED taillight trails,
+ * slanted M-Power slipstream ribbons, and exhaust boost sparks.
+ */
+fun DrawScope.drawRacingBmwCoupe(
+    centerX: Float,
+    roadY: Float,
+    scale: Float,
+    wheelDeg: Float,
+    alpha: Float,
+    flipX: Boolean = false,
+    exhaustBoost: Float = 0.5f,
+) {
+    if (alpha <= 0.01f) return
+    val dir = if (flipX) -1f else 1f
+    val s = scale
+    val x0 = centerX
+    val bodyBottom = roadY - 7f * s
+
+    val bmwBlue = Color(0xFF1C69D4)
+    val bmwCyan = Color(0xFF56B4FF)
+    val bmwViolet = Color(0xFF2D2B88)
+    val bmwRed = Color(0xFFE7222E)
+    val bmwAmber = Color(0xFFFFB020)
+
+    // Speed-blur taillight & M-Power slipstream trails behind the coupe.
+    val trailLen = (68f + exhaustBoost * 42f) * s
+    val tailX = x0 - 54f * s * dir
+    drawLine(
+        brush = Brush.horizontalGradient(
+            colors = if (flipX) listOf(bmwRed.copy(alpha = 0.72f * alpha), Color.Transparent)
+            else listOf(Color.Transparent, bmwRed.copy(alpha = 0.72f * alpha)),
+            startX = if (flipX) tailX else tailX - trailLen,
+            endX = if (flipX) tailX + trailLen else tailX,
+        ),
+        start = Offset(tailX, bodyBottom - 16f * s),
+        end = Offset(tailX - trailLen * dir, bodyBottom - 16f * s),
+        strokeWidth = 3.2f * s,
+        cap = StrokeCap.Round,
+    )
+    drawLine(
+        color = bmwBlue.copy(alpha = 0.42f * alpha),
+        start = Offset(x0 - 44f * s * dir, bodyBottom - 26f * s),
+        end = Offset(x0 - (44f + trailLen * 0.85f) * s * dir, bodyBottom - 26f * s),
+        strokeWidth = 2.0f * s,
+        cap = StrokeCap.Round,
+    )
+    drawLine(
+        color = bmwViolet.copy(alpha = 0.36f * alpha),
+        start = Offset(x0 - 48f * s * dir, bodyBottom - 22f * s),
+        end = Offset(x0 - (48f + trailLen * 0.72f) * s * dir, bodyBottom - 22f * s),
+        strokeWidth = 1.8f * s,
+        cap = StrokeCap.Round,
+    )
+
+    // Forward Angel-Eye high-beam light cone illuminating the road ahead.
+    val noseX = x0 + 55f * s * dir
+    val beamLen = (86f + exhaustBoost * 24f) * s
+    val beamPath = Path().apply {
+        moveTo(noseX, bodyBottom - 12f * s)
+        lineTo(noseX + beamLen * dir, bodyBottom - 30f * s)
+        lineTo(noseX + beamLen * dir, roadY + 2f * s)
+        lineTo(noseX, bodyBottom - 5f * s)
+        close()
+    }
+    drawPath(
+        path = beamPath,
+        brush = Brush.horizontalGradient(
+            colors = if (flipX) listOf(Color.Transparent, bmwCyan.copy(alpha = 0.42f * alpha))
+            else listOf(bmwCyan.copy(alpha = 0.42f * alpha), Color.Transparent),
+            startX = if (flipX) noseX - beamLen else noseX,
+            endX = if (flipX) noseX else noseX + beamLen,
+        ),
+    )
+
+    // Ground underbody ambient reflection glow.
+    drawOval(
+        color = bmwBlue.copy(alpha = 0.24f * alpha),
+        topLeft = Offset(x0 - 52f * s, roadY - 5f * s),
+        size = Size(104f * s, 9f * s),
+    )
+
+    // Exhaust backfire spark burst during rev / launch.
+    if (exhaustBoost > 0.25f) {
+        val fLen = (14f + exhaustBoost * 16f) * s
+        drawLine(
+            brush = Brush.horizontalGradient(
+                colors = if (flipX) listOf(bmwAmber.copy(alpha = 0.9f * alpha), Color.Transparent)
+                else listOf(Color.Transparent, bmwAmber.copy(alpha = 0.9f * alpha)),
+                startX = if (flipX) tailX else tailX - fLen,
+                endX = if (flipX) tailX + fLen else tailX,
+            ),
+            start = Offset(tailX, bodyBottom - 4f * s),
+            end = Offset(tailX - fLen * dir, bodyBottom - 4f * s),
+            strokeWidth = 3.8f * s,
+            cap = StrokeCap.Round,
+        )
+    }
+
+    // Sleek aggressive BMW M4/M8 coupe body silhouette.
+    val body = Path().apply {
+        moveTo(x0 - 54f * s * dir, bodyBottom - 2f * s)
+        lineTo(x0 - 56f * s * dir, bodyBottom - 16f * s)
+        lineTo(x0 - 50f * s * dir, bodyBottom - 22f * s) // subtle ducktail lip spoiler
+        lineTo(x0 - 40f * s * dir, bodyBottom - 20f * s)
+        lineTo(x0 - 22f * s * dir, bodyBottom - 33f * s) // fastback slope
+        lineTo(x0 + 2f * s * dir, bodyBottom - 34f * s)  // sleek roofline
+        lineTo(x0 + 22f * s * dir, bodyBottom - 20f * s) // raked windshield
+        lineTo(x0 + 50f * s * dir, bodyBottom - 16f * s) // long sculpted M hood
+        lineTo(x0 + 57f * s * dir, bodyBottom - 9f * s)  // shark-nose grille
+        lineTo(x0 + 55f * s * dir, bodyBottom - 1f * s)  // aggressive front splitter
+        lineTo(x0 - 52f * s * dir, bodyBottom - 1f * s)
+        close()
+    }
+    drawPath(
+        path = body,
+        brush = Brush.verticalGradient(
+            colors = listOf(Color(0xFF1F2B42).copy(alpha = alpha), Color(0xFF0A0F1A).copy(alpha = alpha)),
+            startY = bodyBottom - 35f * s,
+            endY = bodyBottom,
+        ),
+    )
+    drawPath(body, color = Color(0xFF7CB8FF).copy(alpha = 0.62f * alpha), style = Stroke(width = 1.25f * s))
+
+    // Tinted coupe cabin glass cutout.
+    val glass = Path().apply {
+        moveTo(x0 - 30f * s * dir, bodyBottom - 20f * s)
+        lineTo(x0 - 19f * s * dir, bodyBottom - 30f * s)
+        lineTo(x0 + 1f * s * dir, bodyBottom - 30.5f * s)
+        lineTo(x0 + 16f * s * dir, bodyBottom - 20f * s)
+        close()
+    }
+    drawPath(glass, color = Color(0xFF38BDF8).copy(alpha = 0.24f * alpha))
+
+    // Slanted mini M-tri-stripe racing decal along the front fender.
+    val fx = x0 + 6f * s * dir
+    val fy = bodyBottom - 12f * s
+    drawLine(bmwBlue.copy(alpha = alpha), Offset(fx + 2f * s * dir, fy - 4f * s), Offset(fx - 2f * s * dir, fy + 4f * s), 2.1f * s, StrokeCap.Round)
+    drawLine(bmwViolet.copy(alpha = alpha), Offset(fx + 5.5f * s * dir, fy - 4f * s), Offset(fx + 1.5f * s * dir, fy + 4f * s), 2.1f * s, StrokeCap.Round)
+    drawLine(bmwRed.copy(alpha = alpha), Offset(fx + 9f * s * dir, fy - 4f * s), Offset(fx + 5f * s * dir, fy + 4f * s), 2.1f * s, StrokeCap.Round)
+
+    // Glowing Angel-Eye DRL headlight & L-bar crimson taillight.
+    drawCircle(Color.White.copy(alpha = 0.95f * alpha), 2.6f * s, Offset(x0 + 51f * s * dir, bodyBottom - 12f * s))
+    drawCircle(bmwCyan.copy(alpha = 0.55f * alpha), 5.2f * s, Offset(x0 + 51f * s * dir, bodyBottom - 12f * s))
+    drawLine(bmwRed.copy(alpha = 0.96f * alpha), Offset(tailX + 2f * s * dir, bodyBottom - 16f * s), Offset(tailX + 9f * s * dir, bodyBottom - 16f * s), 2.6f * s, StrokeCap.Round)
+
+    // Spinning multi-spoke M alloy wheels with glowing brake calipers.
+    val wr = 10.5f * s
+    val rearWx = x0 - 31f * s * dir
+    val frontWx = x0 + 32f * s * dir
+    val wy = roadY - wr + 1f * s
+    for (wx in floatArrayOf(rearWx, frontWx)) {
+        drawCircle(Color(0xFF06080D).copy(alpha = alpha), wr, Offset(wx, wy))
+        drawCircle(Color(0xFF9FB2CE).copy(alpha = 0.85f * alpha), wr, Offset(wx, wy), style = Stroke(width = 1.9f * s))
+        drawCircle(bmwBlue.copy(alpha = 0.72f * alpha), wr * 0.45f, Offset(wx, wy), style = Stroke(width = 1.4f * s))
+        rotate(degrees = wheelDeg * dir, pivot = Offset(wx, wy)) {
+            for (k in 0 until 5) {
+                val a = k * 72.0 * (PI / 180.0)
+                drawLine(
+                    color = Color(0xFFE2E8F0).copy(alpha = 0.88f * alpha),
+                    start = Offset(wx, wy),
+                    end = Offset(wx + (cos(a) * wr * 0.82f).toFloat(), wy + (sin(a) * wr * 0.82f).toFloat()),
+                    strokeWidth = 1.4f * s,
+                    cap = StrokeCap.Round,
+                )
+            }
+        }
+        drawCircle(bmwRed.copy(alpha = 0.92f * alpha), 2.1f * s, Offset(wx, wy))
     }
 }

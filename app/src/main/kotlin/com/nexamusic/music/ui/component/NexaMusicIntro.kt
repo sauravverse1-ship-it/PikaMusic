@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nexamusic.music.R
 import com.nexamusic.music.ui.theme.appVibrator
+import com.nexamusic.music.ui.theme.drawRacingBmwCoupe
 import com.nexamusic.music.ui.theme.playOneShotHaptic
 import com.nexamusic.music.ui.theme.playWaveformHaptic
 import kotlin.math.PI
@@ -580,6 +581,47 @@ fun NexaMusicIntro(onFinished: () -> Unit) {
                                 cx,
                                 taglineBaseline + 6.dp.toPx() * (1f - eased),
                                 taglinePaint,
+                            )
+                        }
+
+                        // Sleek racing BMW M coupe launching across a lit highway strip below the tagline!
+                        val driveP = phase(t, CRANK_MS, TOTAL_MS - 60f)
+                        if (driveP > 0f) {
+                            val roadY = taglineBaseline + 56.dp.toPx()
+                            val roadAlpha = easeOutCubic(phase(t, CRANK_MS, IGNITION_MS)) * exitAlpha
+                            // Dark asphalt sheen line + streaking dashed highway marks
+                            drawLine(
+                                brush = Brush.horizontalGradient(
+                                    listOf(Color.Transparent, BmwBlue.copy(alpha = 0.55f * roadAlpha), Color.Transparent),
+                                ),
+                                start = Offset(0f, roadY),
+                                end = Offset(w, roadY),
+                                strokeWidth = 1.6.dp.toPx(),
+                            )
+                            val dashStep = 34.dp.toPx()
+                            val dashScroll = (t * 0.45f) % dashStep
+                            var dx = -dashScroll
+                            while (dx < w + dashStep) {
+                                drawLine(
+                                    color = LedWhite.copy(alpha = 0.24f * roadAlpha),
+                                    start = Offset(dx, roadY + 4.dp.toPx()),
+                                    end = Offset(dx + 14.dp.toPx(), roadY + 4.dp.toPx()),
+                                    strokeWidth = 1.1.dp.toPx(),
+                                    cap = StrokeCap.Round,
+                                )
+                                dx += dashStep
+                            }
+                            // Coupe accelerates in, revs past center right on redline, then rockets offscreen!
+                            val accel = driveP * driveP * (3f - 2f * driveP)
+                            val carX = -95.dp.toPx() + (w + 190.dp.toPx()) * accel
+                            drawRacingBmwCoupe(
+                                centerX = carX,
+                                roadY = roadY,
+                                scale = 1.05.dp.toPx(),
+                                wheelDeg = driveP * 2520f,
+                                alpha = roadAlpha,
+                                flipX = false,
+                                exhaustBoost = (0.35f + rpmFraction * 0.9f).coerceIn(0f, 1.2f),
                             )
                         }
                     }
