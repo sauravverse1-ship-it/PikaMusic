@@ -161,6 +161,14 @@ fun ThemeScreen(
         AppFont.SF_PRO_DISPLAY -> stringResource(R.string.font_sf_pro_display)
         AppFont.SF_PRO_DISPLAY_LEGACY -> stringResource(R.string.font_sf_pro_display_legacy)
         AppFont.VAZIRMATN -> stringResource(R.string.font_vazirmatn)
+        AppFont.CHILLAX -> "Chillax Geometric"
+        AppFont.BBH_BARTLE -> "Bartle Display"
+        AppFont.EDITORIAL_SERIF -> "Editorial Serif"
+        AppFont.CYBER_MONO -> "Cyber Mono"
+        AppFont.LIQUID_CURSIVE -> "Liquid Script"
+        AppFont.MANGA_CONDENSED -> "Poster Condensed"
+        AppFont.GROTESK_BLACK -> "Brutalist Black"
+        AppFont.MOTORSPORT_ITALIC -> "Motorsport Italic"
     }
     val onFontClick: () -> Unit = { navController.navigate("settings/appearance/font") }
 
@@ -290,7 +298,7 @@ fun PortraitThemeLayout(
                     runCatching { DarkMode.valueOf(prevDarkMode) }.getOrNull()?.let(onDarkModeChange)
                 }
             },
-            onOpenStudio = onOpenComicStudio,
+            onOpenStudio = null,
             modifier = Modifier.padding(horizontal = 16.dp),
         )
 
@@ -885,7 +893,7 @@ fun LandscapeThemeLayout(
                         runCatching { DarkMode.valueOf(prevDarkMode) }.getOrNull()?.let(onDarkModeChange)
                     }
                 },
-                onOpenStudio = onOpenComicStudio,
+                onOpenStudio = null,
                 modifier = Modifier.padding(bottom = 16.dp),
             )
 

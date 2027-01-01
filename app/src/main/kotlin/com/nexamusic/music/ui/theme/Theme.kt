@@ -94,7 +94,10 @@ fun NexaMusicTheme(
 ) {
     val (pikaComicEnabledRaw) = rememberPreference(PikaComicThemeKey, defaultValue = false)
     val (pikaRoninEnabled) = rememberPreference(PikaRoninThemeKey, defaultValue = false)
-    val pikaComicEnabled = pikaComicEnabledRaw || pikaRoninEnabled
+    // Keep Comic and Ronin Blade strictly separated: Ronin uses obsidian-crimson lacquer + modern
+    // glass surfaces/fonts, never Comic's paper grain, cartoon fonts, or hard-shadow borders.
+    val pikaComicEnabled = pikaComicEnabledRaw && !pikaRoninEnabled
+    val hasCustomUniverse = pikaComicEnabled || pikaRoninEnabled
     val (rawComicConfig) = rememberPreference(PikaComicConfigKey, defaultValue = "")
     val comicConfig = remember(rawComicConfig) { ComicUniverseConfig.decode(rawComicConfig) }
     val comicPalette = remember(comicConfig, darkTheme, pikaRoninEnabled) {
@@ -104,8 +107,8 @@ fun NexaMusicTheme(
         if (pikaRoninEnabled) RoninBladeColors.BloodCrimson else comicConfig.effectiveAccent()
     }
 
-    val decorationSpec = remember(decorationTheme, darkTheme, pureBlack, paperLightMode, themeColor, pikaComicEnabled) {
-        if (pikaComicEnabled) null
+    val decorationSpec = remember(decorationTheme, darkTheme, pureBlack, paperLightMode, themeColor, hasCustomUniverse) {
+        if (hasCustomUniverse) null
         else decorationTheme.paletteSpec(
             darkTheme = darkTheme,
             pureBlack = pureBlack,
@@ -114,26 +117,26 @@ fun NexaMusicTheme(
         )
     }
     val effectiveDark = if (pikaRoninEnabled) true else if (pikaComicEnabled) comicConfig.isDarkPreset(darkTheme) else (decorationSpec?.isDark ?: darkTheme)
-    val effectiveAccent = if (pikaComicEnabled) comicAccent else (decorationSpec?.accentColor ?: themeColor)
+    val effectiveAccent = if (hasCustomUniverse) comicAccent else (decorationSpec?.accentColor ?: themeColor)
 
-    // Keep iOS-style neutrals fixed when DEFAULT; override cleanly for Pika Comic or decoration themes.
-    val iosColors = remember(effectiveDark, effectiveAccent, decorationSpec, pikaComicEnabled, comicPalette) {
+    // Keep iOS-style neutrals fixed when DEFAULT; override cleanly for Pika Comic, Ronin Blade, or decoration themes.
+    val iosColors = remember(effectiveDark, effectiveAccent, decorationSpec, hasCustomUniverse, comicPalette) {
         when {
-            pikaComicEnabled -> comicIosColors(comicAccent, comicPalette, isDark = effectiveDark)
+            hasCustomUniverse -> comicIosColors(comicAccent, comicPalette, isDark = effectiveDark)
             decorationSpec != null -> decorationSpec.toIosColors()
             effectiveDark -> darkIosColors(effectiveAccent)
             else -> lightIosColors(effectiveAccent)
         }
     }
-    val baseColorScheme = remember(iosColors, pikaComicEnabled, comicAccent, comicPalette, effectiveDark) {
-        if (pikaComicEnabled) comicMaterialColorScheme(comicAccent, comicPalette, isDark = effectiveDark) else iosColorScheme(iosColors)
+    val baseColorScheme = remember(iosColors, hasCustomUniverse, comicAccent, comicPalette, effectiveDark) {
+        if (hasCustomUniverse) comicMaterialColorScheme(comicAccent, comicPalette, isDark = effectiveDark) else iosColorScheme(iosColors)
     }
 
     val (appTextColorInt) = rememberPreference(AppTextColorKey, defaultValue = 0)
     val (themeOverrideControls) = rememberPreference(com.nexamusic.music.constants.ThemeOverrideControlsKey, defaultValue = true)
 
-    val colorScheme = remember(baseColorScheme, pureBlack, effectiveDark, effectiveAccent, appTextColorInt, decorationSpec, pikaComicEnabled) {
-        if (pikaComicEnabled) baseColorScheme
+    val colorScheme = remember(baseColorScheme, pureBlack, effectiveDark, effectiveAccent, appTextColorInt, decorationSpec, hasCustomUniverse) {
+        if (hasCustomUniverse) baseColorScheme
         else {
             val withDecoration = if (decorationSpec != null) {
                 baseColorScheme.applyDecorationSpec(decorationSpec, pureBlack)
@@ -165,8 +168,8 @@ fun NexaMusicTheme(
         LocalComicConfig provides comicConfig,
         LocalPikaComicPalette provides comicPalette,
         LocalAccentColor provides effectiveAccent,
-        LocalAppDecorationTheme provides (if (pikaComicEnabled) AppDecorationTheme.DEFAULT else decorationTheme),
-        LocalDecorationPaletteSpec provides (if (pikaComicEnabled) null else decorationSpec),
+        LocalAppDecorationTheme provides (if (hasCustomUniverse) AppDecorationTheme.DEFAULT else decorationTheme),
+        LocalDecorationPaletteSpec provides (if (hasCustomUniverse) null else decorationSpec),
         LocalThemeOverrideControls provides themeOverrideControls,
         LocalLowEndPerformanceMode provides lowEndPerformance,
         LocalPaperTextureStyle provides paperTextureStyle,
@@ -176,7 +179,7 @@ fun NexaMusicTheme(
         // The shared top bar sits outside screen themes, so expose the user's text override here.
         LocalAccentTextColor provides (
             when {
-                pikaComicEnabled -> comicPalette.ink
+                hasCustomUniverse -> comicPalette.ink
                 appTextColorInt != 0 -> Color(appTextColorInt)
                 else -> accentTextColor(effectiveAccent, effectiveDark)
             }
@@ -185,7 +188,7 @@ fun NexaMusicTheme(
         IosTheme(
             darkTheme = effectiveDark,
             accent = effectiveAccent,
-            overrideColors = if (pikaComicEnabled || decorationSpec != null) iosColors else null,
+            overrideColors = if (hasCustomUniverse || decorationSpec != null) iosColors else null,
             typography = resolvedIosTypography,
         ) {
             // Keeps unported screens on the app palette while they still use Material3.

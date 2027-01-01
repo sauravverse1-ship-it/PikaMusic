@@ -472,22 +472,43 @@ fun PikaRoninPlayer(
                 }
             }
 
-            // 2. OBSIDIAN LACQUER LOWER DECK: SERIF LYRIC SPOTLIGHT, KATANA SEEK BAR & WAX SEAL
+            // 2. MODERN SAMURAI LACQUER LOWER DECK: GLASS LYRIC CAPSULE, KATANA SEEK BAR, WAX SEAL & FLOATING ACTION DOCK
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(0.44f)
-                    .padding(horizontal = 22.dp)
+                    .weight(0.45f)
+                    .padding(horizontal = 18.dp)
                     .padding(top = 6.dp, bottom = 14.dp)
                     .navigationBarsPadding(),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                // Centered serif live lyric spotlight with word-by-word crimson glow
+                // Frosted obsidian-crimson lyric spotlight capsule
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(
+                                    Color(0xFF1A0D10).copy(alpha = 0.78f),
+                                    Color(0xFF281016).copy(alpha = 0.65f),
+                                    Color(0xFF1A0D10).copy(alpha = 0.78f),
+                                )
+                            )
+                        )
+                        .border(
+                            width = 0.9.dp,
+                            brush = Brush.horizontalGradient(
+                                listOf(
+                                    RoninBladeColors.BloodCrimson.copy(alpha = 0.45f),
+                                    RoninBladeColors.AntiqueGold.copy(alpha = 0.38f),
+                                    RoninBladeColors.BloodCrimson.copy(alpha = 0.45f),
+                                )
+                            ),
+                            shape = RoundedCornerShape(18.dp),
+                        )
                         .clickable { onOpenLyrics() }
-                        .padding(vertical = 4.dp),
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     val lyricText = activeLyricEntry?.text ?: "Tap for full lyrics & blood-moon view"
@@ -508,33 +529,65 @@ fun PikaRoninPlayer(
                             }
                         },
                         fontFamily = FontFamily.Serif,
-                        fontSize = 18.sp,
-                        lineHeight = 25.sp,
+                        fontSize = 16.5.sp,
+                        lineHeight = 22.sp,
                         textAlign = TextAlign.Center,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
 
-                // Song Title & Serif Artist
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = mediaMetadata.title,
-                        fontFamily = PikaComicTokens.BodyFont,
-                        fontWeight = FontWeight.Black,
-                        fontSize = 23.sp,
-                        color = RoninBladeColors.BoneIvory,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = artistLine,
-                        fontFamily = FontFamily.Serif,
-                        fontSize = 15.5.sp,
-                        color = RoninBladeColors.MutedAsh,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                // Song Title & Serif Artist with floating glowing Heart Orb
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f).padding(end = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = mediaMetadata.title,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 23.sp,
+                            color = RoninBladeColors.BoneIvory,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = artistLine,
+                            fontFamily = FontFamily.Serif,
+                            fontSize = 15.sp,
+                            color = RoninBladeColors.MutedAsh,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .scale(heartPop.value)
+                            .clip(CircleShape)
+                            .background(
+                                if (isLiked) RoninBladeColors.BloodCrimson.copy(alpha = 0.24f)
+                                else Color(0xFF1A1215).copy(alpha = 0.85f)
+                            )
+                            .border(
+                                width = 1.dp,
+                                color = if (isLiked) RoninBladeColors.BloodCrimson else RoninBladeColors.AntiqueGold.copy(alpha = 0.32f),
+                                shape = CircleShape,
+                            )
+                            .clickable { playerConnection.toggleLike() },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = if (isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                            contentDescription = "Like",
+                            tint = if (isLiked) RoninBladeColors.SoftCrimson else RoninBladeColors.BoneIvory,
+                            modifier = Modifier.size(21.dp),
+                        )
+                    }
                 }
 
                 // Signature KATANA BLADE Seek Bar + live Audio Quality Badge
@@ -563,77 +616,146 @@ fun PikaRoninPlayer(
                     },
                 )
 
-                // Transport Controls with Imperial Crimson Wax-Seal Play Button
+                // Modern Luxury Transport Deck: micro mode pills + brushed circular skips + Wax-Seal Play
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Shuffle,
-                        contentDescription = "Shuffle",
-                        tint = if (shuffleModeEnabled) RoninBladeColors.AntiqueGold else RoninBladeColors.BoneIvory,
-                        modifier = Modifier.size(24.dp).clickable { playerConnection.player.shuffleModeEnabled = !shuffleModeEnabled },
-                    )
-                    Icon(
-                        imageVector = Icons.Rounded.SkipPrevious,
-                        contentDescription = "Previous",
-                        tint = RoninBladeColors.BoneIvory,
-                        modifier = Modifier.size(32.dp).clickable { playerConnection.seekToPrevious() },
-                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (shuffleModeEnabled) RoninBladeColors.AntiqueGold.copy(alpha = 0.16f) else Color.Transparent)
+                            .clickable { playerConnection.player.shuffleModeEnabled = !shuffleModeEnabled }
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Shuffle,
+                            contentDescription = "Shuffle",
+                            tint = if (shuffleModeEnabled) RoninBladeColors.AntiqueGold else RoninBladeColors.MutedAsh,
+                            modifier = Modifier.size(21.dp),
+                        )
+                        if (shuffleModeEnabled) {
+                            Spacer(Modifier.height(2.dp))
+                            Box(Modifier.size(4.dp).background(RoninBladeColors.AntiqueGold, CircleShape))
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF191114).copy(alpha = 0.85f))
+                            .border(0.9.dp, RoninBladeColors.AntiqueGold.copy(alpha = 0.24f), CircleShape)
+                            .clickable { playerConnection.seekToPrevious() },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.SkipPrevious,
+                            contentDescription = "Previous",
+                            tint = RoninBladeColors.BoneIvory,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
                     CrimsonWaxSealPlayButton(
                         isPlaying = isPlaying,
                         onClick = { playerConnection.player.togglePlayPause() },
                     )
-                    Icon(
-                        imageVector = Icons.Rounded.SkipNext,
-                        contentDescription = "Next",
-                        tint = RoninBladeColors.BoneIvory,
-                        modifier = Modifier.size(32.dp).clickable { playerConnection.seekToNext() },
-                    )
-                    Icon(
-                        imageVector = if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-                        contentDescription = "Repeat",
-                        tint = if (repeatMode != Player.REPEAT_MODE_OFF) RoninBladeColors.AntiqueGold else RoninBladeColors.BoneIvory,
-                        modifier = Modifier.size(24.dp).clickable { playerConnection.player.toggleRepeatMode() },
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF191114).copy(alpha = 0.85f))
+                            .border(0.9.dp, RoninBladeColors.AntiqueGold.copy(alpha = 0.24f), CircleShape)
+                            .clickable { playerConnection.seekToNext() },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.SkipNext,
+                            contentDescription = "Next",
+                            tint = RoninBladeColors.BoneIvory,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (repeatMode != Player.REPEAT_MODE_OFF) RoninBladeColors.AntiqueGold.copy(alpha = 0.16f) else Color.Transparent)
+                            .clickable { playerConnection.player.toggleRepeatMode() }
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                    ) {
+                        Icon(
+                            imageVector = if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+                            contentDescription = "Repeat",
+                            tint = if (repeatMode != Player.REPEAT_MODE_OFF) RoninBladeColors.AntiqueGold else RoninBladeColors.MutedAsh,
+                            modifier = Modifier.size(21.dp),
+                        )
+                        if (repeatMode != Player.REPEAT_MODE_OFF) {
+                            Spacer(Modifier.height(2.dp))
+                            Box(Modifier.size(4.dp).background(RoninBladeColors.AntiqueGold, CircleShape))
+                        }
+                    }
                 }
 
-                // Clean 5-icon footer: Like · Lyrics · Queue · EQ · DJ
+                // Ultra-minimal frosted obsidian-glass bottom dock (matches normal player simplicity + Ronin luxury)
+                val dockShape = RoundedCornerShape(24.dp)
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(dockShape)
+                        .background(Color(0xFF140B0E).copy(alpha = 0.72f))
+                        .border(
+                            width = 0.7.dp,
+                            color = RoninBladeColors.AntiqueGold.copy(alpha = 0.22f),
+                            shape = dockShape,
+                        )
+                        .padding(horizontal = 6.dp, vertical = 5.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        imageVector = if (isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                        contentDescription = "Like",
-                        tint = if (isLiked) RoninBladeColors.BloodCrimson else RoninBladeColors.BoneIvory,
-                        modifier = Modifier.size(24.dp).scale(heartPop.value).clickable { playerConnection.toggleLike() },
+                    RoninDockAction(
+                        icon = if (isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                        label = "Like",
+                        active = isLiked,
+                        activeColor = RoninBladeColors.SoftCrimson,
+                        onClick = { playerConnection.toggleLike() },
+                        modifier = Modifier.weight(1f),
                     )
-                    Icon(
-                        imageVector = Icons.Rounded.Lyrics,
-                        contentDescription = "Lyrics",
-                        tint = RoninBladeColors.BoneIvory,
-                        modifier = Modifier.size(23.dp).clickable { onOpenLyrics() },
+                    RoninDockAction(
+                        icon = Icons.Rounded.Lyrics,
+                        label = "Lyrics",
+                        active = activeLyricEntry != null,
+                        activeColor = RoninBladeColors.BoneIvory,
+                        onClick = onOpenLyrics,
+                        modifier = Modifier.weight(1f),
                     )
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
-                        contentDescription = "Queue",
-                        tint = RoninBladeColors.BoneIvory,
-                        modifier = Modifier.size(24.dp).clickable { onOpenQueue() },
+                    RoninDockAction(
+                        icon = Icons.AutoMirrored.Rounded.QueueMusic,
+                        label = "Queue",
+                        active = false,
+                        activeColor = RoninBladeColors.AntiqueGold,
+                        onClick = onOpenQueue,
+                        modifier = Modifier.weight(1f),
                     )
-                    Icon(
-                        imageVector = Icons.Rounded.Equalizer,
-                        contentDescription = "Equalizer",
-                        tint = if (activeEffect != AudioEffectStyle.NONE) RoninBladeColors.SoftCrimson else RoninBladeColors.BoneIvory,
-                        modifier = Modifier.size(24.dp).clickable { navController.navigate("settings/equalizer"); state.collapseSoft() },
+                    RoninDockAction(
+                        icon = Icons.Rounded.Equalizer,
+                        label = "Equalizer",
+                        active = activeEffect != AudioEffectStyle.NONE,
+                        activeColor = RoninBladeColors.SoftCrimson,
+                        onClick = {
+                            navController.navigate("settings/equalizer")
+                            state.collapseSoft()
+                        },
+                        modifier = Modifier.weight(1f),
                     )
-                    Icon(
-                        imageVector = Icons.Rounded.Tune,
-                        contentDescription = "Quick-Mix DJ",
-                        tint = RoninBladeColors.AntiqueGold,
-                        modifier = Modifier.size(24.dp).clickable { showQuickMix = true },
+                    RoninDockAction(
+                        icon = Icons.Rounded.Tune,
+                        label = "Quick-Mix DJ",
+                        active = true,
+                        activeColor = RoninBladeColors.AntiqueGold,
+                        onClick = { showQuickMix = true },
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
@@ -656,6 +778,43 @@ fun PikaRoninPlayer(
                 navController.navigate("dj_console")
                 state.collapseSoft()
             },
+        )
+    }
+}
+
+@Composable
+private fun RoninDockAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    active: Boolean,
+    activeColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = LocalHapticFeedback.current
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(if (active) activeColor.copy(alpha = 0.14f) else Color.Transparent)
+            .clickable {
+                haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
+            .padding(vertical = 8.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = if (active) activeColor else RoninBladeColors.BoneIvory.copy(alpha = 0.78f),
+            modifier = Modifier.size(21.dp),
+        )
+        Spacer(Modifier.height(3.dp))
+        Box(
+            modifier = Modifier
+                .size(width = if (active) 10.dp else 0.dp, height = 2.dp)
+                .background(if (active) activeColor else Color.Transparent, CircleShape),
         )
     }
 }
