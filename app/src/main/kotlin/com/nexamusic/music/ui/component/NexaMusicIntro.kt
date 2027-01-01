@@ -85,25 +85,25 @@ private const val WORDMARK = "Pika Music"
 private const val TAGLINE = "SHEER LISTENING PLEASURE"
 private const val START_LABEL = "ENGINE START"
 
-// Tactile BMW engine-start waveform segments (delay/on ms, amplitude 0..255).
-private val START_CLICK_TIMINGS = longArrayOf(0L, 18L, 28L, 22L)
-private val START_CLICK_AMPS = intArrayOf(0, 210, 0, 145)
+// Extra-strong tactile BMW engine-start waveform segments (delay/on ms, amplitude 0..255).
+private val START_CLICK_TIMINGS = longArrayOf(0L, 26L, 28L, 30L)
+private val START_CLICK_AMPS = intArrayOf(0, 255, 0, 215)
 
-private val CRANK_TIMINGS = longArrayOf(0L, 38L, 34L, 42L, 30L, 48L, 26L, 58L)
-private val CRANK_AMPS = intArrayOf(0, 155, 0, 185, 0, 210, 0, 240)
+private val CRANK_TIMINGS = longArrayOf(0L, 52L, 30L, 58L, 28L, 64L, 24L, 78L)
+private val CRANK_AMPS = intArrayOf(0, 210, 0, 235, 0, 250, 0, 255)
 
 private val IGNITION_REV_TIMINGS = longArrayOf(
-    0L, 75L, 20L, 55L, 18L, 50L, 15L, 48L, 14L, 46L, 12L, 45L, 12L, 50L, 10L, 62L,
+    0L, 110L, 18L, 68L, 16L, 62L, 14L, 58L, 14L, 56L, 12L, 58L, 12L, 66L, 10L, 84L,
 )
 private val IGNITION_REV_AMPS = intArrayOf(
-    0, 255, 40, 205, 55, 215, 70, 228, 85, 238, 95, 245, 110, 252, 90, 255,
+    0, 255, 80, 240, 100, 248, 120, 255, 130, 255, 145, 255, 160, 255, 140, 255,
 )
 
-private val REDLINE_SHIFT_TIMINGS = longArrayOf(0L, 28L, 32L, 46L)
-private val REDLINE_SHIFT_AMPS = intArrayOf(0, 255, 0, 240)
+private val REDLINE_SHIFT_TIMINGS = longArrayOf(0L, 42L, 28L, 64L)
+private val REDLINE_SHIFT_AMPS = intArrayOf(0, 255, 0, 255)
 
-private val IDLE_SETTLE_TIMINGS = longArrayOf(0L, 28L, 48L, 22L, 58L, 16L)
-private val IDLE_SETTLE_AMPS = intArrayOf(0, 135, 0, 95, 0, 62)
+private val IDLE_SETTLE_TIMINGS = longArrayOf(0L, 38L, 42L, 30L, 48L, 22L)
+private val IDLE_SETTLE_AMPS = intArrayOf(0, 185, 0, 140, 0, 95)
 
 @Composable
 fun NexaMusicIntro(onFinished: () -> Unit) {

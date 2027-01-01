@@ -571,9 +571,10 @@ internal fun AppRootContent(
             // The forced layout toggle lets phone users preview the tablet sidebar.
 
             val (forceTabletLayout) = rememberPreference(ForceTabletLayoutKey, defaultValue = false)
-            // A real tablet gets the side bar on its own; the toggle only exists
-            // to force it onto a device that wouldn't otherwise qualify.
-            val isWideScreen = configuration.containerDpSize.width >= TabletWidthThreshold
+            // Show side rail on real tablets (wide AND tall enough so compact landscape phones keep
+            // maximum horizontal room for grids & lists), or when forced manually for preview.
+            val isWideScreen = configuration.containerDpSize.width >= TabletWidthThreshold &&
+                configuration.containerDpSize.height >= 480.dp
             val showRail = forceTabletLayout || isWideScreen
             // Settings owns the whole window on tablets too: no side bar, no mini player.
             val isSettingsRoute = currentRoute == Screens.Settings.route || currentRoute?.startsWith("settings/") == true

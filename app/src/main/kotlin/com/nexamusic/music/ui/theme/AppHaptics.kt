@@ -19,13 +19,12 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 
 /**
- * Reliable app-wide haptics driven directly on the platform [Vibrator].
+ * Extra-strong, punchy tactile haptics driven directly on the platform [Vibrator].
  *
- * Fixes silent drops across Samsung / Xiaomi / Vivo / Realme / OnePlus OEM ROMs by:
- * 1. Checking [Vibrator.areEffectsSupported] before using predefined effects.
- * 2. Falling back to crisp waveform / one-shot pulses instead of silent Composition primitives.
- * 3. Passing explicit [VibrationAttributes.USAGE_MEDIA] (API 33+) / [AudioAttributes.USAGE_GAME]
- *    (API 21–32) so disabling system "Touch interactions" vibration does not kill feedback.
+ * Designed to feel sharp and unmistakable on every Android motor (ERM & LRA):
+ * - Drives crisp high-amplitude waveform & one-shot pulses directly instead of faint OEM ticks.
+ * - Routes through [VibrationAttributes.USAGE_MEDIA] (API 33+) / [AudioAttributes.USAGE_GAME]
+ *   (API 21–32) so disabling system "Touch interactions" vibration does not silence haptics.
  */
 class AppHaptics(private val vibrator: Vibrator?) : HapticFeedback {
     override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
@@ -34,43 +33,31 @@ class AppHaptics(private val vibrator: Vibrator?) : HapticFeedback {
             HapticFeedbackType.LongPress,
             HapticFeedbackType.Confirm,
             HapticFeedbackType.Reject -> {
-                if (!tryPredefined(v, VibrationEffect.EFFECT_HEAVY_CLICK)) {
-                    playOneShotHaptic(v, ms = 24L, amplitude = 235)
-                }
+                // Strong tactile double-thump for high-confidence actions & confirmations.
+                playWaveformHaptic(
+                    v,
+                    timings = longArrayOf(0L, 30L, 26L, 24L),
+                    amplitudes = intArrayOf(0, 255, 0, 225),
+                )
             }
             HapticFeedbackType.TextHandleMove,
             HapticFeedbackType.SegmentTick,
             HapticFeedbackType.SegmentFrequentTick -> {
-                if (!tryPredefined(v, VibrationEffect.EFFECT_TICK)) {
-                    playOneShotHaptic(v, ms = 11L, amplitude = 135)
-                }
+                // Crisp unmistakable mechanical detent tick (no mushy faint EFFECT_TICK).
+                playOneShotHaptic(v, ms = 16L, amplitude = 215)
             }
             else -> {
-                if (!tryPredefined(v, VibrationEffect.EFFECT_CLICK)) {
-                    playOneShotHaptic(v, ms = 15L, amplitude = 185)
-                }
+                // Firm, punchy button-click snap across Samsung / Xiaomi / Vivo / Realme / OnePlus.
+                playOneShotHaptic(v, ms = 22L, amplitude = 248)
             }
         }
     }
 }
 
-private fun tryPredefined(vibrator: Vibrator, effectId: Int): Boolean {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
-    return runCatching {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val support = vibrator.areEffectsSupported(effectId)
-            if (support.isEmpty() || support[0] != Vibrator.VIBRATION_EFFECT_SUPPORT_YES) {
-                return@runCatching false
-            }
-        }
-        vibrateReliably(vibrator, VibrationEffect.createPredefined(effectId))
-    }.getOrDefault(false)
-}
-
 /**
- * Plays a single crisp haptic pulse with OEM-safe attribute routing and legacy fallback.
+ * Plays a single crisp, strong haptic pulse with OEM-safe attribute routing and legacy fallback.
  */
-fun playOneShotHaptic(vibrator: Vibrator?, ms: Long, amplitude: Int = VibrationEffect.DEFAULT_AMPLITUDE): Boolean {
+fun playOneShotHaptic(vibrator: Vibrator?, ms: Long, amplitude: Int = 240): Boolean {
     val v = vibrator?.takeIf { it.hasVibrator() } ?: return false
     return runCatching {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

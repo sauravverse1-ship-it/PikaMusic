@@ -1030,7 +1030,7 @@ private fun PlayerV2Content(
                 // like the classic player's landscape branch does.
                 .then(
                     if (isWidePlayerLayout) Modifier.windowInsetsPadding(
-                        WindowInsets.systemBars.only(WindowInsetsSides.Horizontal)
+                        WindowInsets.systemBars.add(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal)
                     ) else Modifier
                 ),
             handle = {
@@ -1964,17 +1964,6 @@ private fun PlayerV2Content(
                                         com.nexamusic.music.ui.theme.themedTransportDiscModifier(Modifier, activeDecorSpec, isMainPlay = true)
                                     } else {
                                         Modifier
-                                            .clip(androidx.compose.foundation.shape.CircleShape)
-                                            .background(Color.White.copy(alpha = 0.08f))
-                                            .then(
-                                                Modifier.border(
-                                                    0.8.dp,
-                                                    Brush.verticalGradient(
-                                                        listOf(Color.White.copy(alpha = 0.36f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.16f)),
-                                                    ),
-                                                    androidx.compose.foundation.shape.CircleShape,
-                                                ),
-                                            )
                                     }
                                 )
                                 .transportPressDisc(playInteraction, playTint.copy(alpha = 0.22f))
@@ -2528,19 +2517,30 @@ private fun PlayerV2Frame(
 ) {
     val widePane = if (bleedPane || fillPane) Modifier.fillMaxSize() else Modifier.fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true)
     BoxWithConstraints(modifier = modifier) {
-    val controlsWidth = (maxWidth * 0.49f).coerceAtMost(417.dp)
+    // BitChord-style measured window constraints: never rely solely on Configuration orientation
+    // so split-screen, foldables, phones, and tablets all receive properly balanced splits.
+    val effectiveWide = isWide && maxWidth >= 540.dp && maxWidth > maxHeight
+    val isTabletLandscape = maxWidth >= 900.dp && maxHeight >= 560.dp
+    val controlsWidth = if (isTabletLandscape) {
+        (maxWidth * 0.44f).coerceIn(380.dp, 500.dp)
+    } else {
+        (maxWidth * 0.50f).coerceIn(270.dp, 420.dp)
+    }
+    val paneGap = if (isTabletLandscape) 28.dp else 16.dp
+    val endPad = if (isTabletLandscape) 32.dp else 20.dp
+    val paneAlignment = if (isTabletLandscape) Alignment.Center else Alignment.CenterEnd
+    val controlsHeightBudget = if (isTabletLandscape) maxHeight - 64.dp else maxHeight - 36.dp
     if (overlayHandle) {
         Box(modifier = Modifier.fillMaxSize()) {
-            if (isWide) {
-                // Right-align artwork beside controls, which are capped at 417dp.
+            if (effectiveWide) {
                 Row(
-                    modifier = Modifier.fillMaxSize().padding(end = 21.dp),
+                    modifier = Modifier.fillMaxSize().padding(end = endPad),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(13.dp),
+                    horizontalArrangement = Arrangement.spacedBy(paneGap),
                 ) {
                     Box(
                         modifier = Modifier.weight(1f).fillMaxHeight(),
-                        contentAlignment = Alignment.CenterEnd,
+                        contentAlignment = paneAlignment,
                     ) {
                         pane(widePane)
                     }
@@ -2549,7 +2549,7 @@ private fun PlayerV2Frame(
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        com.nexamusic.music.ui.utils.ProvideFittedDensity(this@BoxWithConstraints.maxHeight - 48.dp, WideControlsDesignHeight) {
+                        com.nexamusic.music.ui.utils.ProvideFittedDensity(controlsHeightBudget, WideControlsDesignHeight) {
                             this@Column.controls()
                         }
                     }
@@ -2565,16 +2565,15 @@ private fun PlayerV2Frame(
     } else {
         Column(modifier = Modifier.fillMaxSize()) {
             handle()
-            if (isWide) {
-                // Right-align artwork beside controls, which are capped at 417dp.
+            if (effectiveWide) {
                 Row(
-                    modifier = Modifier.weight(1f).fillMaxWidth().padding(end = 21.dp),
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(end = endPad),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(13.dp),
+                    horizontalArrangement = Arrangement.spacedBy(paneGap),
                 ) {
                     Box(
                         modifier = Modifier.weight(1f).fillMaxHeight(),
-                        contentAlignment = Alignment.CenterEnd,
+                        contentAlignment = paneAlignment,
                     ) {
                         pane(widePane)
                     }
@@ -2583,7 +2582,7 @@ private fun PlayerV2Frame(
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        com.nexamusic.music.ui.utils.ProvideFittedDensity(this@BoxWithConstraints.maxHeight - 48.dp, WideControlsDesignHeight) {
+                        com.nexamusic.music.ui.utils.ProvideFittedDensity(controlsHeightBudget, WideControlsDesignHeight) {
                             this@Column.controls()
                         }
                     }
