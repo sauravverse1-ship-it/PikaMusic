@@ -25,7 +25,10 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageShader
@@ -189,6 +192,14 @@ fun NexaMusicIntro(onFinished: () -> Unit) {
     val logoViewportHeight = logoVector.viewportHeight
     val carbonBrush = remember {
         ShaderBrush(ImageShader(buildCarbonFiberTile(), TileMode.Repeated, TileMode.Repeated))
+    }
+    val bmwCarBitmap = remember(context) {
+        runCatching {
+            android.graphics.BitmapFactory.decodeResource(
+                context.resources,
+                R.drawable.bmw_m_overlay_car,
+            )?.asImageBitmap()
+        }.getOrNull()
     }
 
     val wordPaint = remember {
@@ -611,18 +622,39 @@ fun NexaMusicIntro(onFinished: () -> Unit) {
                                 )
                                 dx += dashStep
                             }
-                            // Coupe accelerates in, revs past center right on redline, then rockets offscreen!
+                            // Photorealistic BMW M4 Competition launching across the lit highway strip!
                             val accel = driveP * driveP * (3f - 2f * driveP)
-                            val carX = -95.dp.toPx() + (w + 190.dp.toPx()) * accel
-                            drawRacingBmwCoupe(
-                                centerX = carX,
-                                roadY = roadY,
-                                scale = 1.05.dp.toPx(),
-                                wheelDeg = driveP * 2520f,
-                                alpha = roadAlpha,
-                                flipX = false,
-                                exhaustBoost = (0.35f + rpmFraction * 0.9f).coerceIn(0f, 1.2f),
-                            )
+                            val bmp = bmwCarBitmap
+                            if (bmp != null) {
+                                val drawW = (w * 0.90f).toInt().coerceAtLeast(1)
+                                val drawH = (drawW * (bmp.height.toFloat() / bmp.width.toFloat())).toInt().coerceAtLeast(1)
+                                val carLeft = -drawW * 0.92f + (w + drawW * 1.12f) * accel
+                                val carTop = roadY - drawH * 0.84f
+                                // Subtle road reflection glow beneath the tires.
+                                drawOval(
+                                    color = BmwBlue.copy(alpha = 0.24f * roadAlpha),
+                                    topLeft = Offset(carLeft + drawW * 0.14f, roadY - 6.dp.toPx()),
+                                    size = Size(drawW * 0.72f, 12.dp.toPx()),
+                                )
+                                drawImage(
+                                    image = bmp,
+                                    dstOffset = IntOffset(carLeft.toInt(), carTop.toInt()),
+                                    dstSize = IntSize(drawW, drawH),
+                                    alpha = (roadAlpha * (0.85f + 0.15f * redFlash)).coerceIn(0f, 1f),
+                                    blendMode = BlendMode.Screen,
+                                )
+                            } else {
+                                val carX = -95.dp.toPx() + (w + 190.dp.toPx()) * accel
+                                drawRacingBmwCoupe(
+                                    centerX = carX,
+                                    roadY = roadY,
+                                    scale = 1.05.dp.toPx(),
+                                    wheelDeg = driveP * 2520f,
+                                    alpha = roadAlpha,
+                                    flipX = false,
+                                    exhaustBoost = (0.35f + rpmFraction * 0.9f).coerceIn(0f, 1.2f),
+                                )
+                            }
                         }
                     }
                 }

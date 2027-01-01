@@ -14,6 +14,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -30,6 +31,9 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -194,6 +198,17 @@ fun AppDecorationOverlay(
     }
     val grainBrush = remember(paperTile) {
         paperTile?.let { ShaderBrush(ImageShader(it, TileMode.Repeated, TileMode.Repeated)) }
+    }
+    val context = LocalContext.current
+    val bmwCarBitmap = remember(theme, context) {
+        if (theme == AppDecorationTheme.BMW_M_EDITION) {
+            runCatching {
+                android.graphics.BitmapFactory.decodeResource(
+                    context.resources,
+                    com.nexamusic.music.R.drawable.bmw_m_overlay_car,
+                )?.asImageBitmap()
+            }.getOrNull()
+        } else null
     }
     val pool = remember(theme) { buildParticlePool(theme) }
     val touchEnabled = ambientEnabled && touchAnimationsEnabled && !lowEndPerformance
@@ -566,6 +581,20 @@ fun AppDecorationOverlay(
                         AppDecorationTheme.BMW_M_EDITION -> {
                             // Authentic diagonal carbon-fiber twill weave (GPU-cached ShaderBrush).
                             grainBrush?.let { drawRect(brush = it, alpha = 0.22f * alphaScale.coerceAtMost(1.25f)) }
+                            // Photorealistic BMW M4 Competition watermark seamlessly blended via Screen mode.
+                            bmwCarBitmap?.let { bmp ->
+                                val drawW = (size.width * 1.12f).toInt()
+                                val drawH = (drawW * (bmp.height.toFloat() / bmp.width.toFloat())).toInt()
+                                val dstX = ((size.width - drawW) * 0.56f).toInt()
+                                val dstY = (size.height * 0.72f - drawH * 0.45f).toInt()
+                                drawImage(
+                                    image = bmp,
+                                    dstOffset = IntOffset(dstX, dstY),
+                                    dstSize = IntSize(drawW, drawH),
+                                    alpha = (0.34f * alphaScale.coerceIn(0.6f, 1.25f)).coerceAtMost(0.42f),
+                                    blendMode = BlendMode.Screen,
+                                )
+                            }
                             if (ambientEnabled) {
                                 // Crisp top M-Motorsport tri-stripe hairline bar.
                                 val barH = 2.6.dp.toPx()
@@ -816,19 +845,36 @@ fun AppDecorationOverlay(
                     end = Offset(baseX - skew * 0.45f + sw * 2f, h),
                     strokeWidth = 2.2f * d,
                 )
-                // Sleek racing BMW M coupe zooming across on every screen transition!
-                val carY = h * 0.78f
-                val carScale = 0.85f * d
-                val carX = if (rev) w + 110f * d - (w + 220f * d) * eased else -110f * d + (w + 220f * d) * eased
-                drawRacingBmwCoupe(
-                    centerX = carX,
-                    roadY = carY,
-                    scale = carScale,
-                    wheelDeg = eased * 1260f,
-                    alpha = (sin(p * PI).toFloat() * 0.92f).coerceIn(0f, 1f),
-                    flipX = rev,
-                    exhaustBoost = 0.85f,
-                )
+                // Photorealistic BMW M4 Competition zooming across on screen transitions!
+                val transAlpha = (sin(p * PI).toFloat() * 0.94f).coerceIn(0f, 1f)
+                val carY = h * 0.74f
+                val bmp = bmwCarBitmap
+                if (bmp != null) {
+                    val drawW = (w * 0.88f).toInt().coerceAtLeast(1)
+                    val drawH = (drawW * (bmp.height.toFloat() / bmp.width.toFloat())).toInt().coerceAtLeast(1)
+                    val startX = if (rev) w + drawW * 0.1f else -drawW * 1.05f
+                    val endX = if (rev) -drawW * 1.05f else w + drawW * 0.1f
+                    val cx = startX + (endX - startX) * eased
+                    drawImage(
+                        image = bmp,
+                        dstOffset = IntOffset(cx.toInt(), (carY - drawH * 0.5f).toInt()),
+                        dstSize = IntSize(drawW, drawH),
+                        alpha = transAlpha,
+                        blendMode = BlendMode.Screen,
+                    )
+                } else {
+                    val carScale = 0.85f * d
+                    val carX = if (rev) w + 110f * d - (w + 220f * d) * eased else -110f * d + (w + 220f * d) * eased
+                    drawRacingBmwCoupe(
+                        centerX = carX,
+                        roadY = carY,
+                        scale = carScale,
+                        wheelDeg = eased * 1260f,
+                        alpha = transAlpha,
+                        flipX = rev,
+                        exhaustBoost = 0.85f,
+                    )
+                }
             }
         }
     }

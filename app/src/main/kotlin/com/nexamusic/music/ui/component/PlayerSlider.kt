@@ -53,17 +53,21 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp as lerpColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -902,6 +906,15 @@ fun BmwCarSeekBarCanvas(
         label = "bmwTrackH",
     )
 
+    val context = LocalContext.current
+    val bmwCarBitmap = remember(context) {
+        runCatching {
+            android.graphics.BitmapFactory.decodeResource(
+                context.resources,
+                com.nexamusic.music.R.drawable.bmw_m_overlay_car,
+            )?.asImageBitmap()
+        }.getOrNull()
+    }
     val bmwBlue = Color(0xFF1C69D4)
     val bmwCyan = Color(0xFF56B4FF)
     val bmwViolet = Color(0xFF2D2B88)
@@ -1052,45 +1065,58 @@ fun BmwCarSeekBarCanvas(
             )
         }
 
-        // Sleek animated BMW Coupe / Angel-Eye headlight capsule thumb.
-        val tw = (22.dp.toPx() * thumbScale).coerceAtMost(32.dp.toPx())
-        val th = (12.dp.toPx() * thumbScale).coerceAtMost(size.height * 0.86f)
-        val tlX = headX - tw / 2f
-        val tlY = midY - th / 2f
+        // Real photorealistic BMW M4 Competition thumb gliding along the tachometer rail!
         val glowColor = if (inRedline) bmwRed else bmwCyan
-
-        // Ambient shift-light outer corona glow.
-        drawCircle(
-            color = glowColor.copy(alpha = if (isScrubbing || inRedline) 0.45f else 0.28f),
-            radius = th * 1.15f,
-            center = Offset(headX, midY),
-        )
-        // Metallic obsidian car-pod chassis.
-        drawRoundRect(
-            color = Color(0xFF0A0E17),
-            topLeft = Offset(tlX, tlY),
-            size = Size(tw, th),
-            cornerRadius = CornerRadius(th / 2f),
-        )
-        drawRoundRect(
-            color = if (inRedline) bmwRed else Color.White.copy(alpha = 0.85f),
-            topLeft = Offset(tlX, tlY),
-            size = Size(tw, th),
-            cornerRadius = CornerRadius(th / 2f),
-            style = Stroke(width = 1.25.dp.toPx()),
-        )
-
-        // Slanted mini M-tri-stripe tail badge on left side of thumb.
-        val sx = tlX + 4.5.dp.toPx()
-        val mH = th * 0.48f
-        drawLine(bmwBlue, Offset(sx + 1.2.dp.toPx(), midY - mH / 2f), Offset(sx, midY + mH / 2f), 1.5.dp.toPx(), StrokeCap.Round)
-        drawLine(bmwViolet, Offset(sx + 3.4.dp.toPx(), midY - mH / 2f), Offset(sx + 2.2.dp.toPx(), midY + mH / 2f), 1.5.dp.toPx(), StrokeCap.Round)
-        drawLine(bmwRed, Offset(sx + 5.6.dp.toPx(), midY - mH / 2f), Offset(sx + 4.4.dp.toPx(), midY + mH / 2f), 1.5.dp.toPx(), StrokeCap.Round)
-
-        // Twin mini glowing BMW Angel-Eye DRL headlight rings on front edge of thumb.
-        val eyeR = th * 0.19f
-        val eyeColor = if (inRedline) bmwAmber else Color.White
-        drawCircle(eyeColor, eyeR, Offset(tlX + tw - 8.2.dp.toPx(), midY), style = Stroke(1.3.dp.toPx()))
-        drawCircle(eyeColor, eyeR, Offset(tlX + tw - 4.0.dp.toPx(), midY), style = Stroke(1.3.dp.toPx()))
+        val bmp = bmwCarBitmap
+        if (bmp != null) {
+            val drawW = (44.dp.toPx() * thumbScale).coerceAtMost(62.dp.toPx())
+            val drawH = (drawW * (bmp.height.toFloat() / bmp.width.toFloat())).coerceAtLeast(14.dp.toPx())
+            val carLeft = (headX - drawW * 0.56f).coerceIn(0f, (size.width - drawW).coerceAtLeast(0f))
+            val carTop = (midY - drawH * 0.62f)
+            drawCircle(
+                color = glowColor.copy(alpha = if (isScrubbing || inRedline) 0.42f else 0.24f),
+                radius = drawH * 0.92f,
+                center = Offset(headX, midY),
+            )
+            drawImage(
+                image = bmp,
+                dstOffset = IntOffset(carLeft.toInt(), carTop.toInt()),
+                dstSize = IntSize(drawW.toInt(), drawH.toInt()),
+                alpha = 0.98f,
+                blendMode = BlendMode.Screen,
+            )
+        } else {
+            val tw = (22.dp.toPx() * thumbScale).coerceAtMost(32.dp.toPx())
+            val th = (12.dp.toPx() * thumbScale).coerceAtMost(size.height * 0.86f)
+            val tlX = headX - tw / 2f
+            val tlY = midY - th / 2f
+            drawCircle(
+                color = glowColor.copy(alpha = if (isScrubbing || inRedline) 0.45f else 0.28f),
+                radius = th * 1.15f,
+                center = Offset(headX, midY),
+            )
+            drawRoundRect(
+                color = Color(0xFF0A0E17),
+                topLeft = Offset(tlX, tlY),
+                size = Size(tw, th),
+                cornerRadius = CornerRadius(th / 2f),
+            )
+            drawRoundRect(
+                color = if (inRedline) bmwRed else Color.White.copy(alpha = 0.85f),
+                topLeft = Offset(tlX, tlY),
+                size = Size(tw, th),
+                cornerRadius = CornerRadius(th / 2f),
+                style = Stroke(width = 1.25.dp.toPx()),
+            )
+            val sx = tlX + 4.5.dp.toPx()
+            val mH = th * 0.48f
+            drawLine(bmwBlue, Offset(sx + 1.2.dp.toPx(), midY - mH / 2f), Offset(sx, midY + mH / 2f), 1.5.dp.toPx(), StrokeCap.Round)
+            drawLine(bmwViolet, Offset(sx + 3.4.dp.toPx(), midY - mH / 2f), Offset(sx + 2.2.dp.toPx(), midY + mH / 2f), 1.5.dp.toPx(), StrokeCap.Round)
+            drawLine(bmwRed, Offset(sx + 5.6.dp.toPx(), midY - mH / 2f), Offset(sx + 4.4.dp.toPx(), midY + mH / 2f), 1.5.dp.toPx(), StrokeCap.Round)
+            val eyeR = th * 0.19f
+            val eyeColor = if (inRedline) bmwAmber else Color.White
+            drawCircle(eyeColor, eyeR, Offset(tlX + tw - 8.2.dp.toPx(), midY), style = Stroke(1.3.dp.toPx()))
+            drawCircle(eyeColor, eyeR, Offset(tlX + tw - 4.0.dp.toPx(), midY), style = Stroke(1.3.dp.toPx()))
+        }
     }
 }
