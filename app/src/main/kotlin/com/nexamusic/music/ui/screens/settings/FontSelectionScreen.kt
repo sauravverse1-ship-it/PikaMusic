@@ -63,6 +63,7 @@ import com.nexamusic.music.ui.theme.SFProDisplayLegacyFontFamily
 import com.nexamusic.music.ui.theme.SansFlexFontFamily
 import com.nexamusic.music.ui.theme.VazirmatnFontFamily
 import com.nexamusic.music.ui.theme.copyCustomFont
+import com.nexamusic.music.ui.theme.resolveFamily
 import com.nexamusic.music.ui.utils.appTopBarWindowInsets
 import com.nexamusic.music.ui.utils.backToMain
 import com.nexamusic.music.utils.rememberPreference
@@ -118,16 +119,7 @@ fun FontSelectionScreen(
     }
 
     val activeFontFamily = remember(selectedFont) {
-        when (AppFont.fromValue(selectedFont)) {
-            AppFont.SYSTEM -> FontFamily.Default
-            AppFont.GOOGLE_SANS -> GoogleSansFontFamily
-            AppFont.SANS_FLEX -> SansFlexFontFamily
-            AppFont.OUTFIT -> OutfitFontFamily
-            AppFont.PLUS_JAKARTA_SANS -> PlusJakartaSansFontFamily
-            AppFont.SF_PRO_DISPLAY -> SFProDisplayFontFamily
-            AppFont.SF_PRO_DISPLAY_LEGACY -> SFProDisplayLegacyFontFamily
-            AppFont.VAZIRMATN -> VazirmatnFontFamily
-        }
+        AppFont.fromValue(selectedFont).resolveFamily(systemFallback = FontFamily.Default)
     }
 
     SettingsPage(
@@ -350,6 +342,37 @@ fun FontSelectionScreen(
                         onClick = { onSelectedFontChange(AppFont.VAZIRMATN.value) }
                     )
                 )
+            )
+            Spacer(modifier = Modifier.height(20.dp))
+
+            val modernFonts = remember {
+                listOf(
+                    Triple(AppFont.CHILLAX, "Chillax Geometric", "Ultra-modern futuristic rounded grotesk"),
+                    Triple(AppFont.BBH_BARTLE, "Bartle Display", "Bold wide editorial display headlines"),
+                    Triple(AppFont.EDITORIAL_SERIF, "Editorial Serif", "Sharp high-contrast magazine typography"),
+                    Triple(AppFont.CYBER_MONO, "Cyber Mono", "Sci-fi HUD precision monospace"),
+                    Triple(AppFont.LIQUID_CURSIVE, "Liquid Script", "Flowing expressive modern cursive"),
+                    Triple(AppFont.MANGA_CONDENSED, "Poster Condensed", "High-impact compressed anime headline"),
+                    Triple(AppFont.GROTESK_BLACK, "Brutalist Black", "Ultra-heavy neo-grotesk display"),
+                    Triple(AppFont.MOTORSPORT_ITALIC, "Motorsport Italic", "Sleek slanted BMW M-style racing type"),
+                )
+            }
+            IosSettingsGroup(
+                title = "Modern & Expressive",
+                items = modernFonts.map { (font, label, desc) ->
+                    val family = font.resolveFamily()
+                    IosSettingsItem(
+                        leadingContent = {
+                            RadioButton(
+                                selected = selectedFont == font.value,
+                                onClick = null,
+                            )
+                        },
+                        title = { Text(text = label, fontFamily = family) },
+                        description = { Text(text = desc, fontFamily = family) },
+                        onClick = { onSelectedFontChange(font.value) },
+                    )
+                },
             )
             Spacer(modifier = Modifier.height(27.dp))
 

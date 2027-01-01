@@ -148,16 +148,7 @@ fun NexaMusicTheme(
     val customFont = rememberCustomFontFamily()
 
     val appFont = remember(selectedFont, customFont) {
-        when (AppFont.fromValue(selectedFont)) {
-            AppFont.SYSTEM -> customFont ?: SfProFontFamily
-            AppFont.GOOGLE_SANS -> GoogleSansFontFamily
-            AppFont.SANS_FLEX -> SansFlexFontFamily
-            AppFont.OUTFIT -> OutfitFontFamily
-            AppFont.PLUS_JAKARTA_SANS -> PlusJakartaSansFontFamily
-            AppFont.SF_PRO_DISPLAY -> SFProDisplayFontFamily
-            AppFont.SF_PRO_DISPLAY_LEGACY -> SFProDisplayLegacyFontFamily
-            AppFont.VAZIRMATN -> VazirmatnFontFamily
-        }
+        AppFont.fromValue(selectedFont).resolveFamily(customFont = customFont, systemFallback = SfProFontFamily)
     }
 
     val resolvedIosTypography = remember(appFont, pikaComicEnabled, comicConfig) {

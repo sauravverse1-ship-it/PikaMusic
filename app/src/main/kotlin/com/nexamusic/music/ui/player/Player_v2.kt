@@ -2406,12 +2406,7 @@ private fun V2SeekSection(
                 )
             }
 
-            SliderStyle.REZERO_CLOCK,
-            SliderStyle.SLAYER_BLADE,
-            SliderStyle.LIQUID_GLASS,
-            SliderStyle.NEO_PAPER,
-            SliderStyle.NEON_PULSE,
-            SliderStyle.VINYL_NEEDLE -> ThemedPlayerSlider(
+            else -> ThemedPlayerSlider(
                 style = sliderStyle,
                 value = positionProvider().coerceIn(0, duration.coerceAtLeast(1)).toFloat(),
                 valueRange = 0f..duration.coerceAtLeast(1).toFloat(),
@@ -2420,6 +2415,7 @@ private fun V2SeekSection(
                 enabled = enabled && duration > 0,
                 activeColor = sliderColors.activeTrackColor,
                 inactiveColor = sliderColors.inactiveTrackColor,
+                isPlaying = isPlayingForWave,
                 modifier = Modifier.fillMaxWidth().requiredHeight(48.dp),
             )
         }

@@ -421,16 +421,12 @@ private fun SeekBar(
             visibleBars = 44,
             modifier = modifier.height(40.dp),
         )
-        SliderStyle.REZERO_CLOCK,
-        SliderStyle.SLAYER_BLADE,
-        SliderStyle.LIQUID_GLASS,
-        SliderStyle.NEO_PAPER,
-        SliderStyle.NEON_PULSE,
-        SliderStyle.VINYL_NEEDLE -> ThemedSeekBarCanvas(
+        else -> ThemedSeekBarCanvas(
             style = style,
             fraction = fraction,
             activeColor = colors.activeTrackColor,
             inactiveColor = colors.inactiveTrackColor,
+            isPlaying = isPlaying,
             modifier = modifier.height(26.dp),
         )
     }

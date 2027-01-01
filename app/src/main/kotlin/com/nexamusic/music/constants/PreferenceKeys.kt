@@ -60,7 +60,15 @@ enum class AppFont(val value: String) {
     PLUS_JAKARTA_SANS("plus_jakarta_sans"),
     SF_PRO_DISPLAY("sf_pro_display"),
     SF_PRO_DISPLAY_LEGACY("sf_pro_display_legacy"),
-    VAZIRMATN("vazirmatn");
+    VAZIRMATN("vazirmatn"),
+    CHILLAX("chillax"),
+    BBH_BARTLE("bbh_bartle"),
+    EDITORIAL_SERIF("editorial_serif"),
+    CYBER_MONO("cyber_mono"),
+    LIQUID_CURSIVE("liquid_cursive"),
+    MANGA_CONDENSED("manga_condensed"),
+    GROTESK_BLACK("grotesk_black"),
+    MOTORSPORT_ITALIC("motorsport_italic");
 
     companion object {
         fun fromValue(value: String): AppFont = entries.find { it.value == value } ?: SYSTEM
@@ -150,6 +158,20 @@ enum class SliderStyle {
     NEO_PAPER,
     NEON_PULSE,
     VINYL_NEEDLE,
+    RASENGAN,
+    BANKAI,
+    DRAGON_BALL,
+    SHARINGAN,
+    DEATH_NOTE,
+    JOJO_STAND,
+    BREATHING_WATER,
+    BREATHING_FLAME,
+    BREATHING_THUNDER,
+    DEVIL_FRUIT,
+    ODM_GEAR,
+    CHAINSAW,
+    NICHIRIN_KATANA,
+    BMW_M_RPM,
 }
 
 const val SYSTEM_DEFAULT = "SYSTEM_DEFAULT"

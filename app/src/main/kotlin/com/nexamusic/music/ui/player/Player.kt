@@ -2531,12 +2531,7 @@ fun BottomSheetPlayer(
                     )
                 }
 
-                SliderStyle.REZERO_CLOCK,
-                SliderStyle.SLAYER_BLADE,
-                SliderStyle.LIQUID_GLASS,
-                SliderStyle.NEO_PAPER,
-                SliderStyle.NEON_PULSE,
-                SliderStyle.VINYL_NEEDLE -> {
+                else -> {
                     val styledColors = PlayerSliderColors.getSliderColors(
                         activeColor = if (useNewPlayerDesign) seekBarActiveColor else seekBarActiveColor.copy(alpha = 0.85f),
                         inactiveAlpha = if (additiveChrome) 0.12f else 0.3f,
@@ -2565,6 +2560,7 @@ fun BottomSheetPlayer(
                         enabled = !isListenTogetherGuest,
                         activeColor = styledColors.activeTrackColor,
                         inactiveColor = styledColors.inactiveTrackColor,
+                        isPlaying = isPlaying,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = PlayerHorizontalPadding)

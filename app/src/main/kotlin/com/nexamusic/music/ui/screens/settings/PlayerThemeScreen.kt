@@ -699,6 +699,20 @@ private fun sliderLabel(style: SliderStyle) = when (style) {
     SliderStyle.NEO_PAPER -> "Neo Paper"
     SliderStyle.NEON_PULSE -> "Neon Pulse"
     SliderStyle.VINYL_NEEDLE -> "Vinyl Needle"
+    SliderStyle.RASENGAN -> "Rasengan 🌀"
+    SliderStyle.BANKAI -> "Bankai Blade ⚔️"
+    SliderStyle.DRAGON_BALL -> "Dragon Ball 🐉"
+    SliderStyle.SHARINGAN -> "Sharingan 👁️"
+    SliderStyle.DEATH_NOTE -> "Death Note 📓"
+    SliderStyle.JOJO_STAND -> "JoJo Stand ⭐"
+    SliderStyle.BREATHING_WATER -> "Water Breathing 🌊"
+    SliderStyle.BREATHING_FLAME -> "Flame Breathing 🔥"
+    SliderStyle.BREATHING_THUNDER -> "Thunder Breathing ⚡"
+    SliderStyle.DEVIL_FRUIT -> "Devil Fruit 🏴‍☠️"
+    SliderStyle.ODM_GEAR -> "ODM Gear 🪢"
+    SliderStyle.CHAINSAW -> "Chainsaw 🪚"
+    SliderStyle.NICHIRIN_KATANA -> "Nichirin Katana 🗡️"
+    SliderStyle.BMW_M_RPM -> "BMW M RPM 🏎️"
 }
 
 @Composable
@@ -1105,12 +1119,7 @@ private fun SeekBarPreview(style: SliderStyle, color: Color, progress: Float = 0
             }
         }
 
-        SliderStyle.REZERO_CLOCK,
-        SliderStyle.SLAYER_BLADE,
-        SliderStyle.LIQUID_GLASS,
-        SliderStyle.NEO_PAPER,
-        SliderStyle.NEON_PULSE,
-        SliderStyle.VINYL_NEEDLE -> com.nexamusic.music.ui.component.ThemedSeekBarCanvas(
+        else -> com.nexamusic.music.ui.component.ThemedSeekBarCanvas(
             style = style,
             fraction = boundedProgress,
             activeColor = color,

@@ -59,6 +59,42 @@ val VazirmatnFontFamily = FontFamily(
     Font(R.font.vazirmatn_extrabold, FontWeight.W800),
 )
 
+/** Crazy modern expressive typography families (zero extra APK bloat). */
+val EditorialSerifFontFamily = FontFamily.Serif
+val CyberMonoFontFamily = FontFamily.Monospace
+val LiquidCursiveFontFamily = FontFamily.Cursive
+val MangaCondensedFontFamily = FontFamily(
+    android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.BOLD),
+)
+val GroteskBlackFontFamily = FontFamily(
+    android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.NORMAL),
+)
+val MotorsportItalicFontFamily = FontFamily(
+    android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.ITALIC),
+)
+
+fun com.nexamusic.music.constants.AppFont.resolveFamily(
+    customFont: FontFamily? = null,
+    systemFallback: FontFamily = SfProFontFamily,
+): FontFamily = when (this) {
+    com.nexamusic.music.constants.AppFont.SYSTEM -> customFont ?: systemFallback
+    com.nexamusic.music.constants.AppFont.GOOGLE_SANS -> GoogleSansFontFamily
+    com.nexamusic.music.constants.AppFont.SANS_FLEX -> SansFlexFontFamily
+    com.nexamusic.music.constants.AppFont.OUTFIT -> OutfitFontFamily
+    com.nexamusic.music.constants.AppFont.PLUS_JAKARTA_SANS -> PlusJakartaSansFontFamily
+    com.nexamusic.music.constants.AppFont.SF_PRO_DISPLAY -> SFProDisplayFontFamily
+    com.nexamusic.music.constants.AppFont.SF_PRO_DISPLAY_LEGACY -> SFProDisplayLegacyFontFamily
+    com.nexamusic.music.constants.AppFont.VAZIRMATN -> VazirmatnFontFamily
+    com.nexamusic.music.constants.AppFont.CHILLAX -> ChillaxFontFamily
+    com.nexamusic.music.constants.AppFont.BBH_BARTLE -> bbhBartle
+    com.nexamusic.music.constants.AppFont.EDITORIAL_SERIF -> EditorialSerifFontFamily
+    com.nexamusic.music.constants.AppFont.CYBER_MONO -> CyberMonoFontFamily
+    com.nexamusic.music.constants.AppFont.LIQUID_CURSIVE -> LiquidCursiveFontFamily
+    com.nexamusic.music.constants.AppFont.MANGA_CONDENSED -> MangaCondensedFontFamily
+    com.nexamusic.music.constants.AppFont.GROTESK_BLACK -> GroteskBlackFontFamily
+    com.nexamusic.music.constants.AppFont.MOTORSPORT_ITALIC -> MotorsportItalicFontFamily
+}
+
 @OptIn(ExperimentalTextApi::class)
 val GoogleSansFontFamily = FontFamily(
     Font(

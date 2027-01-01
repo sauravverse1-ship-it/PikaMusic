@@ -439,13 +439,38 @@ fun ThemedPlayerSlider(
     inactiveColor: Color,
     modifier: Modifier = Modifier,
     showAutomix: Boolean = true,
+    isPlaying: Boolean = true,
 ) {
+    val context = LocalContext.current
+    val vibrator = remember(context) { context.appVibrator() }
+    val interactionSource = remember { MutableInteractionSource() }
+    val isDragged by interactionSource.collectIsDraggedAsState()
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scrubbing = isDragged || isPressed
+    val lastTickBucket = remember { mutableIntStateOf(-1) }
+    val safeEnd = valueRange.endInclusive.coerceAtLeast(valueRange.start + 0.001f)
+    val safeVal = value.coerceIn(valueRange.start, safeEnd)
+    val frac = calcFraction(valueRange.start, safeEnd, safeVal)
+
+    LaunchedEffect(frac, scrubbing, style) {
+        if (scrubbing && style.isAnimeSeekBar()) {
+            val bucket = (frac * 20f).toInt()
+            if (bucket != lastTickBucket.intValue) {
+                lastTickBucket.intValue = bucket
+                playOneShotHaptic(vibrator, ms = 8L, amplitude = if (frac >= 0.78f) 185 else 110)
+            }
+        } else {
+            lastTickBucket.intValue = -1
+        }
+    }
+
     Slider(
-        value = value.coerceIn(valueRange.start, valueRange.endInclusive.coerceAtLeast(valueRange.start)),
-        valueRange = valueRange.start..valueRange.endInclusive.coerceAtLeast(valueRange.start + 0.001f),
+        value = safeVal,
+        valueRange = valueRange.start..safeEnd,
         onValueChange = onValueChange,
         onValueChangeFinished = onValueChangeFinished,
         enabled = enabled,
+        interactionSource = interactionSource,
         thumb = { SpacerThumb() },
         track = { sliderState ->
             val range = sliderState.valueRange
@@ -457,9 +482,11 @@ fun ThemedPlayerSlider(
                 activeColor = activeColor,
                 inactiveColor = inactiveColor,
                 hookWindow = hookWindow,
+                isPlaying = isPlaying,
+                isScrubbing = scrubbing,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(26.dp),
+                    .height(28.dp),
             )
         },
         modifier = modifier,
@@ -480,15 +507,29 @@ fun ThemedSeekBarCanvas(
     inactiveColor: Color,
     modifier: Modifier = Modifier,
     hookWindow: ClosedFloatingPointRange<Float>? = null,
+    isPlaying: Boolean = true,
+    isScrubbing: Boolean = false,
 ) {
     val p = fraction.coerceIn(0f, 1f)
+    if (style.isAnimeSeekBar()) {
+        AnimeSeekBarCanvas(
+            style = style,
+            fraction = p,
+            inactiveColor = inactiveColor,
+            isPlaying = isPlaying,
+            isScrubbing = isScrubbing,
+            hookWindow = hookWindow,
+            modifier = modifier,
+        )
+        return
+    }
     val overrideControls = com.nexamusic.music.ui.theme.LocalThemeOverrideControls.current
     val decorSpec = if (overrideControls) com.nexamusic.music.ui.theme.LocalDecorationPaletteSpec.current else null
-    if (decorSpec?.theme == AppDecorationTheme.BMW_M_EDITION) {
+    if (style == SliderStyle.BMW_M_RPM || decorSpec?.theme == AppDecorationTheme.BMW_M_EDITION) {
         BmwCarSeekBarCanvas(
             fraction = p,
-            isPlaying = true,
-            isScrubbing = false,
+            isPlaying = isPlaying,
+            isScrubbing = isScrubbing,
             hookWindow = hookWindow,
             modifier = modifier,
         )
