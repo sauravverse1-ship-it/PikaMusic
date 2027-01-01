@@ -581,20 +581,6 @@ fun AppDecorationOverlay(
                         AppDecorationTheme.BMW_M_EDITION -> {
                             // Authentic diagonal carbon-fiber twill weave (GPU-cached ShaderBrush).
                             grainBrush?.let { drawRect(brush = it, alpha = 0.22f * alphaScale.coerceAtMost(1.25f)) }
-                            // Photorealistic BMW M4 Competition watermark seamlessly blended via Screen mode.
-                            bmwCarBitmap?.let { bmp ->
-                                val drawW = (size.width * 1.12f).toInt()
-                                val drawH = (drawW * (bmp.height.toFloat() / bmp.width.toFloat())).toInt()
-                                val dstX = ((size.width - drawW) * 0.56f).toInt()
-                                val dstY = (size.height * 0.72f - drawH * 0.45f).toInt()
-                                drawImage(
-                                    image = bmp,
-                                    dstOffset = IntOffset(dstX, dstY),
-                                    dstSize = IntSize(drawW, drawH),
-                                    alpha = (0.34f * alphaScale.coerceIn(0.6f, 1.25f)).coerceAtMost(0.42f),
-                                    blendMode = BlendMode.Screen,
-                                )
-                            }
                             if (ambientEnabled) {
                                 // Crisp top M-Motorsport tri-stripe hairline bar.
                                 val barH = 2.6.dp.toPx()
@@ -738,6 +724,35 @@ fun AppDecorationOverlay(
                                     drawRisingBokeh(pool, t, spec.particlePrimary, spec.particleSecondary, ringStyle = false, sizeScale = sizeScale)
                                 }
                                 AppDecorationTheme.BMW_M_EDITION -> {
+                                    // Photorealistic BMW M4 Competition cruising dynamically across the WHOLE app & player!
+                                    bmwCarBitmap?.let { bmp ->
+                                        val w = size.width
+                                        val h = size.height
+                                        val cycle = (t / 10.5f) % 1f
+                                        val travel = cycle * cycle * (3f - 2f * cycle)
+                                        val fade = sin(cycle * PI).toFloat().coerceIn(0f, 1f)
+                                        val drawW = (w * 0.96f).toInt().coerceAtLeast(1)
+                                        val drawH = (drawW * (bmp.height.toFloat() / bmp.width.toFloat())).toInt().coerceAtLeast(1)
+                                        val startX = -drawW * 0.78f
+                                        val endX = w + drawW * 0.06f
+                                        val carX = startX + (endX - startX) * travel
+                                        val laneDrift = sin(t * 0.28f) * 26.dp.toPx()
+                                        val suspBounce = sin(t * 3.4f) * 1.8.dp.toPx()
+                                        val carY = h * 0.66f - drawH * 0.42f + laneDrift + suspBounce
+                                        // Subtle underglow & headlight reflection tracking the cruising M4.
+                                        drawOval(
+                                            color = Color(0xFF1C69D4).copy(alpha = 0.20f * fade * alphaScale.coerceAtMost(1.2f)),
+                                            topLeft = Offset(carX + drawW * 0.14f, carY + drawH * 0.78f),
+                                            size = Size(drawW * 0.72f, 18.dp.toPx()),
+                                        )
+                                        drawImage(
+                                            image = bmp,
+                                            dstOffset = IntOffset(carX.toInt(), carY.toInt()),
+                                            dstSize = IntSize(drawW, drawH),
+                                            alpha = (0.36f * (0.38f + 0.62f * fade) * alphaScale.coerceIn(0.65f, 1.25f)).coerceAtMost(0.46f),
+                                            blendMode = BlendMode.Screen,
+                                        )
+                                    }
                                     drawBmwCockpitOverlay(t, spec.accentColor, spec.particlePrimary, spec.particleSecondary)
                                     drawBmwTelemetryStreaks(pool, t, spec.particlePrimary, spec.particleSecondary, sizeScale = sizeScale)
                                 }
