@@ -200,16 +200,26 @@ fun AppDecorationOverlay(
         paperTile?.let { ShaderBrush(ImageShader(it, TileMode.Repeated, TileMode.Repeated)) }
     }
     val context = LocalContext.current
-    val bmwCarBitmap = remember(theme, context) {
-        if (theme == AppDecorationTheme.BMW_M_EDITION) {
+    val themeArtRes = when (theme) {
+        AppDecorationTheme.BMW_M_EDITION -> com.nexamusic.music.R.drawable.bmw_m_overlay_car
+        AppDecorationTheme.REZERO_SPIRIT -> com.nexamusic.music.R.drawable.anime_overlay_emilia
+        AppDecorationTheme.REM_RAM -> com.nexamusic.music.R.drawable.anime_overlay_twins
+        AppDecorationTheme.SLAYER_BLADE -> com.nexamusic.music.R.drawable.anime_overlay_slayer
+        AppDecorationTheme.INFINITE_VOID -> com.nexamusic.music.R.drawable.anime_overlay_void
+        AppDecorationTheme.DEATH_NOTE -> com.nexamusic.music.R.drawable.anime_overlay_deathnote
+        else -> null
+    }
+    val themeArtBitmap = remember(themeArtRes, context) {
+        if (themeArtRes != null) {
             runCatching {
                 android.graphics.BitmapFactory.decodeResource(
                     context.resources,
-                    com.nexamusic.music.R.drawable.bmw_m_overlay_car,
+                    themeArtRes,
                 )?.asImageBitmap()
             }.getOrNull()
         } else null
     }
+    val bmwCarBitmap = if (theme == AppDecorationTheme.BMW_M_EDITION) themeArtBitmap else null
     val pool = remember(theme) { buildParticlePool(theme) }
     val touchEnabled = ambientEnabled && touchAnimationsEnabled && !lowEndPerformance
     androidx.compose.runtime.SideEffect {
@@ -651,16 +661,19 @@ fun AppDecorationOverlay(
                                     miasmaBrush?.let { drawRect(it) }
                                     drawReZeroMoonShafts(t, spec.particlePrimary, spec.accentColor)
                                     drawAstrolabeCircle(t, spec.accentColor, spec.particlePrimary)
+                                    drawFloatingThemeCharacter(themeArtBitmap, t, alphaScale, speed = 0.24f, baseAlpha = 0.34f, sizeFrac = 0.62f, yAnchor = 0.62f)
                                     drawReZeroReturnPulse(t)
                                     drawSpiritDiamonds(pool, t, spec.particlePrimary, spec.particleSecondary, sizeScale = sizeScale)
                                 }
                                 AppDecorationTheme.REM_RAM -> {
                                     drawRemRamTwinScene(t, spec.particlePrimary, spec.particleSecondary)
+                                    drawFloatingThemeCharacter(themeArtBitmap, t, alphaScale, speed = 0.20f, baseAlpha = 0.33f, sizeFrac = 0.66f, yAnchor = 0.64f)
                                     drawSpiritDiamonds(pool, t, spec.particlePrimary, spec.particleSecondary, sizeScale = sizeScale)
                                     drawSakuraPetals(pool, t * 0.78f, spec.particleSecondary, spec.particlePrimary, sizeScale = sizeScale * 0.85f)
                                 }
                                 AppDecorationTheme.INFINITE_VOID -> {
                                     drawInfiniteVoidDomain(t, spec.accentColor, spec.particleSecondary)
+                                    drawFloatingThemeCharacter(themeArtBitmap, t, alphaScale, speed = 0.22f, baseAlpha = 0.34f, sizeFrac = 0.64f, yAnchor = 0.63f)
                                     drawSpiritDiamonds(pool, t, spec.particlePrimary, spec.particleSecondary, sizeScale = sizeScale * 0.85f)
                                 }
                                 AppDecorationTheme.COMET_TWILIGHT -> {
@@ -674,6 +687,7 @@ fun AppDecorationOverlay(
                                 }
                                 AppDecorationTheme.DEATH_NOTE -> {
                                     drawDeathNoteLedgerScene(t, spec.accentColor, spec.particleSecondary)
+                                    drawFloatingThemeCharacter(themeArtBitmap, t, alphaScale, speed = 0.18f, baseAlpha = 0.36f, sizeFrac = 0.56f, yAnchor = 0.60f)
                                     drawRisingBokeh(pool, t, spec.particlePrimary, spec.particleSecondary, ringStyle = false, sizeScale = sizeScale * 0.78f)
                                 }
                                 AppDecorationTheme.ATTACK_ON_TITAN -> {
@@ -682,6 +696,7 @@ fun AppDecorationOverlay(
                                 }
                                 AppDecorationTheme.SLAYER_BLADE -> {
                                     drawSlayerBreathingArcs(t, spec.accentColor, spec.particleSecondary)
+                                    drawFloatingThemeCharacter(themeArtBitmap, t, alphaScale, speed = 0.30f, baseAlpha = 0.36f, sizeFrac = 0.68f, yAnchor = 0.62f)
                                     drawRisingBokeh(pool, t, spec.particlePrimary, spec.particleSecondary, ringStyle = false, sizeScale = sizeScale)
                                 }
                                 AppDecorationTheme.COLD_WINTER -> {
@@ -2219,6 +2234,35 @@ private fun DrawScope.drawMiniSnowSpeck(center: Offset, radius: Float, color: Co
         val dy = (kotlin.math.sin(a) * radius).toFloat()
         drawLine(color, Offset(center.x - dx, center.y - dy), Offset(center.x + dx, center.y + dy), stroke, StrokeCap.Round)
     }
+}
+
+private fun DrawScope.drawFloatingThemeCharacter(
+    bmp: ImageBitmap?,
+    t: Float,
+    alphaScale: Float,
+    speed: Float,
+    baseAlpha: Float,
+    sizeFrac: Float,
+    yAnchor: Float,
+) {
+    if (bmp == null) return
+    val w = size.width
+    val h = size.height
+    val drawW = (w * sizeFrac).toInt().coerceAtLeast(1)
+    val drawH = (drawW * (bmp.height.toFloat() / bmp.width.toFloat())).toInt().coerceAtLeast(1)
+    // Smooth figure-8 / horizontal glide so each character floats organically left <-> right across the app.
+    val swayX = sin(t * speed) * (w * 0.24f)
+    val bobY = sin(t * speed * 1.7f + 0.8f) * 20.dp.toPx()
+    val pulse = 0.84f + 0.16f * sin(t * 1.25f)
+    val dstX = ((w - drawW) * 0.5f + swayX).toInt()
+    val dstY = (h * yAnchor - drawH * 0.5f + bobY).toInt()
+    drawImage(
+        image = bmp,
+        dstOffset = IntOffset(dstX, dstY),
+        dstSize = IntSize(drawW, drawH),
+        alpha = (baseAlpha * pulse * alphaScale.coerceIn(0.65f, 1.25f)).coerceIn(0.18f, 0.44f),
+        blendMode = BlendMode.Screen,
+    )
 }
 
 private fun buildCarbonWeaveTile(): ImageBitmap {
