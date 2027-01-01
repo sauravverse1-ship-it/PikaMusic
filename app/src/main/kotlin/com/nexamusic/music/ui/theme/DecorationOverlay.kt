@@ -661,19 +661,16 @@ fun AppDecorationOverlay(
                                     miasmaBrush?.let { drawRect(it) }
                                     drawReZeroMoonShafts(t, spec.particlePrimary, spec.accentColor)
                                     drawAstrolabeCircle(t, spec.accentColor, spec.particlePrimary)
-                                    drawFloatingThemeCharacter(themeArtBitmap, t, alphaScale, speed = 0.24f, baseAlpha = 0.34f, sizeFrac = 0.62f, yAnchor = 0.62f)
                                     drawReZeroReturnPulse(t)
                                     drawSpiritDiamonds(pool, t, spec.particlePrimary, spec.particleSecondary, sizeScale = sizeScale)
                                 }
                                 AppDecorationTheme.REM_RAM -> {
                                     drawRemRamTwinScene(t, spec.particlePrimary, spec.particleSecondary)
-                                    drawFloatingThemeCharacter(themeArtBitmap, t, alphaScale, speed = 0.20f, baseAlpha = 0.33f, sizeFrac = 0.66f, yAnchor = 0.64f)
                                     drawSpiritDiamonds(pool, t, spec.particlePrimary, spec.particleSecondary, sizeScale = sizeScale)
                                     drawSakuraPetals(pool, t * 0.78f, spec.particleSecondary, spec.particlePrimary, sizeScale = sizeScale * 0.85f)
                                 }
                                 AppDecorationTheme.INFINITE_VOID -> {
                                     drawInfiniteVoidDomain(t, spec.accentColor, spec.particleSecondary)
-                                    drawFloatingThemeCharacter(themeArtBitmap, t, alphaScale, speed = 0.22f, baseAlpha = 0.34f, sizeFrac = 0.64f, yAnchor = 0.63f)
                                     drawSpiritDiamonds(pool, t, spec.particlePrimary, spec.particleSecondary, sizeScale = sizeScale * 0.85f)
                                 }
                                 AppDecorationTheme.COMET_TWILIGHT -> {
@@ -687,7 +684,6 @@ fun AppDecorationOverlay(
                                 }
                                 AppDecorationTheme.DEATH_NOTE -> {
                                     drawDeathNoteLedgerScene(t, spec.accentColor, spec.particleSecondary)
-                                    drawFloatingThemeCharacter(themeArtBitmap, t, alphaScale, speed = 0.18f, baseAlpha = 0.36f, sizeFrac = 0.56f, yAnchor = 0.60f)
                                     drawRisingBokeh(pool, t, spec.particlePrimary, spec.particleSecondary, ringStyle = false, sizeScale = sizeScale * 0.78f)
                                 }
                                 AppDecorationTheme.ATTACK_ON_TITAN -> {
@@ -696,7 +692,6 @@ fun AppDecorationOverlay(
                                 }
                                 AppDecorationTheme.SLAYER_BLADE -> {
                                     drawSlayerBreathingArcs(t, spec.accentColor, spec.particleSecondary)
-                                    drawFloatingThemeCharacter(themeArtBitmap, t, alphaScale, speed = 0.30f, baseAlpha = 0.36f, sizeFrac = 0.68f, yAnchor = 0.62f)
                                     drawRisingBokeh(pool, t, spec.particlePrimary, spec.particleSecondary, ringStyle = false, sizeScale = sizeScale)
                                 }
                                 AppDecorationTheme.COLD_WINTER -> {
@@ -739,35 +734,6 @@ fun AppDecorationOverlay(
                                     drawRisingBokeh(pool, t, spec.particlePrimary, spec.particleSecondary, ringStyle = false, sizeScale = sizeScale)
                                 }
                                 AppDecorationTheme.BMW_M_EDITION -> {
-                                    // Photorealistic BMW M4 Competition cruising dynamically across the WHOLE app & player!
-                                    bmwCarBitmap?.let { bmp ->
-                                        val w = size.width
-                                        val h = size.height
-                                        val cycle = (t / 10.5f) % 1f
-                                        val travel = cycle * cycle * (3f - 2f * cycle)
-                                        val fade = sin(cycle * PI).toFloat().coerceIn(0f, 1f)
-                                        val drawW = (w * 0.96f).toInt().coerceAtLeast(1)
-                                        val drawH = (drawW * (bmp.height.toFloat() / bmp.width.toFloat())).toInt().coerceAtLeast(1)
-                                        val startX = -drawW * 0.78f
-                                        val endX = w + drawW * 0.06f
-                                        val carX = startX + (endX - startX) * travel
-                                        val laneDrift = sin(t * 0.28f) * 26.dp.toPx()
-                                        val suspBounce = sin(t * 3.4f) * 1.8.dp.toPx()
-                                        val carY = h * 0.66f - drawH * 0.42f + laneDrift + suspBounce
-                                        // Subtle underglow & headlight reflection tracking the cruising M4.
-                                        drawOval(
-                                            color = Color(0xFF1C69D4).copy(alpha = 0.20f * fade * alphaScale.coerceAtMost(1.2f)),
-                                            topLeft = Offset(carX + drawW * 0.14f, carY + drawH * 0.78f),
-                                            size = Size(drawW * 0.72f, 18.dp.toPx()),
-                                        )
-                                        drawImage(
-                                            image = bmp,
-                                            dstOffset = IntOffset(carX.toInt(), carY.toInt()),
-                                            dstSize = IntSize(drawW, drawH),
-                                            alpha = (0.36f * (0.38f + 0.62f * fade) * alphaScale.coerceIn(0.65f, 1.25f)).coerceAtMost(0.46f),
-                                            blendMode = BlendMode.Screen,
-                                        )
-                                    }
                                     drawBmwCockpitOverlay(t, spec.accentColor, spec.particlePrimary, spec.particleSecondary)
                                     drawBmwTelemetryStreaks(pool, t, spec.particlePrimary, spec.particleSecondary, sizeScale = sizeScale)
                                 }
@@ -907,6 +873,11 @@ fun AppDecorationOverlay(
                 }
             }
         }
+        // Layer 5: compact interactive real-time 3D BMW & articulated walking/blinking/talking mini companions.
+        InteractiveThemeCompanionOverlay(
+            theme = theme,
+            enabled = ambientEnabled && !lowEndPerformance,
+        )
     }
 }
 
